@@ -166,7 +166,19 @@ class JobSpec:
             return args
 
         if kind == "subtitles":
-            # Sous-titres internes (mux) pour mkv/webm, sinon brûlés
+            mode = opts.get("mode", "add")
+            if mode == "remove":
+                # Supprime les pistes de sous-titres (rapide, sans ré-encodage)
+                args += ["-map", "0:v", "-map", "0:a?", "-sn",
+                         "-c", "copy", self.output]
+                return args
+            if mode == "extract":
+                # Extrait la piste choisie en fichier .srt externe (pas de ré-encodage)
+                idx = opts.get("subtitle_index", 0)
+                codec_out = opts.get("extract_codec", "srt")
+                args += ["-map", f"0:s:{idx}", "-c:s", codec_out, self.output]
+                return args
+            # Ajout : sous-titres internes (mux) pour mkv/webm, sinon brûlés
             ext = Path(self.output).suffix.lower()
             if ext in (".mkv", ".webm", ".mp4"):
                 args += ["-map", "0", "-map", "1",

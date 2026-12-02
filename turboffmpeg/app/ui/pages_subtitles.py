@@ -24,12 +24,25 @@ class SubtitlesPage(QWidget):
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(14)
 
-        t = QLabel("💬 Ajouter des sous-titres")
+        t = QLabel("💬 Sous-titres : ajouter, supprimer ou extraire")
         t.setObjectName("title")
         layout.addWidget(t)
-        s = QLabel("Incrustez un fichier .srt/.ass/.vtt dans une vidéo, en piste interne (MKV/WebM/MP4) ou brûlé dans l'image (tous formats).")
+        s = QLabel("Ajoutez un fichier .srt/.ass/.vtt (piste interne MKV/MP4/WebM ou brûlé dans l'image), "
+                   "supprimez les pistes embarquées, ou extrayez-les en fichier externe.")
         s.setObjectName("subtitle")
         layout.addWidget(s)
+
+        op_box = QGroupBox("Opération")
+        op_lay = QVBoxLayout(op_box)
+        self.radio_add = QRadioButton("Ajouter des sous-titres (fichier externe)")
+        self.radio_remove = QRadioButton("Supprimer toutes les pistes de sous-titres (rapide, sans ré-encodage)")
+        self.radio_extract = QRadioButton("Extraire une piste embarquée vers un fichier .srt (sans ré-encodage)")
+        self.radio_add.setChecked(True)
+        grp_op = QButtonGroup(self)
+        for r in (self.radio_add, self.radio_remove, self.radio_extract):
+            grp_op.addButton(r)
+            op_lay.addWidget(r)
+        layout.addWidget(op_box)
 
         box = QGroupBox("Fichiers")
         form = QFormLayout(box)
@@ -50,7 +63,22 @@ class SubtitlesPage(QWidget):
         sub_row.addWidget(self.sub_edit, stretch=1)
         sub_row.addWidget(b2)
         form.addRow("Sous-titres :", sub_row)
+        self.sub_row_widget = sub_row.parentWidget() or self.sub_edit
         layout.addWidget(box)
+
+        # Sélection de piste pour l'extraction
+        ext_row = QHBoxLayout()
+        ext_row.addWidget(QLabel("Piste à extraire :"))
+        self.track_combo = QComboBox()
+        self.btn_detect = QPushButton("Détecter les pistes")
+        self.btn_detect.clicked.connect(self.detect_tracks)
+        ext_row.addWidget(self.track_combo, stretch=1)
+        ext_row.addWidget(self.btn_detect)
+        self.ext_row_widget = QWidget()
+        el = QHBoxLayout(self.ext_row_widget)
+        el.setContentsMargins(0, 0, 0, 0)
+        el.addLayout(ext_row)
+        layout.addWidget(self.ext_row_widget)
 
         mode_box = QGroupBox("Mode d'ajout")
         mb = QVBoxLayout(mode_box)
@@ -62,6 +90,7 @@ class SubtitlesPage(QWidget):
         grp.addButton(self.radio_burn)
         mb.addWidget(self.radio_mux)
         mb.addWidget(self.radio_burn)
+        self.mode_box = mode_box
 
         style_row = QHBoxLayout()
         style_row.addWidget(QLabel("Taille police (burn-in) :"))
@@ -93,13 +122,55 @@ class SubtitlesPage(QWidget):
 
         run_row = QHBoxLayout()
         run_row.addStretch()
-        btn = QPushButton("▶ Ajouter les sous-titres")
-        btn.setObjectName("primary")
-        btn.setMinimumHeight(44)
-        btn.clicked.connect(self.run_job)
-        run_row.addWidget(btn)
+        self.btn_run = QPushButton("▶ Lancer l'opération")
+        self.btn_run.setObjectName("primary")
+        self.btn_run.setMinimumHeight(44)
+        self.btn_run.clicked.connect(self.run_job)
+        run_row.addWidget(self.btn_run)
         layout.addLayout(run_row)
         layout.addStretch()
+
+        # Connexions changement d'opération
+        for r in (self.radio_add, self.radio_remove, self.radio_extract):
+            r.toggled.connect(self._update_ui)
+        self._update_ui()
+
+    def _update_ui(self):
+        add = self.radio_add.isChecked()
+        rem = self.radio_remove.isChecked()
+        ext = self.radio_extract.isChecked()
+        self.sub_edit.setEnabled(add)
+        self.mode_box.setVisible(add)
+        self.ext_row_widget.setVisible(ext)
+        if add:
+            self.btn_run.setText("▶ Ajouter les sous-titres")
+        elif rem:
+            self.btn_run.setText("▶ Supprimer les sous-titres")
+        else:
+            self.btn_run.setText("▶ Extraire la piste")
+
+    def detect_tracks(self):
+        vid = self.video_edit.text().strip()
+        if not vid or not Path(vid).exists():
+            QMessageBox.warning(self, "TurboFFMPEG", "Choisissez d'abord une vidéo existante.")
+            return
+        from app.core.ffmpeg_engine import probe
+        info = probe(vid)
+        self.track_combo.clear()
+        i = 0
+        for st in info.get("streams", []):
+            if st.get("codec_type") == "subtitle":
+                tags = st.get("tags", {})
+                lang = tags.get("language") or tags.get("LANGUAGES") or "?"
+                codec = st.get("codec_name", "?")
+                title = tags.get("title", "")
+                self.track_combo.addItem(f"Piste {i} — {lang} ({codec}) {title}".strip())
+                self.track_combo.setItemData(i, i)
+                i += 1
+        if i == 0:
+            QMessageBox.information(self, "TurboFFMPEG", "Aucune piste de sous-titres embarquée trouvée.")
+        else:
+            self.radio_extract.setChecked(True)
 
     def pick_video(self):
         f, _ = QFileDialog.getOpenFileName(self, "Vidéo", "", "Vidéos (*.mp4 *.mkv *.avi *.mov *.webm *.ts);;Tous (*)")
@@ -117,12 +188,42 @@ class SubtitlesPage(QWidget):
             self.out_edit.setText(f)
 
     def run_job(self):
-        vid, sub = self.video_edit.text().strip(), self.sub_edit.text().strip()
-        if not vid or not sub:
-            QMessageBox.warning(self, "TurboFFMPEG", "Choisissez la vidéo et le fichier de sous-titres.")
+        vid = self.video_edit.text().strip()
+        src = Path(vid) if vid else None
+        if not vid or not src.exists():
+            QMessageBox.warning(self, "TurboFFMPEG", "Choisissez une vidéo existante.")
+            return
+
+        # --- Suppression des pistes de sous-titres --------------------------
+        if self.radio_remove.isChecked():
+            out = self.out_edit.text().strip() or str(src.parent / (src.stem + "_nosubs" + src.suffix))
+            spec = JobSpec("subtitles", [vid], out, {"mode": "remove"})
+            self._enqueue(f"SUPPR. SOUS-TITRES {src.name}", spec)
+            return
+
+        # --- Extraction d'une piste -----------------------------------------
+        if self.radio_extract.isChecked():
+            if self.track_combo.count() == 0:
+                self.detect_tracks()
+                if self.track_combo.count() == 0:
+                    return
+            idx = self.track_combo.currentData() or 0
+            out = self.out_edit.text().strip() or str(src.parent / f"{src.stem}_track{idx}.srt")
+            if Path(out).suffix.lower() not in (".srt", ".ass", ".ssa", ".vtt"):
+                out += ".srt"
+            codec_out = {"srt": "text", "ass": "ass", "ssa": "ass", "vtt": "webvtt"}.get(
+                Path(out).suffix.lstrip(".").lower(), "text")
+            spec = JobSpec("subtitles", [vid], out,
+                           {"mode": "extract", "subtitle_index": idx, "extract_codec": codec_out})
+            self._enqueue(f"EXTRACTION SOUS-TITRES {src.name}", spec)
+            return
+
+        # --- Ajout (mux ou burn-in) ------------------------------------------
+        sub = self.sub_edit.text().strip()
+        if not sub:
+            QMessageBox.warning(self, "TurboFFMPEG", "Choisissez le fichier de sous-titres.")
             return
         burn = self.radio_burn.isChecked()
-        src = Path(vid)
         if burn:
             out = self.out_edit.text().strip() or str(src.parent / (src.stem + "_subbed.mkv"))
             opts = {"subtitles_burn": True, "subtitle_file": sub,
@@ -135,9 +236,12 @@ class SubtitlesPage(QWidget):
             opts = {"lang": LANGS.get(self.lang.currentText(), "fre"), "video_codec": "copy"}
             kind = "subtitles"
         spec = JobSpec(kind, [vid, sub], out, opts)
+        self._enqueue(f"AJOUT SOUS-TITRES {src.name}", spec)
+
+    def _enqueue(self, label, spec):
         win = self.window()
         queue = getattr(win, "pages", {}).get("queue")
         if queue:
-            queue.add_job(f"SOUS-TITRES {src.name}", spec)
+            queue.add_job(label, spec)
             win.goto("queue")
             queue.start_all()
