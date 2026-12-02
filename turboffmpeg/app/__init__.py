@@ -1,0 +1,6 @@
+"""TurboFFMPEG application package."""
+__version__ = "1.0.0"
+__author__ = "David HARPUTOGLU"
+__email__ = "kasparof57@gmail.com"
+APP_NAME = "TurboFFMPEG"
+APP_ID = "com.turboffmpeg.app"

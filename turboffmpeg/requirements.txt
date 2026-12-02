@@ -1,0 +1,6 @@
+PyQt6>=6.5 ; python_version >= "3.8" and platform_machine in "x86_64 AMD64 arm64 aarch64"
+PyQt5>=5.15 ; python_version < "3.8"
+# FFmpeg est requis mais distribué séparément (LGPL/GPL) :
+#   Debian/RPi : sudo apt install ffmpeg
+#   Fedora     : sudo dnf install ffmpeg
+#   Windows    : winget install Gyan.FFmpeg  (ou choco install ffmpeg)
