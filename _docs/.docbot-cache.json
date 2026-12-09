@@ -1,0 +1,2945 @@
+{
+  "entries": {
+    "turboffmpeg/app/__init__.py": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/__init__.py",
+        "functions": [],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Provide the package-level documentation string that names the package as the TurboFFMPEG application package.",
+            "Expose APP_NAME as the canonical human-readable name for the application ('TurboFFMPEG').",
+            "Expose APP_ID as the canonical reverse-DNS application identifier ('com.TurboFFMPEG.app').",
+            "Serve as a single import location for basic application metadata used elsewhere in the package."
+          ],
+          "notable_patterns": [
+            "Defines module-level constants to represent application metadata"
+          ],
+          "summary": "This module declares the TurboFFMPEG application package and exposes a small set of package-level metadata constants. The module-level docstring identifies the package as the TurboFFMPEG application package. Two string constants, APP_NAME and APP_ID, are defined to hold the human-readable application name and a reverse-DNS style application identifier respectively.\n\nThe file contains no classes or functions; it acts as a simple container for application identity values that other modules in the package can import and use when they need consistent references to the application name or identifier.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 358,
+        "tokens_output": 302
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:14Z",
+      "model": "gpt-5-mini",
+      "source_sha": "ca8adaba9c80d671ba0b77ad1fd134cb01502fa4"
+    },
+    "turboffmpeg/app/core/disclaimer.py": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/core/disclaimer.py",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 70,
+            "line_start": 23,
+            "name": "maybe_show_disclaimer",
+            "qualified_name": "disclaimer.maybe_show_disclaimer",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Displays a disclaimer to the user and returns whether the user accepted it. It uses the provided settings and internal handlers (accept and refuse) to manage the user's response and any related side effects.\n",
+              "returns_summary": null
+            },
+            "signature": "def maybe_show_disclaimer(settings) -> bool:"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 58,
+            "line_start": 56,
+            "name": "accept",
+            "qualified_name": "disclaimer.maybe_show_disclaimer.accept",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Record that the user has accepted the application's disclaimer. This function is intended to be called when the user confirms they agree to the disclaimer terms so that the application can suppress further disclaimer prompts.\n",
+              "returns_summary": null
+            },
+            "signature": "def accept():"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 62,
+            "line_start": 60,
+            "name": "refuse",
+            "qualified_name": "disclaimer.maybe_show_disclaimer.refuse",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Handle the user's refusal of the disclaimer prompt. This function records or carries out the logic associated with a user choosing not to accept the disclaimer and triggers any consequent behavior for that refusal.\n",
+              "returns_summary": null
+            },
+            "signature": "def refuse():"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Declare the disclaimer content in a module-level constant (DISCLAIMER_TEXT) so the message shown to users is centralized.",
+            "Provide maybe_show_disclaimer() to display the disclaimer using Tkinter widgets and to return True when the user accepts and False when the user refuses or cancels.",
+            "Use scrolled text and messagebox from the Tkinter library to present the disclaimer text and gather a clear acceptance/refusal response from the user.",
+            "Keep the disclaimer presentation logic independent of other application components so it can be invoked on first launch or when required."
+          ],
+          "notable_patterns": [
+            "Uses Tkinter for GUI interactions (tk, scrolledtext, messagebox).",
+            "Exposes a single procedural entry point for user interaction (maybe_show_disclaimer).",
+            "Stores user-visible static text in a module-level constant (DISCLAIMER_TEXT)."
+          ],
+          "summary": "This module provides a small Tkinter-based mechanism to display an application disclaimer on first launch. It defines the disclaimer text as a module-level constant and exposes a single function, maybe_show_disclaimer, which presents that text to the user using Tkinter widgets (including a scrolled text area and standard messagebox dialogs) and returns a boolean indicating whether the user accepted the terms. The implementation keeps the GUI interaction self-contained and does not introduce additional classes or external dependencies beyond the standard Tkinter components.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1018,
+        "tokens_output": 823
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:20Z",
+      "model": "gpt-5-mini",
+      "source_sha": "ce8bc8a85db00e8e21c9a0d5f3c6cc089cd4440f"
+    },
+    "turboffmpeg/app/core/ffmpeg_engine.py": {
+      "description": {
+        "classes": [
+          {
+            "base_classes": [],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 244,
+            "line_start": 67,
+            "name": "JobSpec",
+            "qualified_name": "ffmpeg_engine.JobSpec",
+            "response": {
+              "purpose": "Represents a single encoding job independent of the UI rendering layer. It encapsulates the information needed to initialize a job and to produce the ffmpeg command line that will execute the encoding.\n",
+              "responsibilities": [
+                "Initialize and store all data required to describe an encoding task when an instance is created (__init__).",
+                "Assemble and return the concrete ffmpeg command line or command structure that will perform the encoding (build_command).",
+                "Provide a UI-agnostic representation of an encoding task so other parts of the system can run or schedule the job without knowing presentation details."
+              ],
+              "role_in_module": "Within the ffmpeg_engine module, JobSpec acts as the data-and-command representation of an encoding task: it collects parameters at construction time and exposes a method to build the executable ffmpeg command for the engine to run."
+            }
+          },
+          {
+            "base_classes": [],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 308,
+            "line_start": 247,
+            "name": "FFRunner",
+            "qualified_name": "ffmpeg_engine.FFRunner",
+            "response": {
+              "purpose": "Executes an ffmpeg command in a separate thread while parsing its progress output so callers can monitor execution. It provides a simple interface to start the work and to request cancellation.\n",
+              "responsibilities": [
+                "Launch an ffmpeg process and manage its lifecycle inside a thread (started via run).",
+                "Parse ffmpeg progress output to expose or update execution progress information.",
+                "Provide a cancel mechanism to request termination of the running ffmpeg job.",
+                "Expose a clear, single-point API for running and stopping ffmpeg tasks from other code."
+              ],
+              "role_in_module": "FFRunner encapsulates the threaded execution and progress-parsing logic for ffmpeg invocations in the module, acting as the component that actually runs commands and reports/cancels their progress for higher-level callers."
+            }
+          }
+        ],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/core/ffmpeg_engine.py",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 13,
+            "line_start": 12,
+            "name": "find_ffmpeg",
+            "qualified_name": "ffmpeg_engine.find_ffmpeg",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Locate the ffmpeg executable on the host system and return its filesystem path as a string. The function searches the environment and common locations to determine where an ffmpeg binary is installed.\n",
+              "returns_summary": null
+            },
+            "signature": "def find_ffmpeg() -> str:"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 17,
+            "line_start": 16,
+            "name": "find_ffprobe",
+            "qualified_name": "ffmpeg_engine.find_ffprobe",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Locate the ffprobe executable on the host system and return its filesystem path as a string. This function is intended to discover the ffprobe binary so other parts of the application can invoke it to probe media files.\n",
+              "returns_summary": null
+            },
+            "signature": "def find_ffprobe() -> str:"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 28,
+            "line_start": 20,
+            "name": "ffmpeg_version",
+            "qualified_name": "ffmpeg_engine.ffmpeg_version",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Retrieve and return the installed FFmpeg executable's version as a string. The function obtains the FFmpeg version available in the runtime environment (for example by querying the ffmpeg binary) and returns that information.\n",
+              "returns_summary": null
+            },
+            "signature": "def ffmpeg_version() -> str:"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 42,
+            "line_start": 31,
+            "name": "probe",
+            "qualified_name": "ffmpeg_engine.probe",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Calls ffprobe to retrieve and return the metadata of a media file as JSON. The function accepts a filesystem path to a media file and returns the parsed metadata produced by ffprobe.\n",
+              "returns_summary": null
+            },
+            "signature": "def probe(path: str) -> dict:"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 52,
+            "line_start": 45,
+            "name": "human_duration",
+            "qualified_name": "ffmpeg_engine.human_duration",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Convert a duration given in seconds (float) into a human-readable string representation. The function formats the numeric seconds value into a more legible time duration (e.g., hours, minutes, seconds).\n",
+              "returns_summary": null
+            },
+            "signature": "def human_duration(seconds: float) -> str:"
+          },
+          {
+            "class_name": "JobSpec",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 74,
+            "line_start": 70,
+            "name": "__init__",
+            "qualified_name": "ffmpeg_engine.JobSpec.__init__",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Initialize a JobSpec instance by storing the specification for an FFmpeg job: the job kind (type), the list of input files or streams, the output path, and a dictionary of encoding or processing options. This sets up the data needed to build or run the corresponding FFmpeg command.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self, kind: str, inputs: list, output: str, options: dict):"
+          },
+          {
+            "class_name": "JobSpec",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 244,
+            "line_start": 76,
+            "name": "build_command",
+            "qualified_name": "ffmpeg_engine.JobSpec.build_command",
+            "response": {
+              "parameters_summary": "settings is a collection of runtime options and configuration that influence how the command is constructed (for example global flags, paths, codec choices, or other execution parameters). The method reads those settings together with the JobSpec's own properties to determine the final command arguments.",
+              "purpose": "Assembles the ffmpeg command-line invocation for this JobSpec using the provided settings. It combines job-specific options and the runtime settings into a sequence of command arguments that can be executed to run the job.\n",
+              "returns_summary": "A list of command argument strings representing the ffmpeg invocation ready to be passed to an execution function such as subprocess."
+            },
+            "signature": "def build_command(self, settings) -> list:"
+          },
+          {
+            "class_name": "FFRunner",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 258,
+            "line_start": 250,
+            "name": "__init__",
+            "qualified_name": "ffmpeg_engine.FFRunner.__init__",
+            "response": {
+              "parameters_summary": "cmd is the ffmpeg command represented as a list of arguments; total_seconds is an optional total duration (in seconds) used to compute progress. on_progress, on_done, and on_log are optional callables that will be invoked during execution to report progress, signal completion, and emit log messages, respectively.",
+              "purpose": "Initialize a FFRunner instance that will run an ffmpeg command. It stores the command to execute, an optional total duration for progress calculation, and optional callback hooks for progress updates, completion, and logging.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self, cmd: list, total_seconds: float = 0.0, on_progress=None, on_done=None, on_log=None):"
+          },
+          {
+            "class_name": "FFRunner",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 300,
+            "line_start": 260,
+            "name": "run",
+            "qualified_name": "ffmpeg_engine.FFRunner.run",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Execute the primary operation of the FFRunner instance. This method carries out the runner's main run logic (for example, starting and managing the ffmpeg-related task) when invoked with the instance.\n",
+              "returns_summary": null
+            },
+            "signature": "def run(self):"
+          },
+          {
+            "class_name": "FFRunner",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 308,
+            "line_start": 302,
+            "name": "cancel",
+            "qualified_name": "ffmpeg_engine.FFRunner.cancel",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Stops or aborts the current run or operation managed by this FFRunner instance. The method is intended to cancel any ongoing processing or subprocess activity associated with the runner.\n",
+              "returns_summary": null
+            },
+            "signature": "def cancel(self):"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Locate ffmpeg and ffprobe executables on the host system (find_ffmpeg, find_ffprobe).",
+            "Query and return ffmpeg/ffprobe information such as the ffmpeg_version and detailed media metadata via probe (ffprobe JSON).",
+            "Provide a JobSpec structure that describes a single encoding task independent of UI concerns.",
+            "Execute ffmpeg commands in a separate thread with FFRunner, parsing process output to report progress and completion.",
+            "Offer small utilities and constants used across the codebase, including human_duration formatting and known container/encoder mappings."
+          ],
+          "notable_patterns": [
+            "Uses subprocess for external ffmpeg/ffprobe invocation and shutil to locate executables.",
+            "Encapsulates a runnable ffmpeg process in a thread-based runner that parses progress output.",
+            "Centralizes format-related constants (VIDEO_CONTAINERS, AUDIO_CONTAINERS) and hardware encoder mappings (HW_ENCODERS)."
+          ],
+          "summary": "This module implements the core FFmpeg integration used by the application: locating FFmpeg/ffprobe binaries, probing media files for metadata, representing an encoding task and running ffmpeg processes while parsing progress. It exposes small utility functions to find installed ffmpeg/ffprobe, to query ffmpeg version and ffprobe JSON output for a given media file, and to format durations in a human-friendly way. The module also defines lists of known video and audio container extensions and a mapping of hardware encoder name shortcuts to their ffmpeg encoder identifiers.\n\n  The operational pieces are the JobSpec dataclass, which captures the parameters of an independent encoding job, and FFRunner, which executes an ffmpeg command in a background thread and parses its progress output. The module relies on subprocess for process execution and shutil to locate binaries, and it centralizes media-related constants for reuse elsewhere in the application.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 3089,
+        "tokens_output": 2440
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:40Z",
+      "model": "gpt-5-mini",
+      "source_sha": "123dc200368bfedad45bb1f3b1d8949f1274b4bb"
+    },
+    "turboffmpeg/app/core/settings.py": {
+      "description": {
+        "classes": [
+          {
+            "base_classes": [],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 107,
+            "line_start": 53,
+            "name": "Settings",
+            "qualified_name": "settings.Settings",
+            "response": {
+              "purpose": "The Settings class manages application configuration and user preferences for the module. It provides loading and saving of persistent settings and handles retrieval and updates of individual configuration values, as well as management of theme resources.\n",
+              "responsibilities": [
+                "Load and save the overall settings state to persistent storage (load, save).",
+                "Get and set individual configuration values at runtime (get, set).",
+                "Provide the filesystem location for themes via the themes_dir property.",
+                "Manage custom themes including saving new themes, loading available custom themes, and deleting custom themes (save_custom_theme, load_custom_themes, delete_custom_theme)."
+              ],
+              "role_in_module": "Within the file, Settings centralizes configuration handling and theme management so other parts of the module can query and modify preferences and access theme resources consistently. It acts as the single source of truth for persistent settings and user-customized themes."
+            }
+          }
+        ],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/core/settings.py",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 27,
+            "line_start": 18,
+            "name": "config_dir",
+            "qualified_name": "settings.config_dir",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Return the filesystem path to the application's configuration directory. This function locates or constructs the Path object pointing to where configuration files for the application are stored.\n",
+              "returns_summary": null
+            },
+            "signature": "def config_dir() -> Path:"
+          },
+          {
+            "class_name": "Settings",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 57,
+            "line_start": 54,
+            "name": "__init__",
+            "qualified_name": "settings.Settings.__init__",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Initializes a new Settings instance, creating and configuring the object's internal state and any default configuration values required for the Settings class to operate. This constructor sets up attributes and prepares the instance for use by other parts of the application.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self):"
+          },
+          {
+            "class_name": "Settings",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 66,
+            "line_start": 59,
+            "name": "load",
+            "qualified_name": "settings.Settings.load",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Load the persistent configuration for this Settings instance into memory, initializing or updating its attributes from whatever backing store (for example a file or environment) the class uses. This method performs the retrieval and parsing of stored settings so the Settings object reflects the current persisted configuration.\n",
+              "returns_summary": null
+            },
+            "signature": "def load(self):"
+          },
+          {
+            "class_name": "Settings",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 72,
+            "line_start": 68,
+            "name": "save",
+            "qualified_name": "settings.Settings.save",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Persist the current settings managed by this Settings instance. This method writes the in-memory configuration state to the underlying persistent storage (for example a file or database) so changes are preserved.\n",
+              "returns_summary": null
+            },
+            "signature": "def save(self):"
+          },
+          {
+            "class_name": "Settings",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 75,
+            "line_start": 74,
+            "name": "get",
+            "qualified_name": "settings.Settings.get",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Retrieve the value associated with a given configuration key from the Settings object. If the key is not present, return the provided default value instead.\n",
+              "returns_summary": null
+            },
+            "signature": "def get(self, key, default=None):"
+          },
+          {
+            "class_name": "Settings",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 79,
+            "line_start": 77,
+            "name": "set",
+            "qualified_name": "settings.Settings.set",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Assigns or updates a configuration setting identified by key with the provided value on the Settings instance. This method stores the given value under the specified key so it can be retrieved later by other parts of the application.\n",
+              "returns_summary": null
+            },
+            "signature": "def set(self, key, value):"
+          },
+          {
+            "class_name": "Settings",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": true,
+            "is_staticmethod": false,
+            "line_end": 86,
+            "line_start": 83,
+            "name": "themes_dir",
+            "qualified_name": "settings.Settings.themes_dir",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Property that provides the filesystem path to the application's themes directory. When accessed, it returns a Path object representing where theme resources are stored or looked up by the Settings instance.\n",
+              "returns_summary": null
+            },
+            "signature": "def themes_dir(self) -> Path:"
+          },
+          {
+            "class_name": "Settings",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 91,
+            "line_start": 88,
+            "name": "save_custom_theme",
+            "qualified_name": "settings.Settings.save_custom_theme",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Persist a custom color theme identified by name using the provided palette dictionary into the application's settings. This method records or updates the saved themes so the named palette can be reused by the application.\n",
+              "returns_summary": null
+            },
+            "signature": "def save_custom_theme(self, name: str, palette: dict):"
+          },
+          {
+            "class_name": "Settings",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 102,
+            "line_start": 93,
+            "name": "load_custom_themes",
+            "qualified_name": "settings.Settings.load_custom_themes",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Load any user-provided custom theme definitions into the application's settings. The method reads and assembles those custom theme entries so they can be used by the rest of the application.\n",
+              "returns_summary": "A dictionary containing the loaded custom themes, typically mapping theme identifiers or names to their corresponding theme configuration data."
+            },
+            "signature": "def load_custom_themes(self) -> dict:"
+          },
+          {
+            "class_name": "Settings",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 107,
+            "line_start": 104,
+            "name": "delete_custom_theme",
+            "qualified_name": "settings.Settings.delete_custom_theme",
+            "response": {
+              "parameters_summary": "name is the string identifier of the custom theme to remove; it should match the stored theme name exactly.",
+              "purpose": "Remove a user-defined custom theme identified by the given name from the application's settings. This method performs deletion of the stored custom theme entry so it is no longer available for use.\n",
+              "returns_summary": "Returns None (performs the deletion as a side effect)."
+            },
+            "signature": "def delete_custom_theme(self, name: str):"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Provide a platform-aware config directory path via the config_dir function according to OS conventions.",
+            "Define application-wide constants including APP_DIR_NAME and DEFAULTS for initial setting values.",
+            "Encapsulate persistent settings management in the settings.Settings class, including loading from and saving to a JSON file.",
+            "Expose methods on Settings to read, update and persist individual settings and to manage the lifecycle of the configuration file."
+          ],
+          "notable_patterns": [
+            "Persists settings as JSON in the user's application configuration directory.",
+            "Uses pathlib.Path for filesystem path manipulation alongside os and sys for platform checks.",
+            "Centralizes defaults in a module-level DEFAULTS dictionary to initialize or reset stored settings."
+          ],
+          "summary": "This module implements persistent application settings for TurboFFMPEG, storing configuration as a JSON file in the per-user application configuration directory. It exposes an APP_DIR_NAME constant and DEFAULTS mapping, a utility function config_dir to determine the correct platform-specific configuration folder, and a Settings class that encapsulates reading, writing and managing those persistent settings. The module uses pathlib.Path, os and sys to locate the config directory and json to serialize settings, and follows OS conventions for Windows (%APPDATA%), Linux (~/.config) and macOS (~/Library/Application Support).\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 2657,
+        "tokens_output": 1976
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:35Z",
+      "model": "gpt-5-mini",
+      "source_sha": "452be8a348ea81ca8c2ef735022d833421bb976b"
+    },
+    "turboffmpeg/app/core/themes.py": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/core/themes.py",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 113,
+            "line_start": 109,
+            "name": "all_theme_names",
+            "qualified_name": "themes.all_theme_names",
+            "response": {
+              "parameters_summary": "settings is an optional configuration object (or mapping) that, if provided, may affect which theme names are discovered or returned; it defaults to None.",
+              "purpose": "Return a list of all available theme names. The function collects and returns the names of themes that the application can use, optionally influenced by provided settings.\n",
+              "returns_summary": null
+            },
+            "signature": "def all_theme_names(settings=None) -> list:"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 125,
+            "line_start": 116,
+            "name": "get_palette",
+            "qualified_name": "themes.get_palette",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Load or construct a color palette for a given theme name. The function looks up or builds a palette (as a mapping/dictionary) associated with the provided theme identifier, optionally using runtime settings to influence or override values.\n",
+              "returns_summary": null
+            },
+            "signature": "def get_palette(name: str, settings=None) -> dict:"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 217,
+            "line_start": 128,
+            "name": "build_qss",
+            "qualified_name": "themes.build_qss",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Generate a complete Qt stylesheet (QSS) string based on a provided color palette. The function takes the palette dictionary and builds the corresponding stylesheet contents to style Qt widgets consistently according to those colors.\n",
+              "returns_summary": null
+            },
+            "signature": "def build_qss(palette: dict) -> str:"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "D\u00e9clarer les cl\u00e9s attendues d'une palette de couleurs via PALETTE_KEYS.",
+            "Fournir une collection de th\u00e8mes int\u00e9gr\u00e9s stock\u00e9e dans BUILTIN_THEMES et un nom de th\u00e8me par d\u00e9faut DEFAULT_THEME_NAME.",
+            "Lister les noms de th\u00e8mes disponibles avec all_theme_names().",
+            "R\u00e9cup\u00e9rer la palette associ\u00e9e \u00e0 un nom de th\u00e8me via get_palette().",
+            "G\u00e9n\u00e9rer un stylesheet Qt complet \u00e0 partir d'une palette avec build_qss()."
+          ],
+          "notable_patterns": [
+            "Centralisation des th\u00e8mes en constantes module-level (PALETTE_KEYS, BUILTIN_THEMES, DEFAULT_THEME_NAME)",
+            "Fonctions utilitaires pures pour acc\u00e8s et transformation des donn\u00e9es de th\u00e8me (\u00e9num\u00e9ration, r\u00e9cup\u00e9ration, g\u00e9n\u00e9ration de QSS)"
+          ],
+          "summary": "Ce module centralise la gestion des th\u00e8mes visuels pour TurboFFMPEG. Il d\u00e9finit un ensemble de cl\u00e9s de palette attendues (PALETTE_KEYS), une collection de th\u00e8mes int\u00e9gr\u00e9s (BUILTIN_THEMES) et un nom de th\u00e8me par d\u00e9faut (DEFAULT_THEME_NAME). Le module expose trois fonctions utilitaires : all_theme_names pour \u00e9num\u00e9rer les noms des th\u00e8mes disponibles, get_palette pour r\u00e9cup\u00e9rer la palette de couleur associ\u00e9e \u00e0 un nom de th\u00e8me, et build_qss pour g\u00e9n\u00e9rer un stylesheet Qt complet (QSS) \u00e0 partir d'une palette fournie.\n\nLes th\u00e8mes sont d\u00e9crits comme des dictionnaires de couleurs (hex) conformes aux cl\u00e9s de palette, et la fonction build_qss transforme ces valeurs en feuille de style utilisable dans l'interface graphique ainsi qu'en couleurs d'aper\u00e7u pour un \u00e9diteur de th\u00e8mes. Le module sert donc d'unique point d'entr\u00e9e pour consulter, r\u00e9cup\u00e9rer et rendre exploitables les palettes de couleurs int\u00e9gr\u00e9es ou personnalis\u00e9es de l'application.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1128,
+        "tokens_output": 885
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:20Z",
+      "model": "gpt-5-mini",
+      "source_sha": "13a557ba8cb657152144c4bdeae029bbbfd8ed4e"
+    },
+    "turboffmpeg/app/ui/app.py": {
+      "description": {
+        "classes": [
+          {
+            "base_classes": [
+              "QMainWindow"
+            ],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 135,
+            "line_start": 33,
+            "name": "MainWindow",
+            "qualified_name": "app.MainWindow",
+            "response": {
+              "purpose": "MainWindow is a QMainWindow subclass that provides the primary application window and top-level UI entry point for the module. It initializes the main interface and offers navigation and theming capabilities for the application.\n",
+              "responsibilities": [
+                "Initialize and configure the main application window and its initial state (__init__).",
+                "Navigate or switch the visible content or views within the window (goto).",
+                "Apply a visual theme or stylesheet to the window and its contents (apply_theme).",
+                "Refresh or reload the available themes, making updated theme options available to the UI (refresh_themes)."
+              ],
+              "role_in_module": "As the central UI class in the file, MainWindow orchestrates the top-level user interface behavior, handling navigation and theme management for the application. It serves as the primary entry point through which other components interact with the windowed UI."
+            }
+          }
+        ],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/ui/app.py",
+        "functions": [
+          {
+            "class_name": "MainWindow",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 107,
+            "line_start": 34,
+            "name": "__init__",
+            "qualified_name": "app.MainWindow.__init__",
+            "response": {
+              "parameters_summary": "settings is an object or mapping that provides application configuration used during initialization (for example window preferences, default values, or feature toggles) to configure the MainWindow's initial appearance and behavior.",
+              "purpose": "Initialize a MainWindow instance for the application's GUI, creating and configuring the window and its child widgets and preparing the UI for use. It applies the provided settings to control initial state, layout, and behavior and sets up any necessary connections and internal state.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self, settings):"
+          },
+          {
+            "class_name": "MainWindow",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 112,
+            "line_start": 109,
+            "name": "goto",
+            "qualified_name": "app.MainWindow.goto",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Navigate the application's main window to a different view or section identified by the given key string. It triggers the UI to switch context based on that key.\n",
+              "returns_summary": null
+            },
+            "signature": "def goto(self, key: str):"
+          },
+          {
+            "class_name": "MainWindow",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 126,
+            "line_start": 114,
+            "name": "apply_theme",
+            "qualified_name": "app.MainWindow.apply_theme",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Apply a visual theme identified by the given name to the application's main window. This method updates the UI styling so the window and its child widgets reflect the selected theme, typically by loading and applying the corresponding style resources or settings.\n",
+              "returns_summary": null
+            },
+            "signature": "def apply_theme(self, name: str):"
+          },
+          {
+            "class_name": "MainWindow",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 135,
+            "line_start": 128,
+            "name": "refresh_themes",
+            "qualified_name": "app.MainWindow.refresh_themes",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Refreshes the available UI themes for the MainWindow, updating the application's theme list and applying any changes to the interface so the displayed theme options are current.\n",
+              "returns_summary": null
+            },
+            "signature": "def refresh_themes(self):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 146,
+            "line_start": 138,
+            "name": "run",
+            "qualified_name": "app.run",
+            "response": {
+              "parameters_summary": "settings is a configuration or options object that controls how the application is initialized and run (for example UI preferences, paths, or runtime flags).",
+              "purpose": "Start and run the application's UI using the provided settings, performing initialization and entering the main event loop until the application exits. It coordinates setup, execution, and teardown related to the UI lifecycle and returns an exit status.\n",
+              "returns_summary": null
+            },
+            "signature": "def run(settings) -> int:"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Define the NAV_ITEMS constant that enumerates sidebar entries and their identifiers for the application.",
+            "Provide MainWindow, a QMainWindow subclass that builds the main UI including a sidebar, stacked pages, and status bar.",
+            "Implement methods on MainWindow to construct layouts, handle page switching via the sidebar, and respond to window close events.",
+            "Expose a run() function that initializes the QApplication, creates and shows the MainWindow, and starts the Qt event loop."
+          ],
+          "notable_patterns": [
+            "Uses PyQt6 widgets and layouts to compose the GUI (QMainWindow, QStackedWidget, QPushButton, layouts, QLabel, QStatusBar).",
+            "Sidebar-driven navigation with a stacked widget to switch between named pages.",
+            "Centralized application startup function (run) that instantiates QApplication and the main window."
+          ],
+          "summary": "This module defines the main graphical user interface for TurboFFMPEG using PyQt6. It provides a QMainWindow subclass named MainWindow that constructs a window with a sidebar navigation and multiple pages, wired into a stacked widget so users can switch between the app's primary sections (conversion, subtitles, tools, etc.). A module-level NAV_ITEMS constant lists the sidebar entries and their internal identifiers, and a run function is provided to start the QApplication and show the main window.\n\nThe MainWindow exposes methods for setting up the UI layout, creating the sidebar and page stack, and handling navigation and close events. The implementation relies on standard PyQt6 widgets (QWidget, QHBoxLayout, QVBoxLayout, QPushButton, QStackedWidget, QLabel, QFrame, QStatusBar, QMessageBox) and Qt core primitives, and it manages application-level visuals such as fonts and icons for the main window and its sidebar entries.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 2081,
+        "tokens_output": 1510
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:27Z",
+      "model": "gpt-5-mini",
+      "source_sha": "00f45b6c1fd4f8548d02c8e9f9f8408819bd39f1"
+    },
+    "turboffmpeg/app/ui/pages_about.py": {
+      "description": {
+        "classes": [
+          {
+            "base_classes": [
+              "QWidget"
+            ],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 68,
+            "line_start": 31,
+            "name": "AboutPage",
+            "qualified_name": "pages_about.AboutPage",
+            "response": {
+              "purpose": "AboutPage is a QWidget subclass that implements the application's About page UI. It initializes the page and provides a way to present the application's disclaimer to the user.\n",
+              "responsibilities": [
+                "Construct and configure the About page user interface during initialization (__init__).",
+                "Provide a mechanism to display the application's disclaimer content to the user (_show_disclaimer).",
+                "Encapsulate About-page specific behavior and interactions within a single QWidget-derived component."
+              ],
+              "role_in_module": "Within pages_about.py, AboutPage serves as the concrete widget for the About screen of the application, grouping initialization logic and a dedicated action to show the disclaimer as part of the module's UI components."
+            }
+          }
+        ],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/ui/pages_about.py",
+        "functions": [
+          {
+            "class_name": "AboutPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 58,
+            "line_start": 32,
+            "name": "__init__",
+            "qualified_name": "pages_about.AboutPage.__init__",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Constructor for the AboutPage class; it initializes a new AboutPage instance, setting up the page's initial state and UI components when the object is created.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self):"
+          },
+          {
+            "class_name": "AboutPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 68,
+            "line_start": 60,
+            "name": "_show_disclaimer",
+            "qualified_name": "pages_about.AboutPage._show_disclaimer",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Display the application's disclaimer text to the user from the About page. This private helper method handles presenting the disclaimer content (e.g., in a dialog or UI element) when the AboutPage requests it.\n",
+              "returns_summary": null
+            },
+            "signature": "def _show_disclaimer(self):"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Provide a QWidget-based AboutPage that presents application credits, license, version and environment information.",
+            "Embed predefined HTML content (ABOUT_HTML) into the page layout for formatted presentation.",
+            "Expose a user control to query ffmpeg details by calling find_ffmpeg and ffmpeg_version from the application's ffmpeg engine.",
+            "Display ffmpeg information or error messages to the user via QMessageBox and inline UI elements."
+          ],
+          "notable_patterns": [
+            "PyQt6 widget-based UI construction using QVBoxLayout, QLabel, QPushButton, QMessageBox and QScrollArea",
+            "Integration with an application core module (app.core.ffmpeg_engine) to obtain runtime tool information",
+            "HTML-formatted static content used for rich text presentation within a QLabel"
+          ],
+          "summary": "This module implements an \"About\" page as a PyQt6 QWidget that displays application metadata such as credits, license, version and runtime environment. It defines an ABOUT_HTML constant containing the HTML content used on the page and provides an AboutPage class that constructs the visual layout using QVBoxLayout, QLabel, QPushButton, QMessageBox and QScrollArea. The page integrates with the application's ffmpeg engine by importing and calling ffmpeg_version and find_ffmpeg to show information about the installed ffmpeg binary when requested.\n\nThe AboutPage class encapsulates the UI assembly and user interactions for the about screen: arranging the static HTML content, exposing a control to query ffmpeg details, and presenting results or error messages in the interface. The widget applies Qt alignment and scrollable content to ensure the about information is presented cleanly within the main application window.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1221,
+        "tokens_output": 769
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:23Z",
+      "model": "gpt-5-mini",
+      "source_sha": "3fb3abef0e90e71d7c2507db9a1be8bf0ff31565"
+    },
+    "turboffmpeg/app/ui/pages_convert.py": {
+      "description": {
+        "classes": [
+          {
+            "base_classes": [
+              "QWidget"
+            ],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 182,
+            "line_start": 29,
+            "name": "ConvertPage",
+            "qualified_name": "pages_convert.ConvertPage",
+            "response": {
+              "purpose": "ConvertPage is a QWidget that serves as the user interface page for preparing and queuing media conversion tasks. It provides controls to manage input files, choose output location and presets, and enqueue conversion jobs for processing.\n",
+              "responsibilities": [
+                "Allow users to add input files to the conversion list (add_files).",
+                "Remove selected items from the conversion list (remove_selected).",
+                "Provide a dialog or mechanism for selecting the output directory for converted files (pick_output_dir).",
+                "Update UI elements that display file or job information when selections or settings change (_update_info).",
+                "Apply selected conversion presets to the current selection or job configuration (_apply_preset).",
+                "Enqueue prepared conversion jobs so they can be executed by the application's processing pipeline (enqueue)."
+              ],
+              "role_in_module": "Within pages_convert.py, ConvertPage encapsulates the conversion preparation UI and interactions, acting as the page component where users assemble and configure conversion jobs before handing them off to the rest of the application. It coordinates user-driven actions related to file selection, output configuration, presets, and job submission."
+            }
+          }
+        ],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/ui/pages_convert.py",
+        "functions": [
+          {
+            "class_name": "ConvertPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 117,
+            "line_start": 30,
+            "name": "__init__",
+            "qualified_name": "pages_convert.ConvertPage.__init__",
+            "response": {
+              "parameters_summary": "settings: a configuration or settings object used to configure the ConvertPage instance (e.g., application or user preferences that influence page behavior).",
+              "purpose": "Initialize a ConvertPage instance, setting up the page's state and UI-related attributes using the provided settings. This constructor prepares the object so it is ready for use within the application conversion workflow.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self, settings):"
+          },
+          {
+            "class_name": "ConvertPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 127,
+            "line_start": 120,
+            "name": "add_files",
+            "qualified_name": "pages_convert.ConvertPage.add_files",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Adds one or more files to the ConvertPage's list of files to be processed. This method is responsible for handling the UI action of selecting or appending files so they appear in the page's conversion queue or file list.\n",
+              "returns_summary": null
+            },
+            "signature": "def add_files(self):"
+          },
+          {
+            "class_name": "ConvertPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 132,
+            "line_start": 129,
+            "name": "remove_selected",
+            "qualified_name": "pages_convert.ConvertPage.remove_selected",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Remove the currently selected item or items from the conversion list or UI component managed by the ConvertPage. This method updates the page state to reflect that those selections are no longer part of the conversion queue.\n",
+              "returns_summary": null
+            },
+            "signature": "def remove_selected(self):"
+          },
+          {
+            "class_name": "ConvertPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 137,
+            "line_start": 134,
+            "name": "pick_output_dir",
+            "qualified_name": "pages_convert.ConvertPage.pick_output_dir",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Opens a user interface control to let the user choose or change the directory where converted files will be placed, and updates the ConvertPage state with the selected output path.\n",
+              "returns_summary": null
+            },
+            "signature": "def pick_output_dir(self):"
+          },
+          {
+            "class_name": "ConvertPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 149,
+            "line_start": 139,
+            "name": "_update_info",
+            "qualified_name": "pages_convert.ConvertPage._update_info",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Refreshes or recalculates the conversion-related information shown on the ConvertPage UI. It updates the displayed details (such as estimated output, progress, or metadata) based on the current state of the page and any selected inputs or settings.\n",
+              "returns_summary": null
+            },
+            "signature": "def _update_info(self):"
+          },
+          {
+            "class_name": "ConvertPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 158,
+            "line_start": 151,
+            "name": "_apply_preset",
+            "qualified_name": "pages_convert.ConvertPage._apply_preset",
+            "response": {
+              "parameters_summary": "name is the identifier (usually a string) of the preset to apply; the method uses it to look up preset values and populate the page's conversion options accordingly.",
+              "purpose": "Apply a saved conversion preset identified by name to the ConvertPage, updating the page's settings and UI to reflect that preset's parameters.\n",
+              "returns_summary": "None (the method updates the page state/UI in place)."
+            },
+            "signature": "def _apply_preset(self, name):"
+          },
+          {
+            "class_name": "ConvertPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 182,
+            "line_start": 160,
+            "name": "enqueue",
+            "qualified_name": "pages_convert.ConvertPage.enqueue",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Adds the current conversion task or job represented by the ConvertPage instance to the application's processing queue so it will be processed later. This typically collects the selected input, output settings, and any metadata from the page and places them into the encoder/job queue.\n",
+              "returns_summary": null
+            },
+            "signature": "def enqueue(self):"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Provide a QWidget-based page (ConvertPage) that hosts controls for selecting input files and configuring conversion options.",
+            "Expose UI elements for choosing target format, adjusting quality/preset values, and enabling or disabling conversion-related flags.",
+            "Offer a set of predefined conversion profiles via the PRESETS constant so users can quickly apply common configurations.",
+            "Collect and validate the user-provided conversion settings to be consumed by the rest of the application (e.g., conversion executor)."
+          ],
+          "notable_patterns": [
+            "Implements a PyQt6-based GUI: many imports from PyQt6.QtWidgets and PyQt6.QtCore indicate widget construction and event-driven UI.",
+            "Provides a module-level PRESETS dictionary for reusable configuration profiles.",
+            "Encapsulates UI functionality in a single QWidget-derived class (ConvertPage) with multiple methods (7 methods total) for handling the page behavior."
+          ],
+          "summary": "This module defines a GUI page used for conversion configuration inside a PyQt6 application. It provides a ConvertPage class derived from QWidget that assembles user interface controls for choosing files, selecting a target format, setting quality and encoder presets, and toggling related options. A PRESETS constant supplies a set of preset conversion profiles (for example a \"YouTube 1080p\" profile) that the page exposes to users to quickly apply common settings.\n\nThe ConvertPage encapsulates the widgets and interactions required to collect conversion parameters from the user: file selection, output format selection, sliders and text fields for quality and bitrate influence, and checkboxes for optional behaviors. The page is intended to be integrated into a larger application workflow to start and manage conversion jobs using the configured options.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 2653,
+        "tokens_output": 1622
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:28Z",
+      "model": "gpt-5-mini",
+      "source_sha": "07aea9ad6720281ed89c4af8f23a5704d3ddf2da"
+    },
+    "turboffmpeg/app/ui/pages_queue.py": {
+      "description": {
+        "classes": [
+          {
+            "base_classes": [
+              "QObject"
+            ],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 18,
+            "line_start": 15,
+            "name": "_Signals",
+            "qualified_name": "pages_queue._Signals",
+            "response": {
+              "purpose": "_Signals is a QObject subclass that defines the signal endpoints used by the queue UI. It centralizes progress, finished, and log signaling so other parts of the pages_queue module can emit and subscribe to these events.\n",
+              "responsibilities": [
+                "Expose a progress signal for reporting progress updates from queued tasks.",
+                "Expose a finished signal to notify when a queued task or the whole queue completes.",
+                "Expose a log signal to deliver log messages or status text from queue processing.",
+                "Act as a thread-safe communication conduit between task-processing code and the UI via Qt signals."
+              ],
+              "role_in_module": "Within pages_queue, _Signals provides the standardized set of Qt signals used by the queue page to report progress, completion, and logging. It separates signal definitions from task and UI logic so other components can connect to these events cleanly."
+            }
+          },
+          {
+            "base_classes": [
+              "QWidget"
+            ],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 143,
+            "line_start": 21,
+            "name": "QueuePage",
+            "qualified_name": "pages_queue.QueuePage",
+            "response": {
+              "purpose": "QueuePage is a QWidget that manages and displays a queue of encoding/transcoding jobs, coordinating their execution and reporting progress and completion. It provides controls to add jobs, start or cancel processing, and clear finished items.\n",
+              "responsibilities": [
+                "Accept new jobs and add them to the internal queue (add_job).",
+                "Start processing queued jobs and run a worker loop that performs the work (_worker, start_all).",
+                "Handle progress updates and finished signals from the worker to update the UI (_on_progress, _on_finished).",
+                "Cancel the currently running job when requested (cancel_current) and remove completed jobs from the view (clear_done).",
+                "Refresh the visible state of the queue and its items (_refresh)."
+              ],
+              "role_in_module": "Within pages_queue.py, QueuePage is the main UI component responsible for presenting and controlling the job queue; it ties user actions to background work and keeps the page in sync with job progress and outcomes."
+            }
+          }
+        ],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/ui/pages_queue.py",
+        "functions": [
+          {
+            "class_name": "QueuePage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 64,
+            "line_start": 22,
+            "name": "__init__",
+            "qualified_name": "pages_queue.QueuePage.__init__",
+            "response": {
+              "parameters_summary": "settings: a configuration or settings object that the page uses to configure its behavior and appearance during initialization.",
+              "purpose": "Initialize a QueuePage instance, setting up its initial state and any UI components or internal variables needed to display and manage the queue using the provided configuration.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self, settings):"
+          },
+          {
+            "class_name": "QueuePage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 69,
+            "line_start": 67,
+            "name": "add_job",
+            "qualified_name": "pages_queue.QueuePage.add_job",
+            "response": {
+              "parameters_summary": "label is a human-readable name for the job to show in the queue UI; spec is the job specification or configuration (e.g., encoding/transcoding parameters) that defines what the job will perform.",
+              "purpose": "Adds a new job to the queue UI for the QueuePage. The method takes a human-readable label and a job specification and registers or displays that job in the page's queue management.\n",
+              "returns_summary": null
+            },
+            "signature": "def add_job(self, label, spec):"
+          },
+          {
+            "class_name": "QueuePage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 77,
+            "line_start": 71,
+            "name": "clear_done",
+            "qualified_name": "pages_queue.QueuePage.clear_done",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Clear completed items from the queue UI managed by the QueuePage. This method removes or resets entries that are marked as done so the queue view reflects only pending or active tasks.\n",
+              "returns_summary": null
+            },
+            "signature": "def clear_done(self):"
+          },
+          {
+            "class_name": "QueuePage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 86,
+            "line_start": 79,
+            "name": "start_all",
+            "qualified_name": "pages_queue.QueuePage.start_all",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Starts processing for all items in the queue managed by this QueuePage instance. It triggers whatever workflow or worker logic the page uses to begin handling every queued job or task.\n",
+              "returns_summary": null
+            },
+            "signature": "def start_all(self):"
+          },
+          {
+            "class_name": "QueuePage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 90,
+            "line_start": 88,
+            "name": "cancel_current",
+            "qualified_name": "pages_queue.QueuePage.cancel_current",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Cancel the currently active or selected item in the queue UI. This method triggers whatever logic the QueuePage uses to stop or remove the current job or task that is being processed or highlighted.\n",
+              "returns_summary": null
+            },
+            "signature": "def cancel_current(self):"
+          },
+          {
+            "class_name": "QueuePage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 123,
+            "line_start": 93,
+            "name": "_worker",
+            "qualified_name": "pages_queue.QueuePage._worker",
+            "response": {
+              "parameters_summary": "pending_rows is an iterable (likely a list) of queue row objects that the worker should process; the worker will invoke on_prog to report progress for each row and on_done when a row or the whole batch is finished.",
+              "purpose": "Start and run a background worker that processes the given pending queue rows, updating progress and handling completion. It uses the nested on_prog and on_done callbacks to report per-item progress and finalization while the worker iterates over the pending_rows.\n",
+              "returns_summary": "None (the method runs the worker actions and reports via the nested callbacks rather than returning a value)."
+            },
+            "signature": "def _worker(self, pending_rows):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 112,
+            "line_start": 111,
+            "name": "on_prog",
+            "qualified_name": "pages_queue.QueuePage._worker.on_prog",
+            "response": {
+              "parameters_summary": "pct is the progress value reported by the worker, representing how far the current task has progressed (typically a percentage-like numeric value).",
+              "purpose": "Callback invoked to report progress updates from the worker associated with the queue page. It receives the current progress value and updates the page's progress indicator/state accordingly.\n",
+              "returns_summary": "None"
+            },
+            "signature": "def on_prog(pct):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 116,
+            "line_start": 114,
+            "name": "on_done",
+            "qualified_name": "pages_queue.QueuePage._worker.on_done",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Callback invoked when the worker finishes its task; it receives a numeric or status code and an associated message and performs any completion handling (such as updating the queue page state, reporting success or error, and triggering UI updates).\n",
+              "returns_summary": null
+            },
+            "signature": "def on_done(code, msg):"
+          },
+          {
+            "class_name": "QueuePage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 126,
+            "line_start": 125,
+            "name": "_on_progress",
+            "qualified_name": "pages_queue.QueuePage._on_progress",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Handle a progress update for an item in the queue, receiving the row that should be updated and the current completion percentage. It is intended to be called when an operation reports progress so the UI or internal state for that queue row can be updated accordingly.\n",
+              "returns_summary": null
+            },
+            "signature": "def _on_progress(self, row, pct):"
+          },
+          {
+            "class_name": "QueuePage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 137,
+            "line_start": 128,
+            "name": "_on_finished",
+            "qualified_name": "pages_queue.QueuePage._on_finished",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Handle the event when a queued task finishes by updating the UI and internal state for the given row based on the provided exit code and message. Typically this will mark the row as completed or failed and display the accompanying message to the user.\n",
+              "returns_summary": null
+            },
+            "signature": "def _on_finished(self, row, code, msg):"
+          },
+          {
+            "class_name": "QueuePage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 143,
+            "line_start": 139,
+            "name": "_refresh",
+            "qualified_name": "pages_queue.QueuePage._refresh",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Update the QueuePage's displayed state, refreshing any UI elements, lists, or indicators that reflect the current queue and its items. This method likely re-reads the underlying queue model and updates the page so the user sees the most recent information.\n",
+              "returns_summary": null
+            },
+            "signature": "def _refresh(self):"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Define and expose custom Qt signals through the _Signals QObject subclass for inter-component communication.",
+            "Compose and manage a QWidget (QueuePage) that displays a list of queued jobs and the currently active job.",
+            "Present progress information via a QProgressBar and textual runtime logs in a QTextEdit.",
+            "Provide user controls (buttons, list selection) to cancel or clear jobs and to interact with the queue.",
+            "Emit and handle updates to the UI based on queue activity, selection changes and progress/log events."
+          ],
+          "notable_patterns": [
+            "Uses PyQt6 widgets and the Qt signal-slot pattern for UI interaction and event propagation.",
+            "Encapsulates custom signals in a dedicated QObject subclass separate from the widget class.",
+            "Composes the interface from standard Qt widgets (QListWidget, QProgressBar, QTextEdit) to represent queue state and logs."
+          ],
+          "summary": "This module implements a Qt-based user interface page for managing a sequential queue of jobs, exposing progress reporting, textual logs and cancellation controls. It defines a lightweight QObject subclass for signals and a QWidget subclass that composes standard PyQt6 widgets (buttons, labels, QListWidget, QProgressBar and QTextEdit) into a page intended to display queued tasks, current progress and runtime logs. The page supports selecting items in the queue, showing per-job or overall progress, streaming log output to a text area and offering user actions such as cancelling or clearing jobs.\n\nThe implementation follows Qt conventions: a dedicated _Signals class centralizes custom signals and the QueuePage class provides the visual layout and behaviour, wiring user interface elements to those signals. The module is focused on UI concerns rather than job execution details, exposing the controls and notifications necessary for other parts of the application to drive and respond to queue activity.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 3385,
+        "tokens_output": 2552
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:43Z",
+      "model": "gpt-5-mini",
+      "source_sha": "5f457112a525b7dd9dd5c8f40bc071f83759b69b"
+    },
+    "turboffmpeg/app/ui/pages_settings.py": {
+      "description": {
+        "classes": [
+          {
+            "base_classes": [
+              "QDialog"
+            ],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 93,
+            "line_start": 24,
+            "name": "ThemeEditorDialog",
+            "qualified_name": "pages_settings.ThemeEditorDialog",
+            "response": {
+              "purpose": "A dialog for editing a color palette: allows the user to modify individual colors and see a live preview of the resulting theme. It provides a user interface for selecting colors and rendering how the theme will look.\n",
+              "responsibilities": [
+                "Initialize and present a modal dialog for palette editing (__init__)",
+                "Allow the user to pick or change individual colors used by the theme (pick)",
+                "Render and update a preview of the theme to reflect color changes (_render_preview)"
+              ],
+              "role_in_module": "Acts as the dedicated UI component within pages_settings.py for theme customization, providing an interactive palette editor and preview functionality used by the settings pages. It encapsulates the dialog logic for color selection and preview rendering."
+            }
+          },
+          {
+            "base_classes": [
+              "QWidget"
+            ],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 288,
+            "line_start": 101,
+            "name": "SettingsPage",
+            "qualified_name": "pages_settings.SettingsPage",
+            "response": {
+              "purpose": "SettingsPage is a QWidget that provides the user interface for viewing and editing application settings. It organizes settings into multiple tabs (general, encode, themes, legal) and exposes controls for applying, saving, editing, and deleting those settings.\n",
+              "responsibilities": [
+                "Build and present the general settings tab and handle selection of output directory via a picker.",
+                "Provide the encode settings tab and persist encode-related preferences when requested.",
+                "Present theme-related controls, allow applying a selected theme, editing theme definitions, and deleting themes.",
+                "Offer a legal/documentation tab and open documentation or legal resources when triggered."
+              ],
+              "role_in_module": "Within the pages_settings module, SettingsPage acts as the central QWidget that encapsulates all settings-related UI and interactions, tying together the different settings tabs and their save/apply actions for the application."
+            }
+          }
+        ],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/ui/pages_settings.py",
+        "functions": [
+          {
+            "class_name": "ThemeEditorDialog",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 62,
+            "line_start": 27,
+            "name": "__init__",
+            "qualified_name": "pages_settings.ThemeEditorDialog.__init__",
+            "response": {
+              "parameters_summary": "parent is the dialog's parent widget in the UI, name is a string identifying the theme to edit, and palette is the theme's color/style data (e.g., a mapping or structure describing colors) that the dialog will present and allow the user to modify.",
+              "purpose": "Constructor for the ThemeEditorDialog class that initializes a new theme editor dialog instance. It sets up the dialog using the provided parent widget, theme name, and palette so the dialog can display and edit the given theme.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self, parent, name, palette):"
+          },
+          {
+            "class_name": "ThemeEditorDialog",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 71,
+            "line_start": 64,
+            "name": "pick",
+            "qualified_name": "pages_settings.ThemeEditorDialog.pick",
+            "response": {
+              "parameters_summary": "key is the name/identifier of the theme property being edited (e.g., a color or style attribute) that the picker should operate on.",
+              "purpose": "Open a picker for the given theme entry and apply the chosen value to that entry in the ThemeEditorDialog. This method triggers the UI flow to let the user select a new value (for example a color) for the specified theme key and updates the dialog state accordingly.\n",
+              "returns_summary": null
+            },
+            "signature": "def pick(self, key):"
+          },
+          {
+            "class_name": "ThemeEditorDialog",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 93,
+            "line_start": 73,
+            "name": "_render_preview",
+            "qualified_name": "pages_settings.ThemeEditorDialog._render_preview",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Render an updated visual preview of the theme being edited inside the ThemeEditorDialog. This internal helper updates the dialog's preview area to reflect the current theme settings so the user can see changes in real time.\n",
+              "returns_summary": null
+            },
+            "signature": "def _render_preview(self):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 98,
+            "line_start": 96,
+            "name": "QColorDialog_getColor",
+            "qualified_name": "pages_settings.QColorDialog_getColor",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Open a QColorDialog color picker using the provided initial color, parent widget, and window title so the user can select a color. It acts as a wrapper to present the standard Qt color selection dialog configured with those inputs.\n",
+              "returns_summary": null
+            },
+            "signature": "def QColorDialog_getColor(initial, parent, title):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 116,
+            "line_start": 102,
+            "name": "__init__",
+            "qualified_name": "pages_settings.SettingsPage.__init__",
+            "response": {
+              "parameters_summary": "settings: an object or structure containing the application or user settings that the page will display and/or edit.",
+              "purpose": "Initializes a SettingsPage instance, storing or applying the provided settings and performing any necessary setup for the page. This constructor prepares the SettingsPage object so it is ready to be used within the application's UI.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self, settings):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 136,
+            "line_start": 119,
+            "name": "_general_tab",
+            "qualified_name": "pages_settings.SettingsPage._general_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Builds and configures the \"General\" settings tab of the SettingsPage UI. The method assembles the widgets, layout and any default values or event handlers needed for the page that exposes general application preferences.\n",
+              "returns_summary": null
+            },
+            "signature": "def _general_tab(self):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 141,
+            "line_start": 138,
+            "name": "_pick_outdir",
+            "qualified_name": "pages_settings.SettingsPage._pick_outdir",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Opens a directory selection dialog (from the settings page) to allow the user to choose an output directory for processed files, and applies or stores the chosen path in the settings UI. It is an instance method on the SettingsPage that coordinates the user interaction for picking the output folder and updating any relevant UI state or configuration.\n",
+              "returns_summary": null
+            },
+            "signature": "def _pick_outdir(self):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 147,
+            "line_start": 143,
+            "name": "save_general",
+            "qualified_name": "pages_settings.SettingsPage.save_general",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Save the general settings from the SettingsPage UI into the application's persistent configuration. This method collects current general-setting values from the page's widgets and writes them to the underlying settings/storage so the changes take effect and persist.\n",
+              "returns_summary": null
+            },
+            "signature": "def save_general(self):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 175,
+            "line_start": 150,
+            "name": "_encode_tab",
+            "qualified_name": "pages_settings.SettingsPage._encode_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Create and configure the encoding settings tab inside the SettingsPage UI. The method builds the widgets, arranges their layout and wires up any necessary event handlers or state synchronization for the encoder-related options.\n",
+              "returns_summary": "Returns the constructed tab widget/container for the encode settings (or None if the implementation attaches widgets directly to the page without returning a reference)."
+            },
+            "signature": "def _encode_tab(self):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 183,
+            "line_start": 177,
+            "name": "save_encode",
+            "qualified_name": "pages_settings.SettingsPage.save_encode",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Collects the current encoding-related options from the settings page UI and persists them to the application's configuration or settings store, typically in response to a user action (e.g., clicking Save). It updates internal state so the chosen encode settings are retained for future operations.\n",
+              "returns_summary": null
+            },
+            "signature": "def save_encode(self):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 206,
+            "line_start": 186,
+            "name": "_themes_tab",
+            "qualified_name": "pages_settings.SettingsPage._themes_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Builds and configures the 'Themes' settings tab in the SettingsPage UI, assembling the widgets and layout that let the user view and change application theme options. It encapsulates theme-related controls (such as theme selection, previews, and related toggles) into a single tab panel.\n",
+              "returns_summary": "Returns the constructed UI container/widget representing the Themes tab so it can be added to the SettingsPage tabbed interface."
+            },
+            "signature": "def _themes_tab(self):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 216,
+            "line_start": 208,
+            "name": "apply_selected_theme",
+            "qualified_name": "pages_settings.SettingsPage.apply_selected_theme",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Apply the theme currently selected in the settings UI to the application. This method updates the visual appearance (colors, styles) of the SettingsPage and potentially other UI elements to match the chosen theme.\n",
+              "returns_summary": null
+            },
+            "signature": "def apply_selected_theme(self):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 234,
+            "line_start": 218,
+            "name": "edit_theme",
+            "qualified_name": "pages_settings.SettingsPage.edit_theme",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Opens or activates the theme editing workflow for the settings page, allowing the user to change or customize the application's theme. Typically this will update UI controls or launch a dialog where theme-related options can be modified and applied.\n",
+              "returns_summary": null
+            },
+            "signature": "def edit_theme(self):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 242,
+            "line_start": 236,
+            "name": "delete_theme",
+            "qualified_name": "pages_settings.SettingsPage.delete_theme",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Remove the currently selected or specified theme from the application's settings or available themes list. It performs whatever cleanup or UI updates are needed in the SettingsPage after a theme is deleted.\n",
+              "returns_summary": null
+            },
+            "signature": "def delete_theme(self):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 268,
+            "line_start": 245,
+            "name": "_legal_tab",
+            "qualified_name": "pages_settings.SettingsPage._legal_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Create and set up the \"Legal\" tab of the settings UI for the SettingsPage. This private helper builds the UI elements and content related to legal information (licenses, credits, disclaimers) within the settings page.\n",
+              "returns_summary": null
+            },
+            "signature": "def _legal_tab(self):"
+          },
+          {
+            "class_name": "SettingsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 288,
+            "line_start": 270,
+            "name": "_open_doc",
+            "qualified_name": "pages_settings.SettingsPage._open_doc",
+            "response": {
+              "parameters_summary": "rel is a string giving the relative path or identifier of the documentation resource to open (relative to the application's docs location).",
+              "purpose": "Open a documentation resource identified by a relative path from the settings page. This helper resolves the given relative location and opens the corresponding documentation (for example in a browser or file viewer).\n",
+              "returns_summary": "None \u2014 the method performs the open action as a side effect."
+            },
+            "signature": "def _open_doc(self, rel):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 293,
+            "line_start": 291,
+            "name": "QInputDialog_getText",
+            "qualified_name": "pages_settings.QInputDialog_getText",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Show a modal text input dialog associated with the given parent window, using title and label to prompt the user. An optional initial text value can be provided to pre-fill the input field.\n",
+              "returns_summary": "Likely returns the text entered by the user and a boolean/flag indicating whether the dialog was accepted (e.g., (text, ok))."
+            },
+            "signature": "def QInputDialog_getText(parent, title, label, text=''):"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Present an application SettingsPage composed of grouped controls and tabs for configuring general, encoding and theme options using PyQt6 widgets.",
+            "Provide a ThemeEditorDialog for editing each color in a user-customizable palette and previewing the resulting theme.",
+            "Expose utility dialog wrappers (QColorDialog_getColor and QInputDialog_getText) for obtaining colors and text input through Qt dialog interactions.",
+            "Define a LABELS constant that maps internal palette keys (e.g. 'bg', 'fg') to user-facing labels for the theme editor UI."
+          ],
+          "notable_patterns": [
+            "Extensive use of PyQt6 widget classes (QWidget, QDialog, layouts, buttons, lists and form controls) for building the GUI.",
+            "Separation of concerns between a page widget (SettingsPage) and a specialized modal editor dialog (ThemeEditorDialog).",
+            "Use of a module-level constant (LABELS) to localize or humanize internal keys for presentation in the UI."
+          ],
+          "summary": "This module implements the Settings page user interface for the application, including a dedicated Theme Editor dialog for editing and previewing color palettes. It defines a QWidget-based SettingsPage that organizes general, encoding and theme-related settings into a tabbed/grouped UI using PyQt6 widgets. The ThemeEditorDialog is a QDialog that exposes controls to modify individual colors of a theme and provides a live preview of the resulting palette. The module also provides small helper functions intended to interact with standard Qt dialogs for choosing colors and requesting textual input, and it includes a LABELS constant mapping internal color keys to localized display names.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 4916,
+        "tokens_output": 3596
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:32:01Z",
+      "model": "gpt-5-mini",
+      "source_sha": "4f47f4aca92244ce7d959118f2fcb67b3ac737f6"
+    },
+    "turboffmpeg/app/ui/pages_subtitles.py": {
+      "description": {
+        "classes": [
+          {
+            "base_classes": [
+              "QWidget"
+            ],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 249,
+            "line_start": 19,
+            "name": "SubtitlesPage",
+            "qualified_name": "pages_subtitles.SubtitlesPage",
+            "response": {
+              "purpose": "SubtitlesPage is a GUI page widget that provides an interface for working with subtitle tracks for a video. It coordinates user interactions for selecting input video and subtitle sources, choosing an output, and initiating subtitle-related processing jobs.\n",
+              "responsibilities": [
+                "Initialize and update the page UI and its state (_update_ui, __init__)",
+                "Allow users to select the input video, subtitle file, and desired output location (pick_video, pick_sub, pick_out)",
+                "Detect subtitle tracks or related metadata from the selected video (detect_tracks)",
+                "Start and manage subtitle processing tasks or workflows (run_job)",
+                "Queue or enqueue jobs for later processing (_enqueue)"
+              ],
+              "role_in_module": "Within pages_subtitles.py this class implements the subtitles-focused page of the application's UI, encapsulating all UI controls and actions related to selecting subtitle sources and running subtitle jobs. It serves as the user-facing component that ties subtitle selection, detection, and job submission together."
+            }
+          }
+        ],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/ui/pages_subtitles.py",
+        "functions": [
+          {
+            "class_name": "SubtitlesPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 136,
+            "line_start": 20,
+            "name": "__init__",
+            "qualified_name": "pages_subtitles.SubtitlesPage.__init__",
+            "response": {
+              "parameters_summary": "settings: an application or page configuration object used to configure the behavior and appearance of the subtitles page.",
+              "purpose": "Initializes a SubtitlesPage instance, setting up its internal state and UI using the provided configuration. This constructor prepares the subtitles page so it is ready for use within the application.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self, settings):"
+          },
+          {
+            "class_name": "SubtitlesPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 150,
+            "line_start": 138,
+            "name": "_update_ui",
+            "qualified_name": "pages_subtitles.SubtitlesPage._update_ui",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Refreshes or updates the user interface elements of the SubtitlesPage. It applies current state and data from the SubtitlesPage instance to the visible widgets so the page reflects the latest subtitle-related settings and content.\n",
+              "returns_summary": null
+            },
+            "signature": "def _update_ui(self):"
+          },
+          {
+            "class_name": "SubtitlesPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 173,
+            "line_start": 152,
+            "name": "detect_tracks",
+            "qualified_name": "pages_subtitles.SubtitlesPage.detect_tracks",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Scans the currently loaded media/source for subtitle tracks and updates the subtitles page accordingly. Typically this will enumerate available subtitle streams, detect their properties (such as language and format), and refresh the UI to present those tracks to the user.\n",
+              "returns_summary": null
+            },
+            "signature": "def detect_tracks(self):"
+          },
+          {
+            "class_name": "SubtitlesPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 178,
+            "line_start": 175,
+            "name": "pick_video",
+            "qualified_name": "pages_subtitles.SubtitlesPage.pick_video",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Opens a file-selection flow on the subtitles page to allow the user to choose a video file to work with (e.g., for extracting, adding, or timing subtitles). It handles the UI interactions required to pick and register the selected video within the SubtitlesPage state.\n",
+              "returns_summary": null
+            },
+            "signature": "def pick_video(self):"
+          },
+          {
+            "class_name": "SubtitlesPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 183,
+            "line_start": 180,
+            "name": "pick_sub",
+            "qualified_name": "pages_subtitles.SubtitlesPage.pick_sub",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Handles the action of selecting a subtitle within the SubtitlesPage UI. It is responsible for initiating or performing the subtitle pick operation when the user chooses a subtitle.\n",
+              "returns_summary": null
+            },
+            "signature": "def pick_sub(self):"
+          },
+          {
+            "class_name": "SubtitlesPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 188,
+            "line_start": 185,
+            "name": "pick_out",
+            "qualified_name": "pages_subtitles.SubtitlesPage.pick_out",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Initiates the SubtitlesPage UI action to pick out subtitle data or files. It is intended to be called in response to a user event and will perform the necessary UI work (for example opening a file picker or starting an extraction) and update the page state accordingly.\n",
+              "returns_summary": null
+            },
+            "signature": "def pick_out(self):"
+          },
+          {
+            "class_name": "SubtitlesPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 241,
+            "line_start": 190,
+            "name": "run_job",
+            "qualified_name": "pages_subtitles.SubtitlesPage.run_job",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Initiates and executes the subtitle-related processing task for the SubtitlesPage. It collects the current UI settings and inputs, starts the background job that performs subtitle operations (such as extraction, conversion, or embedding), and updates the page's state or UI with progress and results.\n",
+              "returns_summary": null
+            },
+            "signature": "def run_job(self):"
+          },
+          {
+            "class_name": "SubtitlesPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 249,
+            "line_start": 243,
+            "name": "_enqueue",
+            "qualified_name": "pages_subtitles.SubtitlesPage._enqueue",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Add or schedule a subtitle-related task to an internal queue for the SubtitlesPage. The method accepts a human-readable label and a specification object (spec) that describes the subtitle operation to be enqueued and records it so the page can later process or display the pending task.\n",
+              "returns_summary": null
+            },
+            "signature": "def _enqueue(self, label, spec):"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Provide a QWidget (SubtitlesPage) that composes subtitle-related UI controls using PyQt6 widgets.",
+            "Offer user controls to choose between burning subtitles into video or adding them as an internal muxed track.",
+            "Allow browsing and selecting subtitle files and specifying associated metadata such as language.",
+            "Validate user selections and expose or emit the configured subtitle options for downstream processing."
+          ],
+          "notable_patterns": [
+            "Defines a mapping constant (LANGS) for human-readable language names to three-letter codes.",
+            "Implements a GUI page as a QWidget subclass using PyQt6 widgets and layouts.",
+            "UI construction and user interaction handling are encapsulated as multiple methods on the SubtitlesPage class."
+          ],
+          "summary": "This module implements a PyQt6-based UI page for handling subtitles within the application. It provides a SubtitlesPage QWidget that presents controls to either burn subtitles into video (incrustation) or include them as an internal muxed subtitle track. The page relies on a LANGS constant to map human-readable language names to three-letter language codes and composes a set of Qt widgets (buttons, radio buttons, combo boxes, file dialogs, labels, line edits and message boxes) to let the user select subtitle files, pick language and track options, and trigger related actions.\n\nThe SubtitlesPage encapsulates the interactive elements and logic for subtitle selection and configuration, exposing methods (8 methods in total) used to build UI layout, respond to user actions (file browsing, option selection), validate choices and communicate the selected subtitle settings to the rest of the application. The module is focused on presenting subtitle-related options and collecting the necessary parameters for either burn-in or muxing workflows.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 2915,
+        "tokens_output": 2182
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:38Z",
+      "model": "gpt-5-mini",
+      "source_sha": "79c924a36a6b8fb19ba8d5fe5c9c2bcaeae0f7e3"
+    },
+    "turboffmpeg/app/ui/pages_tools.py": {
+      "description": {
+        "classes": [
+          {
+            "base_classes": [
+              "QWidget"
+            ],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 287,
+            "line_start": 17,
+            "name": "ToolsPage",
+            "qualified_name": "pages_tools.ToolsPage",
+            "response": {
+              "purpose": "ToolsPage is a QWidget that implements a collection of media utility tools (trim, merge, audio operations, GIF creation, filters, normalization, and custom commands) within the application's UI. It organizes each tool into a dedicated tab and provides the interaction entry points to pick files, configure options, and execute the corresponding processing actions.\n",
+              "responsibilities": [
+                "Provide a tabbed user interface for multiple media tooling workflows: trimming, merging, audio processing, GIF creation, filtering, normalization, and custom commands.",
+                "Handle user file selection and dispatching of user requests via helper methods (_pick and _send) and per-tool execution methods (_run_*).",
+                "Manage the UI construction and interactions for each tool tab (methods ending with _tab) so users can configure options for each operation.",
+                "Support management actions specific to merging (adding entries and reordering via _merge_add and _merge_move) and custom output configuration (_custom_out)."
+              ],
+              "role_in_module": "Within the pages_tools.py file, ToolsPage acts as the main QWidget that encapsulates all standalone media-related utilities; it brings together the individual tool UI builders and execution handlers so the rest of the application can present a consolidated tools page."
+            }
+          }
+        ],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/app/ui/pages_tools.py",
+        "functions": [
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 35,
+            "line_start": 18,
+            "name": "__init__",
+            "qualified_name": "pages_tools.ToolsPage.__init__",
+            "response": {
+              "parameters_summary": "settings: an application settings/configuration object used by the ToolsPage to configure its behavior and initial state.",
+              "purpose": "Initialize a ToolsPage instance, storing the provided settings and performing any setup required for the page (such as creating or configuring UI elements and internal state) so the ToolsPage is ready for use within the application.\n",
+              "returns_summary": null
+            },
+            "signature": "def __init__(self, settings):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 40,
+            "line_start": 37,
+            "name": "_pick",
+            "qualified_name": "pages_tools.ToolsPage._pick",
+            "response": {
+              "parameters_summary": "edit is the target editable control or field that will receive the picked value; filt is an optional file/type filter string (default 'Tous (*)') used to limit selectable items.",
+              "purpose": "Likely opens a picker dialog or selection for the given edit control, using an optional filter. The method coordinates a selection action related to the UI page's tools.\n",
+              "returns_summary": null
+            },
+            "signature": "def _pick(self, edit, filt='Tous (*)'):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 48,
+            "line_start": 42,
+            "name": "_send",
+            "qualified_name": "pages_tools.ToolsPage._send",
+            "response": {
+              "parameters_summary": "label is a short identifier or name for the action being sent; spec is a data structure describing the details or parameters of that action to be transmitted.",
+              "purpose": "Send or dispatch an action or message from the ToolsPage using a short identifier and an associated specification. It packages the provided label and spec and forwards them to whatever handler or transport the ToolsPage uses to perform the operation.\n",
+              "returns_summary": null
+            },
+            "signature": "def _send(self, label, spec):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 67,
+            "line_start": 51,
+            "name": "_trim_tab",
+            "qualified_name": "pages_tools.ToolsPage._trim_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Initializes or constructs the \"trim\" tab user interface within the ToolsPage. This private method encapsulates the setup and configuration necessary for the trim tool tab (widgets, layout, and event bindings) so the ToolsPage can present trimming functionality to the user.\n",
+              "returns_summary": null
+            },
+            "signature": "def _trim_tab(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 80,
+            "line_start": 69,
+            "name": "_run_trim",
+            "qualified_name": "pages_tools.ToolsPage._run_trim",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Initiates and executes the trim operation for a selected media file within the ToolsPage UI. It gathers the user-specified start/end times and other options from the page, invokes the underlying trimming logic (likely via ffmpeg), and updates the UI with progress and the result.\n",
+              "returns_summary": "Performs the operation as a side effect and does not return a meaningful value (returns None)."
+            },
+            "signature": "def _run_trim(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 101,
+            "line_start": 83,
+            "name": "_merge_tab",
+            "qualified_name": "pages_tools.ToolsPage._merge_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Set up and configure the \"merge\" tab within the ToolsPage UI. This private helper constructs the widgets, layouts, and any event bindings needed for the merge functionality so the page can present and handle merge-related user interactions.\n",
+              "returns_summary": null
+            },
+            "signature": "def _merge_tab(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 106,
+            "line_start": 103,
+            "name": "_merge_add",
+            "qualified_name": "pages_tools.ToolsPage._merge_add",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Internal helper method on the ToolsPage that handles adding a new item or entry to the merge functionality on the tools UI. It encapsulates the UI logic required when the user requests to add a file/segment/entry to be merged.\n",
+              "returns_summary": "Does not return a value (operates via side effects on the ToolsPage instance, updating UI state and internal lists)."
+            },
+            "signature": "def _merge_add(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 116,
+            "line_start": 108,
+            "name": "_merge_move",
+            "qualified_name": "pages_tools.ToolsPage._merge_move",
+            "response": {
+              "parameters_summary": "delta is an offset/amount that determines how far (and in which direction) the merge element should be moved; its exact units depend on the surrounding code (e.g., pixels, frames, or list indices).",
+              "purpose": "Internal helper method on the ToolsPage class that adjusts a merge-related element by a provided offset. It performs the action of moving or updating the merge state by the given delta value.\n",
+              "returns_summary": null
+            },
+            "signature": "def _merge_move(self, delta):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 126,
+            "line_start": 118,
+            "name": "_run_merge",
+            "qualified_name": "pages_tools.ToolsPage._run_merge",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Initiates and executes the merge operation for the Tools page UI. It coordinates the necessary UI state, collects inputs from the page, and runs the merge process (likely combining media or files) when invoked.\n",
+              "returns_summary": null
+            },
+            "signature": "def _run_merge(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 143,
+            "line_start": 129,
+            "name": "_audio_tab",
+            "qualified_name": "pages_tools.ToolsPage._audio_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Create and configure the \"Audio\" tab of the Tools page UI for the ToolsPage class. This method sets up the controls, layout, and event handlers related to audio tools and options within the application's interface.\n",
+              "returns_summary": null
+            },
+            "signature": "def _audio_tab(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 153,
+            "line_start": 145,
+            "name": "_run_audio",
+            "qualified_name": "pages_tools.ToolsPage._run_audio",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Initiates and executes the audio-related operation for the ToolsPage. When called, it performs whatever audio processing, conversion, or task the ToolsPage provides and coordinates any required UI updates or background execution.\n",
+              "returns_summary": null
+            },
+            "signature": "def _run_audio(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 171,
+            "line_start": 156,
+            "name": "_gif_tab",
+            "qualified_name": "pages_tools.ToolsPage._gif_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Create and configure the GIF tool tab within the ToolsPage UI. This private method builds the widgets, layout, and callbacks needed for the user to create or manipulate GIFs from the application's inputs and settings.\n",
+              "returns_summary": null
+            },
+            "signature": "def _gif_tab(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 186,
+            "line_start": 173,
+            "name": "_run_gif",
+            "qualified_name": "pages_tools.ToolsPage._run_gif",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Initiates and runs the GIF generation action in the ToolsPage UI. This private helper method triggers the logic that takes the currently configured inputs in the page and starts the process to create a GIF (for example, invoking conversion or processing routines and updating the UI/state accordingly).\n",
+              "returns_summary": null
+            },
+            "signature": "def _run_gif(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 207,
+            "line_start": 189,
+            "name": "_filters_tab",
+            "qualified_name": "pages_tools.ToolsPage._filters_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Create and set up the \"Filters\" tab UI within the ToolsPage. It constructs the widgets, layouts, and any associated callbacks or bindings required for users to configure and apply video/audio filters in the tools section of the application.\n",
+              "returns_summary": null
+            },
+            "signature": "def _filters_tab(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 226,
+            "line_start": 209,
+            "name": "_run_filters",
+            "qualified_name": "pages_tools.ToolsPage._run_filters",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Execute the page's configured filter pipeline for the ToolsPage. It collects the current filter settings from the page instance, runs or applies those filters (for example building/applying the underlying filter chain), and updates the UI or internal job state to reflect the results.\n",
+              "returns_summary": null
+            },
+            "signature": "def _run_filters(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 242,
+            "line_start": 229,
+            "name": "_normalize_tab",
+            "qualified_name": "pages_tools.ToolsPage._normalize_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Internal helper method on the ToolsPage class that prepares or updates the state of the \"normalize\" tab in the tools UI. It centralizes whatever setup, state normalization, or UI updates are needed so the normalize tab is shown and behaves consistently.\n",
+              "returns_summary": null
+            },
+            "signature": "def _normalize_tab(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 252,
+            "line_start": 244,
+            "name": "_run_norm",
+            "qualified_name": "pages_tools.ToolsPage._run_norm",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Initiates and runs the \"norm\" tool or normalization process provided by the ToolsPage UI. It coordinates whatever UI state and internal logic are required to start and execute the normalization operation when invoked (typically in response to a user action).\n",
+              "returns_summary": null
+            },
+            "signature": "def _run_norm(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 274,
+            "line_start": 255,
+            "name": "_custom_tab",
+            "qualified_name": "pages_tools.ToolsPage._custom_tab",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Builds and returns the custom tools tab for the ToolsPage UI. This method assembles the widgets and layout that make up the page's custom tab and integrates any controls or handlers needed for the custom tools interface.\n",
+              "returns_summary": "Returns the constructed UI container (e.g., a widget or layout) that represents the custom tab so it can be added to the ToolsPage."
+            },
+            "signature": "def _custom_tab(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 279,
+            "line_start": 276,
+            "name": "_custom_out",
+            "qualified_name": "pages_tools.ToolsPage._custom_out",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "An instance method on ToolsPage that performs an operation related to a custom output action or behavior for the tools page UI. It encapsulates the functionality for handling or creating a custom output within the ToolsPage context.\n",
+              "returns_summary": null
+            },
+            "signature": "def _custom_out(self):"
+          },
+          {
+            "class_name": "ToolsPage",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 287,
+            "line_start": 281,
+            "name": "_run_custom",
+            "qualified_name": "pages_tools.ToolsPage._run_custom",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Instance method on ToolsPage intended to execute a custom action or operation associated with the tools page UI. It encapsulates the behavior to run that custom operation when invoked.\n",
+              "returns_summary": null
+            },
+            "signature": "def _run_custom(self):"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Provide a QWidget-based ToolsPage class that presents multiple media tool operations in the application's UI.",
+            "Compose and arrange PyQt6 widgets (buttons, labels, line edits, combo boxes, sliders, checkboxes, group boxes and tabs) to expose controls for cutting, merging, audio extraction, GIF generation, filters, normalization and custom commands.",
+            "Handle file selection and dialog interactions using QFileDialog to load or save media assets used by the tools.",
+            "Manage temporary files (via the tempfile module) that are needed by intermediate processing steps within the tools page.",
+            "Expose user-editable command input and lists (QPlainTextEdit, QListWidget) to allow custom command execution and selection of tool-specific parameters."
+          ],
+          "notable_patterns": [
+            "Extensive use of PyQt6 widget classes to build a complex UI.",
+            "ToolsPage is implemented as a QWidget subclass to be embedded in the application's interface.",
+            "Imports indicate a tabbed and grouped UI structure (QTabWidget, QGroupBox, QFormLayout).",
+            "Temporary file handling is supported via the tempfile module."
+          ],
+          "summary": "This module defines a ToolsPage user interface component for the application using PyQt6. It implements a QWidget subclass that aggregates a variety of media manipulation tool interfaces \u2014 such as cutting, merging, audio extraction, GIF creation, filter application, normalization, and executing custom commands \u2014 into a single page. The UI makes use of standard Qt widgets (buttons, labels, sliders, checkboxes, combo boxes, form groups, list widgets and plain text edit) and organizes functionality into logical sections or tabs for user workflows. The module also imports the tempfile module, indicating support for temporary file handling during operations.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 5248,
+        "tokens_output": 4178
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:32:13Z",
+      "model": "gpt-5-mini",
+      "source_sha": "8c0aa6c6ceb24d960ee91945a597fecbcb4c51bd"
+    },
+    "turboffmpeg/cli.py": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/cli.py",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 78,
+            "line_start": 47,
+            "name": "_run",
+            "qualified_name": "cli._run",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Execute a transcoding or processing job described by a JobSpec using the provided Settings and a textual description of inputs. The function coordinates progress, logging, and completion callbacks (on_progress, on_log, on_done) while running the job and returns the job's exit or status code.\n",
+              "returns_summary": null
+            },
+            "signature": "def _run(spec: JobSpec, settings: Settings, inputs_desc: str) -> int:"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 61,
+            "line_start": 60,
+            "name": "on_progress",
+            "qualified_name": "cli._run.on_progress",
+            "response": {
+              "parameters_summary": "pct is the current progress value, provided as a numeric percentage (or progress fraction) representing how far the operation has advanced.",
+              "purpose": "Callback invoked to handle or report progress updates during a run. It receives a single progress value and is intended to be called as progress changes (e.g., to update a progress bar, log progress, or trigger side effects).\n",
+              "returns_summary": "This function does not return a meaningful value and is used for its side effects (returns None)."
+            },
+            "signature": "def on_progress(pct):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 65,
+            "line_start": 63,
+            "name": "on_log",
+            "qualified_name": "cli._run.on_log",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Receive and handle a single line of log output (most likely from a subprocess such as ffmpeg). This callback is intended to process, record, or display each incoming log line as it is produced.\n",
+              "returns_summary": null
+            },
+            "signature": "def on_log(line):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 73,
+            "line_start": 67,
+            "name": "on_done",
+            "qualified_name": "cli._run.on_done",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Callback invoked when a run finishes; it handles the finalization logic for the run using the process exit code and the last captured output. The function performs any cleanup or status handling needed after the run completes.\n",
+              "returns_summary": null
+            },
+            "signature": "def on_done(code, last):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 194,
+            "line_start": 81,
+            "name": "main",
+            "qualified_name": "cli.main",
+            "response": {
+              "parameters_summary": "argv is an optional sequence of command-line arguments; if not provided the function will use the default process arguments (typically sys.argv).",
+              "purpose": "Acts as the command-line entry point for the turboffmpeg package, parsing the provided argv (or using the system arguments) to run the CLI logic and returning an appropriate process exit code. It contains a nested helper function named common used during command handling.\n",
+              "returns_summary": "Returns an integer exit code indicating success or failure of the CLI invocation."
+            },
+            "signature": "def main(argv=None) -> int:"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 97,
+            "line_start": 91,
+            "name": "common",
+            "qualified_name": "cli.main.common",
+            "response": {
+              "parameters_summary": "sp is the parser-like object (for example a subparser or argument group) that will be modified to include the common options or configuration; the function mutates this object rather than returning a new one.",
+              "purpose": "Perform common setup or configuration for a parser-like object passed in, typically to add or register shared command-line options or behaviors used by multiple CLI commands.\n",
+              "returns_summary": null
+            },
+            "signature": "def common(sp):"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Provide a CLI entry point that parses user commands and options and invokes the appropriate processing flow.",
+            "Translate command-line arguments into JobSpec objects that describe ffmpeg jobs for the core engine to execute.",
+            "Invoke FFRunner to execute ffmpeg jobs and use probe, ffmpeg_version and find_ffmpeg helpers where needed to inspect media and locate or report the ffmpeg binary.",
+            "Load runtime settings from app.core.settings.Settings and apply them to the CLI-run jobs."
+          ],
+          "notable_patterns": [
+            "Delegates media-processing logic to a separate core module (app.core.ffmpeg_engine) rather than implementing ffmpeg handling in the CLI module.",
+            "Uses argparse for command-line parsing and exposes a main entry function for running the CLI.",
+            "Imports application-level components (Settings, JobSpec, FFRunner, probe, ffmpeg_version, find_ffmpeg) indicating a thin orchestration layer over core functionality."
+          ],
+          "summary": "This module implements the command-line interface for TurboFFMPEG in a headless (no-GUI) context intended for servers, Docker containers, SSH on Raspberry Pi and automated pipelines. It wires together argument parsing and the core ffmpeg engine components imported from app.core.ffmpeg_engine and Settings from app.core.settings to construct and run media processing jobs such as conversion, subtitle burning, muxing, extraction, and custom ffmpeg commands. The module exposes an entry point that interprets user arguments and delegates actual work to JobSpec and FFRunner, and it can also access helper utilities like probe, ffmpeg_version and find_ffmpeg.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 2016,
+        "tokens_output": 1550
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:31:37Z",
+      "model": "gpt-5-mini",
+      "source_sha": "92634f5462aa739c5939913126fd27d2c95ef49a"
+    },
+    "turboffmpeg/main.py": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/main.py",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 29,
+            "line_start": 25,
+            "name": "main",
+            "qualified_name": "main.main",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Entry point function for the turboffmpeg module that runs the program's main logic and performs any necessary setup and teardown.\n",
+              "returns_summary": "Returns an integer exit code representing the program's result (0 for success, non-zero for error)."
+            },
+            "signature": "def main() -> int:"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Provide the application entrypoint via the main() function.",
+            "Load or access application settings through the Settings component.",
+            "Invoke maybe_show_disclaimer to present any required disclaimer to the user.",
+            "Start the user interface by calling the run function from the UI module."
+          ],
+          "notable_patterns": [
+            "Separates concerns by delegating settings, disclaimer handling, and UI startup to dedicated submodules.",
+            "Uses a single top-level main function as the orchestration point for application startup."
+          ],
+          "summary": "This module provides the program entrypoint for the TurboFFMPEG application. It exposes a single top-level function, main, which orchestrates initial startup tasks: it loads or applies application settings, invokes a conditional disclaimer display, and launches the graphical user interface by delegating to the UI run function. The module pulls Settings, the disclaimer helper, and the UI runner from the application package and acts as the coordinating glue between those responsibilities.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 646,
+        "tokens_output": 420
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:32:41Z",
+      "model": "gpt-5-mini",
+      "source_sha": "e6a113306453085b4003403d47ae9f0cce862ff1"
+    },
+    "turboffmpeg/packaging/build_appimage.sh": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "turboffmpeg/packaging/build_appimage.sh",
+        "functions": [],
+        "language": "Shell",
+        "overview": {
+          "key_responsibilities": [
+            "Establish environment variables and project paths (HERE, ROOT, VERSION, APPDIR) and enforce immediate exit on error via set -e.",
+            "Create the AppDir layout and copy application files and optional icon into the AppDir's usr/share/TurboFFMPEG location.",
+            "Generate the AppRun executable that launches the packaged Python main script and mark it executable.",
+            "Create a TurboFFMPEG.desktop file containing the application desktop entry metadata.",
+            "Invoke appimagetool when available to produce a versioned AppImage in the dist directory, or print guidance if appimagetool is missing."
+          ],
+          "notable_patterns": [
+            "Uses AppDir pattern for packaging and appimagetool to create AppImage artifacts",
+            "Writes small runtime files (AppRun and .desktop) dynamically into the AppDir",
+            "Relies on shell utilities and environment inspection (readlink, uname -m, command -v) and command chaining",
+            "Uses set -e to fail fast on any error during the build process"
+          ],
+          "summary": "This shell script builds an AppImage for the TurboFFMPEG application by assembling an AppDir and optionally invoking appimagetool to produce a distributable AppImage file. It sets up paths relative to the script location, prepares an AppDir under the project's build directory, copies the application files (app directory, main.py, LICENSE, docs) into the AppDir, and conditionally copies an SVG icon if present. The script writes a small AppRun launcher that executes the bundled main.py with the system python3, and generates a .desktop file with basic desktop entry metadata (name, executable, icon and categories). Finally, if appimagetool is available on the host, it calls it to create an AppImage named with the package version and machine architecture; otherwise it prints instructions to obtain and run appimagetool manually.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 876,
+        "tokens_output": 475
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-09T21:32:41Z",
+      "model": "gpt-5-mini",
+      "source_sha": "1783562df42dd586062725fb40bc80dc60dcae81"
+    },
+    "turboffmpeg/packaging/build_deb.sh": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "turboffmpeg/packaging/build_deb.sh",
+        "functions": [],
+        "language": "Shell",
+        "overview": {
+          "key_responsibilities": [
+            "Determine build paths, package name and target architecture (from argument or dpkg --print-architecture).",
+            "Create the Debian package directory structure and copy application files and resources into /usr/share/TurboFFMPEG and appropriate system locations.",
+            "Create an executable wrapper in /usr/bin to launch the bundled main.py with python3 and mark it executable.",
+            "Generate a .desktop file and icon placement for desktop integration.",
+            "Write Debian control and copyright metadata and build the final .deb archive with dpkg-deb."
+          ],
+          "notable_patterns": [
+            "POSIX/Bash script intended for command-line invocation with set -e",
+            "Uses here-documents to generate small text files (wrapper, .desktop, DEBIAN/control, copyright)",
+            "Builds a filesystem layout under build/ and uses dpkg-deb --build to create the package",
+            "Adjusts package dependency list conditionally based on target architecture (armhf special-case)"
+          ],
+          "summary": "This shell script packages the TurboFFMPEG application into a Debian .deb archive for a specified CPU architecture (defaulting to the host architecture). It prepares a package tree under build/, copies the application files (app directory, main.py, LICENSE, docs, requirements.txt) into /usr/share/TurboFFMPEG, installs an SVG icon if present, installs a small executable wrapper into /usr/bin that launches the main Python program, and installs a .desktop file and icon metadata so the application integrates with desktop environments. The script writes Debian control and copyright metadata (including package name, version, architecture, dependencies, maintainer and description), then produces the .deb using dpkg-deb and emits the path to the generated package.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1220,
+        "tokens_output": 440
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-09T21:32:41Z",
+      "model": "gpt-5-mini",
+      "source_sha": "b4788202f50015e6323d1ce1701bb9c75c701856"
+    },
+    "turboffmpeg/packaging/build_rpm.sh": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "turboffmpeg/packaging/build_rpm.sh",
+        "functions": [],
+        "language": "Shell",
+        "overview": {
+          "key_responsibilities": [
+            "Create the user rpmbuild directory layout (SOURCES, BUILD, RPMS, SPECS, SRPMS) under $HOME/rpmbuild.",
+            "Package the project source tree into a compressed tarball placed in rpmbuild/SOURCES.",
+            "Generate a TurboFFMPEG.spec file containing package metadata, %prep, %install, %files and %changelog sections.",
+            "Invoke rpmbuild to build the binary RPMs and copy produced RPM files into the project's dist/ directory."
+          ],
+          "notable_patterns": [
+            "Uses standard rpmbuild workflow: prepare SOURCES tarball, write SPEC file, run rpmbuild -bb.",
+            "Shell scripting with set -e for fail-fast behavior and heredocs to generate multi-line files (SPEC, wrapper script, .desktop).",
+            "Installs application files to /usr/share and places an executable wrapper in /usr/bin to launch the Python entrypoint."
+          ],
+          "summary": "This shell script builds an RPM package for TurboFFMPEG for x86_64 and aarch64 by preparing a source tarball, generating an RPM spec file, and invoking rpmbuild. It sets up the RPMBUILD directory structure under the current user's home, packages the project source into a tar.gz archive, writes a complete TurboFFMPEG.spec that defines metadata, installation layout, desktop entry and changelog, runs rpmbuild to produce binary RPMs, and copies the resulting RPM files into the project's dist/ directory.\n\nThe spec file created by the script declares package metadata (name, version, license, summary, URL, requirements), uses a noarch build architecture, installs application files into /usr/share/TurboFFMPEG and creates a wrapper executable in /usr/bin, and places a .desktop file in /usr/share/applications. The script exits on error and prints a success message indicating the RPMs are in dist/ when finished.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1111,
+        "tokens_output": 419
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-09T21:32:40Z",
+      "model": "gpt-5-mini",
+      "source_sha": "1b4fd7f63fddc3542f236e8b62f223d6e6f402bc"
+    },
+    "turboffmpeg/packaging/install.sh": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "turboffmpeg/packaging/install.sh",
+        "functions": [],
+        "language": "Shell",
+        "overview": {
+          "key_responsibilities": [
+            "Detect the system package manager (apt-get, dnf, pacman) and install required system packages for Python and ffmpeg.",
+            "Create or update a Python virtual environment at ~/.TurboFFMPEG-venv and install PyQt into that environment, falling back to system/user pip when the venv is not present.",
+            "Write an executable wrapper script at ~/.local/bin/TurboFFMPEG that launches the application main.py with the selected Python interpreter.",
+            "Install an application icon and write a freedesktop-compliant .desktop file to ~/.local/share so the application is discoverable in desktop environments."
+          ],
+          "notable_patterns": [
+            "detects and branches on available system package managers (apt-get, dnf, pacman)",
+            "prefers an isolated Python virtual environment (~/.TurboFFMPEG-venv) and falls back to system/user pip installs",
+            "attempts graceful fallbacks for package choices (PyQt6 then PyQt5) and non-critical filesystem operations",
+            "installs per-user launch artifacts into ~/.local/bin and ~/.local/share for desktop integration"
+          ],
+          "summary": "This shell script is an installer for the TurboFFMPEG application targeting Linux systems (including Raspberry Pi ARM variants). When run it attempts to install system packages needed for Python and FFmpeg using the detected distribution package manager (apt-get, dnf, or pacman), creates or updates a Python virtual environment in the user's home directory, installs PyQt (trying PyQt6 first then PyQt5 as fallback) and configures a launcher script that invokes the application's main Python entry point. The installer also installs an application icon and a freedesktop .desktop file into the user's local data directories so the application appears in desktop menus.\n\nThe script supports a --user mode which avoids system-wide pip operations by passing --user to pip where applicable, and it uses a per-user local bin directory (~/.local/bin) to install an executable wrapper named TurboFFMPEG. It is defensive about missing utilities (falls back and prints a message if no known package manager is found) and tolerates failures when creating the virtual environment or copying the icon, continuing with best-effort installation steps.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1099,
+        "tokens_output": 475
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-09T21:32:42Z",
+      "model": "gpt-5-mini",
+      "source_sha": "6017c5e84d8156b2977dc35ab92df0da93f541c3"
+    },
+    "turboffmpeg/setup.py": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/setup.py",
+        "functions": [],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Declare project metadata including name (TurboFFMPEG), version (1.0.0), description, author, author_email, URL, and license (GPL-3.0-only).",
+            "Discover package modules via find_packages() and include package data in distributions.",
+            "Require Python >=3.7 and specify conditional install_requires to select PyQt6 for Python >=3.8 and PyQt5 for Python <3.8.",
+            "Register a GUI entry point 'TurboFFMPEG' that maps to the callable main:main for executable installation.",
+            "Provide a list of PyPI-compatible classifiers describing project status, environment, audience, license, OS compatibility, language, and topics."
+          ],
+          "notable_patterns": [
+            "Uses setuptools.setup with declarative metadata for packaging and distribution",
+            "Specifies conditional dependencies using environment markers (python_version) to choose PyQt version",
+            "Defines a console/gui entry point to expose a package-provided main function as an executable"
+          ],
+          "summary": "This top-level setup script configures package metadata and installation behavior for the TurboFFMPEG project using setuptools. It sets project attributes such as name, version, description, author details, project URL, and license; declares package discovery with find_packages(); includes package data; and constrains Python versions to 3.7 and above. The script also defines runtime dependencies with environment markers that select PyQt6 for Python 3.8+ and PyQt5 for older Python 3.7 interpreters, and it exposes a GUI entry point named TurboFFMPEG mapped to main:main.\n\nWhen executed, the setup call applies the provided classifiers describing development status, environment, intended audience, license, operating system compatibility, programming language, and topical categories. The configuration therefore controls how the package is built, distributed, and installed by packaging tools that consume setuptools metadata.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 717,
+        "tokens_output": 409
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:32:40Z",
+      "model": "gpt-5-mini",
+      "source_sha": "69fb11da6af16259abe5df3de211bc567aeefd59"
+    },
+    "turboffmpeg/tools/make_icons.py": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/tools/make_icons.py",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 33,
+            "line_start": 12,
+            "name": "draw",
+            "qualified_name": "make_icons.draw",
+            "response": {
+              "parameters_summary": "size is the desired dimension for the icon (typically a pixel width/height for a square icon).",
+              "purpose": "Render an icon graphic at the requested dimensions. The function produces the drawing for an icon used by the make_icons tool.\n",
+              "returns_summary": "Returns an image object containing the drawn icon at the requested size."
+            },
+            "signature": "def draw(size):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 46,
+            "line_start": 35,
+            "name": "main",
+            "qualified_name": "make_icons.main",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "This is the script entry point for the make_icons utility in the turboffmpeg.tools package. When executed it runs the procedure that generates icon files (likely creating various sizes or formats) for the project or provided assets.\n",
+              "returns_summary": null
+            },
+            "signature": "def main():"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Draw the app emblem (turquoise diamond plus 'FF' bars) into image buffers using Pillow via the draw function.",
+            "Provide a command-line entry point (main) that generates favicon, PNG logo, and Windows .ico files for the application.",
+            "Use the OUT module-level constant to determine the output assets directory for generated files.",
+            "Attempt to use Pillow for rendering and fall back to external tools (rsvg-convert or inkscape) when Pillow is not available."
+          ],
+          "notable_patterns": [
+            "Uses Pillow (PIL.Image, PIL.ImageDraw) for image generation",
+            "Implements a script-style main() for command-line usage",
+            "Defines a module-level OUT constant to centralize output path configuration"
+          ],
+          "summary": "This module provides a small command-line tool to generate application icon assets (favicon, PNG logo, and Windows .ico) for the project. It contains a pure-Python drawing implementation that uses Pillow (Image and ImageDraw) to paint a turquoise diamond and the stylized 'FF' bars used as the app emblem; if Pillow is not available the script falls back to calling rsvg-convert or inkscape to render an SVG source file. The module exposes a draw function that produces the artwork and a main entry point that orchestrates writing the different icon files into the assets directory referenced by the OUT constant.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 818,
+        "tokens_output": 783
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:32:44Z",
+      "model": "gpt-5-mini",
+      "source_sha": "378e7c2b99f2775e4a4851f7ded78f6738e71286"
+    },
+    "turboffmpeg/tools/rename.sh": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "turboffmpeg/tools/rename.sh",
+        "functions": [],
+        "language": "Shell",
+        "overview": {
+          "key_responsibilities": [
+            "Validate and read a single command-line argument that specifies the new name to use for replacement.",
+            "Compute a lowercase version of the provided new name for case-sensitive replacements.",
+            "Change the working directory to the repository root (one level above the tools directory) before performing changes.",
+            "Search the project for occurrences of 'TurboFFMPEG' and perform an in-place substitution to the new name and its lowercase variant, excluding .git and __pycache__ directories.",
+            "Print a completion message that displays the new name and its lowercase form."
+          ],
+          "notable_patterns": [
+            "Uses strict Bash mode via set -euo pipefail",
+            "Performs repository-wide search-and-replace using grep piped to xargs and sed",
+            "Converts the replacement name to lowercase with tr for additional substitutions",
+            "Excludes version control and compilation artifact directories from search ('.git', '__pycache__')"
+          ],
+          "summary": "This shell script performs a repository-wide rename of the string \"TurboFFMPEG\" to a new name supplied as the first argument. It enforces strict Bash execution options (errexit, nounset, pipefail), computes a lowercase form of the provided replacement, changes to the repository root (relative to the script location), and uses grep combined with sed to replace occurrences of the target identifier across files while excluding .git and __pycache__ directories. After running the replacements it prints a confirmation message showing the new name and its lowercase form.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 604,
+        "tokens_output": 329
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-09T21:32:41Z",
+      "model": "gpt-5-mini",
+      "source_sha": "6566fbb7a9319fd7e8f8ea29332f48c6ea3e2d36"
+    }
+  },
+  "schema_version": "1.0.0"
+}

@@ -1,0 +1,21 @@
+name: CI Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt || pip install PyQt6
+      - name: CLI smoke test
+        run: |
+          python cli.py --version
+          python cli.py convert --help
+          ffmpeg -f lavfi -i testsrc=duration=1:size=320x240:rate=10 -y /tmp/t.mp4
+          python cli.py convert /tmp/t.mp4 -o /tmp/o.mkv
+      - name: GUI import test (offscreen)
+        run: QT_QPA_PLATFORM=offscreen python -c "import app.ui.app; print('UI import OK')"
