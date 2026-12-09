@@ -233,7 +233,9 @@ class SubtitlesPage(QWidget):
             out = self.out_edit.text().strip() or str(src.parent / (src.stem + "_subs.mkv"))
             if Path(out).suffix.lower() not in (".mkv", ".webm", ".mp4"):
                 out += ".mkv"
-            opts = {"lang": LANGS.get(self.lang.currentText(), "fre"), "video_codec": "copy"}
+            # Mux : on produit un MKV propre (vidéo/audio copiés + piste de sous-titres)
+            opts = {"mode": "add", "lang": LANGS.get(self.lang.currentText(), "fre"),
+                    "video_codec": "copy"}
             kind = "subtitles"
         spec = JobSpec(kind, [vid, sub], out, opts)
         self._enqueue(f"AJOUT SOUS-TITRES {src.name}", spec)

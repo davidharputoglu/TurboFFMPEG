@@ -1,0 +1,59 @@
+# =============================================================================
+# TurboFFMPEG — stack Docker pour Portainer / Dockge / Yacht / docker-compose
+# Copyright (C) 2026 David HARPUTOGLU <kasparof57@gmail.com> — GPL-3.0
+#
+# Utilisation :
+#   docker compose -f docker/docker-compose.yml up -d
+#   Puis dans Portainer > Stacks > Add stack > paste ce fichier,
+#   ou en CLI :
+#     docker run --rm -v ./medias:/media turboffmpeg burn /media/sous.srt \
+#         /media/video.mkv -o /media/video_hardsub.mkv
+# =============================================================================
+services:
+
+  # Moteur de traitement « always-on » : attend les jobs dans /media/jobs
+  turboffmpeg-worker:
+    image: turboffmpeg:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: turboffmpeg-worker
+    restart: unless-stopped
+    volumes:
+      - ./medias:/media                 # vos fichiers média
+      - turboffmpeg-config:/root/.config/turboffmpeg
+    entrypoint: ["sh", "-c"]
+    command: >
+      "echo 'TurboFFMPEG worker prêt — déposez vos fichiers dans /media';
+       while true; do
+         for j in /media/jobs/*.job; do
+           [ -e \"$j\" ] || continue;
+           echo \"[job] $(cat $j)\";
+           sh -c \"cd /media && python3 /app/cli.py $(cat $j)\" && mv \"$j\" \"$j.done\" || mv \"$j\" \"$j.failed\";
+         done;
+         sleep 5;
+       done"
+    labels:
+      io.portainer.stack.name: "turboffmpeg"
+      org.opencontainers.image.authors: "David HARPUTOGLU <kasparof57@gmail.com>"
+
+  # Interface graphique (optionnelle) : accès via navigateur sur http://localhost:8080
+  # Nécessite une base X/VNC embarquée — plus lourde, utile pour un NAS/server.
+  turboffmpeg-gui:
+    profiles: ["gui"]
+    image: turbonimix/turboffmpeg-gui:latest
+    container_name: turboffmpeg-gui
+    ports:
+      - "8080:8080"        # noVNC
+      - "5900:5900"        # VNC
+    shm_size: "1g"
+    volumes:
+      - ./medias:/media
+      - turboffmpeg-config:/config
+    environment:
+      - PUID=1000
+      - PGID=1000
+    restart: unless-stopped
+
+volumes:
+  turboffmpeg-config:

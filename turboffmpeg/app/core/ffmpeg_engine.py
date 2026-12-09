@@ -78,7 +78,7 @@ class JobSpec:
         o = self.options
         common = [ff, "-hide_banner", "-nostdin",
                   "-y" if settings.get("overwrite_mode") == "always" else "-n",
-                  "-loglevel", "info", "-stats"]
+                  "-loglevel", "info", "-stats", "-progress", "pipe:1"]
         if settings.get("threads"):
             common += ["-threads", str(settings["threads"])]
 
@@ -181,7 +181,7 @@ class JobSpec:
             # Ajout : sous-titres internes (mux) pour mkv/webm, sinon brûlés
             ext = Path(self.output).suffix.lower()
             if ext in (".mkv", ".webm", ".mp4"):
-                args += ["-map", "0", "-map", "1",
+                args += ["-map", "0:v", "-map", "0:a?", "-map", "1:s?",
                          "-c:v", opts.get("video_codec", "copy"),
                          "-c:a", "copy",
                          "-c:s", "srt" if ext != ".mp4" else "mov_text",
