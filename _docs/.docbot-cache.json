@@ -2633,6 +2633,312 @@
       "generated_at": "2026-12-09T21:31:37Z",
       "model": "gpt-5-mini",
       "source_sha": "92634f5462aa739c5939913126fd27d2c95ef49a"
+    },
+    "turboffmpeg/main.py": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/main.py",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 29,
+            "line_start": 25,
+            "name": "main",
+            "qualified_name": "main.main",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Entry point function for the turboffmpeg module that runs the program's main logic and performs any necessary setup and teardown.\n",
+              "returns_summary": "Returns an integer exit code representing the program's result (0 for success, non-zero for error)."
+            },
+            "signature": "def main() -> int:"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Provide the application entrypoint via the main() function.",
+            "Load or access application settings through the Settings component.",
+            "Invoke maybe_show_disclaimer to present any required disclaimer to the user.",
+            "Start the user interface by calling the run function from the UI module."
+          ],
+          "notable_patterns": [
+            "Separates concerns by delegating settings, disclaimer handling, and UI startup to dedicated submodules.",
+            "Uses a single top-level main function as the orchestration point for application startup."
+          ],
+          "summary": "This module provides the program entrypoint for the TurboFFMPEG application. It exposes a single top-level function, main, which orchestrates initial startup tasks: it loads or applies application settings, invokes a conditional disclaimer display, and launches the graphical user interface by delegating to the UI run function. The module pulls Settings, the disclaimer helper, and the UI runner from the application package and acts as the coordinating glue between those responsibilities.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 646,
+        "tokens_output": 420
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:32:41Z",
+      "model": "gpt-5-mini",
+      "source_sha": "e6a113306453085b4003403d47ae9f0cce862ff1"
+    },
+    "turboffmpeg/packaging/build_appimage.sh": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "turboffmpeg/packaging/build_appimage.sh",
+        "functions": [],
+        "language": "Shell",
+        "overview": {
+          "key_responsibilities": [
+            "Establish environment variables and project paths (HERE, ROOT, VERSION, APPDIR) and enforce immediate exit on error via set -e.",
+            "Create the AppDir layout and copy application files and optional icon into the AppDir's usr/share/TurboFFMPEG location.",
+            "Generate the AppRun executable that launches the packaged Python main script and mark it executable.",
+            "Create a TurboFFMPEG.desktop file containing the application desktop entry metadata.",
+            "Invoke appimagetool when available to produce a versioned AppImage in the dist directory, or print guidance if appimagetool is missing."
+          ],
+          "notable_patterns": [
+            "Uses AppDir pattern for packaging and appimagetool to create AppImage artifacts",
+            "Writes small runtime files (AppRun and .desktop) dynamically into the AppDir",
+            "Relies on shell utilities and environment inspection (readlink, uname -m, command -v) and command chaining",
+            "Uses set -e to fail fast on any error during the build process"
+          ],
+          "summary": "This shell script builds an AppImage for the TurboFFMPEG application by assembling an AppDir and optionally invoking appimagetool to produce a distributable AppImage file. It sets up paths relative to the script location, prepares an AppDir under the project's build directory, copies the application files (app directory, main.py, LICENSE, docs) into the AppDir, and conditionally copies an SVG icon if present. The script writes a small AppRun launcher that executes the bundled main.py with the system python3, and generates a .desktop file with basic desktop entry metadata (name, executable, icon and categories). Finally, if appimagetool is available on the host, it calls it to create an AppImage named with the package version and machine architecture; otherwise it prints instructions to obtain and run appimagetool manually.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 876,
+        "tokens_output": 475
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-09T21:32:41Z",
+      "model": "gpt-5-mini",
+      "source_sha": "1783562df42dd586062725fb40bc80dc60dcae81"
+    },
+    "turboffmpeg/packaging/build_deb.sh": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "turboffmpeg/packaging/build_deb.sh",
+        "functions": [],
+        "language": "Shell",
+        "overview": {
+          "key_responsibilities": [
+            "Determine build paths, package name and target architecture (from argument or dpkg --print-architecture).",
+            "Create the Debian package directory structure and copy application files and resources into /usr/share/TurboFFMPEG and appropriate system locations.",
+            "Create an executable wrapper in /usr/bin to launch the bundled main.py with python3 and mark it executable.",
+            "Generate a .desktop file and icon placement for desktop integration.",
+            "Write Debian control and copyright metadata and build the final .deb archive with dpkg-deb."
+          ],
+          "notable_patterns": [
+            "POSIX/Bash script intended for command-line invocation with set -e",
+            "Uses here-documents to generate small text files (wrapper, .desktop, DEBIAN/control, copyright)",
+            "Builds a filesystem layout under build/ and uses dpkg-deb --build to create the package",
+            "Adjusts package dependency list conditionally based on target architecture (armhf special-case)"
+          ],
+          "summary": "This shell script packages the TurboFFMPEG application into a Debian .deb archive for a specified CPU architecture (defaulting to the host architecture). It prepares a package tree under build/, copies the application files (app directory, main.py, LICENSE, docs, requirements.txt) into /usr/share/TurboFFMPEG, installs an SVG icon if present, installs a small executable wrapper into /usr/bin that launches the main Python program, and installs a .desktop file and icon metadata so the application integrates with desktop environments. The script writes Debian control and copyright metadata (including package name, version, architecture, dependencies, maintainer and description), then produces the .deb using dpkg-deb and emits the path to the generated package.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1220,
+        "tokens_output": 440
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-09T21:32:41Z",
+      "model": "gpt-5-mini",
+      "source_sha": "b4788202f50015e6323d1ce1701bb9c75c701856"
+    },
+    "turboffmpeg/packaging/build_rpm.sh": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "turboffmpeg/packaging/build_rpm.sh",
+        "functions": [],
+        "language": "Shell",
+        "overview": {
+          "key_responsibilities": [
+            "Create the user rpmbuild directory layout (SOURCES, BUILD, RPMS, SPECS, SRPMS) under $HOME/rpmbuild.",
+            "Package the project source tree into a compressed tarball placed in rpmbuild/SOURCES.",
+            "Generate a TurboFFMPEG.spec file containing package metadata, %prep, %install, %files and %changelog sections.",
+            "Invoke rpmbuild to build the binary RPMs and copy produced RPM files into the project's dist/ directory."
+          ],
+          "notable_patterns": [
+            "Uses standard rpmbuild workflow: prepare SOURCES tarball, write SPEC file, run rpmbuild -bb.",
+            "Shell scripting with set -e for fail-fast behavior and heredocs to generate multi-line files (SPEC, wrapper script, .desktop).",
+            "Installs application files to /usr/share and places an executable wrapper in /usr/bin to launch the Python entrypoint."
+          ],
+          "summary": "This shell script builds an RPM package for TurboFFMPEG for x86_64 and aarch64 by preparing a source tarball, generating an RPM spec file, and invoking rpmbuild. It sets up the RPMBUILD directory structure under the current user's home, packages the project source into a tar.gz archive, writes a complete TurboFFMPEG.spec that defines metadata, installation layout, desktop entry and changelog, runs rpmbuild to produce binary RPMs, and copies the resulting RPM files into the project's dist/ directory.\n\nThe spec file created by the script declares package metadata (name, version, license, summary, URL, requirements), uses a noarch build architecture, installs application files into /usr/share/TurboFFMPEG and creates a wrapper executable in /usr/bin, and places a .desktop file in /usr/share/applications. The script exits on error and prints a success message indicating the RPMs are in dist/ when finished.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1111,
+        "tokens_output": 419
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-09T21:32:40Z",
+      "model": "gpt-5-mini",
+      "source_sha": "1b4fd7f63fddc3542f236e8b62f223d6e6f402bc"
+    },
+    "turboffmpeg/packaging/install.sh": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "turboffmpeg/packaging/install.sh",
+        "functions": [],
+        "language": "Shell",
+        "overview": {
+          "key_responsibilities": [
+            "Detect the system package manager (apt-get, dnf, pacman) and install required system packages for Python and ffmpeg.",
+            "Create or update a Python virtual environment at ~/.TurboFFMPEG-venv and install PyQt into that environment, falling back to system/user pip when the venv is not present.",
+            "Write an executable wrapper script at ~/.local/bin/TurboFFMPEG that launches the application main.py with the selected Python interpreter.",
+            "Install an application icon and write a freedesktop-compliant .desktop file to ~/.local/share so the application is discoverable in desktop environments."
+          ],
+          "notable_patterns": [
+            "detects and branches on available system package managers (apt-get, dnf, pacman)",
+            "prefers an isolated Python virtual environment (~/.TurboFFMPEG-venv) and falls back to system/user pip installs",
+            "attempts graceful fallbacks for package choices (PyQt6 then PyQt5) and non-critical filesystem operations",
+            "installs per-user launch artifacts into ~/.local/bin and ~/.local/share for desktop integration"
+          ],
+          "summary": "This shell script is an installer for the TurboFFMPEG application targeting Linux systems (including Raspberry Pi ARM variants). When run it attempts to install system packages needed for Python and FFmpeg using the detected distribution package manager (apt-get, dnf, or pacman), creates or updates a Python virtual environment in the user's home directory, installs PyQt (trying PyQt6 first then PyQt5 as fallback) and configures a launcher script that invokes the application's main Python entry point. The installer also installs an application icon and a freedesktop .desktop file into the user's local data directories so the application appears in desktop menus.\n\nThe script supports a --user mode which avoids system-wide pip operations by passing --user to pip where applicable, and it uses a per-user local bin directory (~/.local/bin) to install an executable wrapper named TurboFFMPEG. It is defensive about missing utilities (falls back and prints a message if no known package manager is found) and tolerates failures when creating the virtual environment or copying the icon, continuing with best-effort installation steps.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1099,
+        "tokens_output": 475
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-09T21:32:42Z",
+      "model": "gpt-5-mini",
+      "source_sha": "6017c5e84d8156b2977dc35ab92df0da93f541c3"
+    },
+    "turboffmpeg/setup.py": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/setup.py",
+        "functions": [],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Declare project metadata including name (TurboFFMPEG), version (1.0.0), description, author, author_email, URL, and license (GPL-3.0-only).",
+            "Discover package modules via find_packages() and include package data in distributions.",
+            "Require Python >=3.7 and specify conditional install_requires to select PyQt6 for Python >=3.8 and PyQt5 for Python <3.8.",
+            "Register a GUI entry point 'TurboFFMPEG' that maps to the callable main:main for executable installation.",
+            "Provide a list of PyPI-compatible classifiers describing project status, environment, audience, license, OS compatibility, language, and topics."
+          ],
+          "notable_patterns": [
+            "Uses setuptools.setup with declarative metadata for packaging and distribution",
+            "Specifies conditional dependencies using environment markers (python_version) to choose PyQt version",
+            "Defines a console/gui entry point to expose a package-provided main function as an executable"
+          ],
+          "summary": "This top-level setup script configures package metadata and installation behavior for the TurboFFMPEG project using setuptools. It sets project attributes such as name, version, description, author details, project URL, and license; declares package discovery with find_packages(); includes package data; and constrains Python versions to 3.7 and above. The script also defines runtime dependencies with environment markers that select PyQt6 for Python 3.8+ and PyQt5 for older Python 3.7 interpreters, and it exposes a GUI entry point named TurboFFMPEG mapped to main:main.\n\nWhen executed, the setup call applies the provided classifiers describing development status, environment, intended audience, license, operating system compatibility, programming language, and topical categories. The configuration therefore controls how the package is built, distributed, and installed by packaging tools that consume setuptools metadata.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 717,
+        "tokens_output": 409
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:32:40Z",
+      "model": "gpt-5-mini",
+      "source_sha": "69fb11da6af16259abe5df3de211bc567aeefd59"
+    },
+    "turboffmpeg/tools/make_icons.py": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "full_ast",
+        "file_path": "turboffmpeg/tools/make_icons.py",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 33,
+            "line_start": 12,
+            "name": "draw",
+            "qualified_name": "make_icons.draw",
+            "response": {
+              "parameters_summary": "size is the desired dimension for the icon (typically a pixel width/height for a square icon).",
+              "purpose": "Render an icon graphic at the requested dimensions. The function produces the drawing for an icon used by the make_icons tool.\n",
+              "returns_summary": "Returns an image object containing the drawn icon at the requested size."
+            },
+            "signature": "def draw(size):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 46,
+            "line_start": 35,
+            "name": "main",
+            "qualified_name": "make_icons.main",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "This is the script entry point for the make_icons utility in the turboffmpeg.tools package. When executed it runs the procedure that generates icon files (likely creating various sizes or formats) for the project or provided assets.\n",
+              "returns_summary": null
+            },
+            "signature": "def main():"
+          }
+        ],
+        "language": "Python",
+        "overview": {
+          "key_responsibilities": [
+            "Draw the app emblem (turquoise diamond plus 'FF' bars) into image buffers using Pillow via the draw function.",
+            "Provide a command-line entry point (main) that generates favicon, PNG logo, and Windows .ico files for the application.",
+            "Use the OUT module-level constant to determine the output assets directory for generated files.",
+            "Attempt to use Pillow for rendering and fall back to external tools (rsvg-convert or inkscape) when Pillow is not available."
+          ],
+          "notable_patterns": [
+            "Uses Pillow (PIL.Image, PIL.ImageDraw) for image generation",
+            "Implements a script-style main() for command-line usage",
+            "Defines a module-level OUT constant to centralize output path configuration"
+          ],
+          "summary": "This module provides a small command-line tool to generate application icon assets (favicon, PNG logo, and Windows .ico) for the project. It contains a pure-Python drawing implementation that uses Pillow (Image and ImageDraw) to paint a turquoise diamond and the stylized 'FF' bars used as the app emblem; if Pillow is not available the script falls back to calling rsvg-convert or inkscape to render an SVG source file. The module exposes a draw function that produces the artwork and a main entry point that orchestrates writing the different icon files into the assets directory referenced by the OUT constant.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 818,
+        "tokens_output": 783
+      },
+      "extraction_quality": "full_ast",
+      "generated_at": "2026-12-09T21:32:44Z",
+      "model": "gpt-5-mini",
+      "source_sha": "378e7c2b99f2775e4a4851f7ded78f6738e71286"
+    },
+    "turboffmpeg/tools/rename.sh": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "turboffmpeg/tools/rename.sh",
+        "functions": [],
+        "language": "Shell",
+        "overview": {
+          "key_responsibilities": [
+            "Validate and read a single command-line argument that specifies the new name to use for replacement.",
+            "Compute a lowercase version of the provided new name for case-sensitive replacements.",
+            "Change the working directory to the repository root (one level above the tools directory) before performing changes.",
+            "Search the project for occurrences of 'TurboFFMPEG' and perform an in-place substitution to the new name and its lowercase variant, excluding .git and __pycache__ directories.",
+            "Print a completion message that displays the new name and its lowercase form."
+          ],
+          "notable_patterns": [
+            "Uses strict Bash mode via set -euo pipefail",
+            "Performs repository-wide search-and-replace using grep piped to xargs and sed",
+            "Converts the replacement name to lowercase with tr for additional substitutions",
+            "Excludes version control and compilation artifact directories from search ('.git', '__pycache__')"
+          ],
+          "summary": "This shell script performs a repository-wide rename of the string \"TurboFFMPEG\" to a new name supplied as the first argument. It enforces strict Bash execution options (errexit, nounset, pipefail), computes a lowercase form of the provided replacement, changes to the repository root (relative to the script location), and uses grep combined with sed to replace occurrences of the target identifier across files while excluding .git and __pycache__ directories. After running the replacements it prints a confirmation message showing the new name and its lowercase form.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 604,
+        "tokens_output": 329
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-09T21:32:41Z",
+      "model": "gpt-5-mini",
+      "source_sha": "6566fbb7a9319fd7e8f8ea29332f48c6ea3e2d36"
     }
   },
   "schema_version": "1.0.0"
