@@ -1,56 +1,133 @@
-[Documentation Home](README.md)
+# 📚 TurboFFMPEG Documentation
+
+Welcome to the complete documentation for this repository. This documentation is automatically generated and maintained by Woden Docbot.
+
+![Files Documented: 21](https://img.shields.io/badge/Files_Documented-21-blue) ![Coverage: 91%](https://img.shields.io/badge/Coverage-91%-green) ![Last Updated: 2026-12-09](https://img.shields.io/badge/Last_Updated-2026--12--09-gray)
+
+## 🔗 Quick Links
+
+[📂 turboffmpeg](./turboffmpeg/README.md)
+[📋 Dependencies](./DEPENDENCIES.md)
+
 
 ---
 
-# 📁 _docs
-
-> **Purpose:** Top-level repository root that organizes project metadata, licensing, VCS ignores, and the main application package (turboffmpeg) entry points and packaging tools.
-> 
-
-![Organization: Hierarchical](https://img.shields.io/badge/Organization-Hierarchical-blue)
-
-## 📑 Table of Contents
+> A Python-based graphical front end and headless CLI for FFmpeg with packaging and repository tooling.
 
 
-- [Overview](#overview)
-- [Subdirectories](#subdirectories)
-- [Architecture Notes](#architecture-notes)
+
+## 📖 Overview
+
+TurboFFMPEG is a Python application that provides a PyQt6-based graphical interface alongside a headless command-line mode for working with FFmpeg-related tasks. The repository includes runtime entrypoints, packaging scripts and maintenance tools composed to support development, installation and automation.
+
+At the top level main.py is the GUI entrypoint, cli.py implements a headless interface for servers/containers/automation, and setup.py drives installable package metadata. The app/ package contains the core engine and the PyQt6 UI for media probing, encoding tasks and settings; packaging/ holds scripts and assets to build distributables (AppImage, Debian) and tools/ contains utility scripts used for repository maintenance.
+
+
+### 🧩 Key Components
+
+| Component | Purpose | Technologies |
+| --- | --- | --- |
+| **main.py** | Program entrypoint that launches the graphical application. | `Python`, `PyQt6` |
+| **cli.py** | Headless command-line interface intended for servers, containers and automated pipelines. | `Python` |
+| **setup.py** | Sets package metadata and installation behavior for setuptools-based packaging. | `Python`, `setuptools` |
+| **app/** | Application package containing the core engine and the PyQt6-based UI implementing media probing, encoding tasks and settings. | `Python`, `PyQt6` |
+| **packaging/** | Scripts and assets used to produce distributable installers (examples include AppImage and Debian packages). | `Shell`, `Docker` |
+| **tools/** | Repository maintenance and asset generation utilities (e.g., icon generator, rename helper). | `Python`, `Shell` |
+
+
+
+
+**Component Architecture:**
+
+```mermaid
+graph TD
+    C0[main.py]
+    C1[cli.py]
+    C2[setup.py]
+    C3[app/]
+    C4[packaging/]
+    C5[tools/]
+    C0 --> C1
+    C1 --> C2
+    C2 --> C3
+```
+
+### 🏗️ Architecture
+
+The repo separates runtime entrypoints (main.py, cli.py), the application package (app/) implementing core and UI, packaging scripts (packaging/) for installers, and utility scripts (tools/) for maintenance—all driven by Python and a PyQt6 UI with setuptools for packaging.
+
+### 💡 Use Cases
+
+- ✦ Graphical front end for working with FFmpeg via a PyQt6 UI
+- ✦ Headless command-line operation for servers, containers, or automated pipelines
+- ✦ Building distributable installers (AppImage, Debian) using the packaging scripts
+
+
+
+### 🔧 Technologies
+
+
+**Languages:** ![Python: ](https://img.shields.io/badge/Python--blue)
+![PyQt6: ](https://img.shields.io/badge/PyQt6--blue) ![setuptools: ](https://img.shields.io/badge/setuptools--blue) ![Docker: ](https://img.shields.io/badge/Docker--blue) ![Docker Compose: ](https://img.shields.io/badge/Docker_Compose--blue) ![Shell: ](https://img.shields.io/badge/Shell--blue) ![Batch: ](https://img.shields.io/badge/Batch--blue)
+
+### 📦 External Dependencies
+
+The following external packages are used across the project:
+
+- `PyQt5`
+- `PyQt6`
+
+
 
 ---
 
-## Overview
+## 📑 Documentation Sections
 
-This repository root holds the high-level documents and configuration that describe and govern the TurboFFMPEG project. At the root there are standard repository files such as README.md (project overview and developer entry point), LICENSE (project licensing information), and .gitignore (version-control ignore rules). These root-level files provide the first place for contributors to learn about the project, its license, and what files should be excluded from version control.
+### [turboffmpeg](./turboffmpeg/README.md)
+Repository root for the TurboFFMPEG project: contains the program entrypoint, a headless CLI module, and packaging/setup scripts alongside the application package and packaging/tooling subdirectories.
 
-The turboffmpeg/ subdirectory contains the actual application package and top-level implementation artifacts required to run, install, and package TurboFFMPEG. According to the provided description, turboffmpeg/ bundles the program entrypoint (main.py), a headless CLI module (cli.py), packaging and setup scripts, and additional application packaging/tooling subdirectories. Together, the root-level documentation and the turboffmpeg package form the complete repository: root files provide governance and onboarding, while turboffmpeg/ contains the runnable code, CLI, and packaging/tooling needed to build and distribute the application.
 
-
-### File Organization
-
-Root contains top-level repository metadata and VCS configuration (.gitignore, LICENSE, README.md). The bulk of application code and packaging tooling is grouped under the turboffmpeg/ subdirectory, which isolates runtime entrypoints, CLI, and packaging scripts from root-level docs and configuration.
-
-## 📂 Subdirectories
-
-This directory contains the following subdirectories:
-
-### [📁 turboffmpeg](./turboffmpeg/README.md)
-
-**Purpose:** Repository root for the TurboFFMPEG project: contains the program entrypoint, a headless CLI module, and packaging/setup scripts alongside the application package and packaging/tooling subdirectories.
+The turboffmpeg directory bundles the top-level artifacts required to run, install, and package the TurboFFMPEG application.
 
 ![Files: 3](https://img.shields.io/badge/Files-3-blue)
 
 ---
-## Architecture Notes
 
-- The repository separates governance (root-level README, LICENSE, .gitignore) from implementation (turboffmpeg/), keeping documentation and VCS configuration at the root and all runtime and packaging artifacts within the turboffmpeg package.
+## 📊 Documentation Statistics
 
----
-
-## Navigation
-
-**↑ Parent Directory:** [Go up](../README.md)
-**🔗 Related:** [turboffmpeg](./turboffmpeg/README.md)
+- **Files Documented**: 21
+- **Directories**: 7
+- **Coverage**: 91%
+- **Eligible Source Files**: 23
+- **Last Updated**: 2026-12-09
 
 ---
 
-*Generated by Woden Docbot*
+## 🧭 How to Navigate
+
+> ℹ️ **INFO**
+> Each directory has its own README.md with detailed information about that section. Use the breadcrumb navigation at the top of each page to navigate back to parent directories.
+
+### Navigation Features
+
+- **Breadcrumbs** - At the top of each page, showing your current location
+- **Directory READMEs** - Each folder has a comprehensive overview
+- **File Documentation** - Click through to individual file documentation
+- **Search** - Use GitHub's search or your IDE's search functionality
+
+---
+
+## 🤖 About Woden DocBot
+
+This documentation is automatically generated and kept up-to-date by Woden DocBot, an AI-powered documentation assistant. DocBot analyzes code on every pull request and updates documentation to reflect changes.
+
+### Features
+
+- **Automatic Updates** - Documentation updates on every PR
+- **Comprehensive Coverage** - Files, functions, classes, and directories
+- **Smart Navigation** - Breadcrumbs, related files, and parent links
+- **AI-Powered** - Uses Azure GPT models for intelligent documentation generation
+
+---
+
+*Generated by Woden DocBot for TurboFFMPEG*
