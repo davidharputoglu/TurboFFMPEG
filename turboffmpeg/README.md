@@ -20,7 +20,7 @@ Plusieurs thèmes intégrés :
 - Sombre (Dark)
 - Noir pur (OLED / Black)
 - Bleu nuit, Violet, Forêt, Rouge rubis, Ambre, Gris ardoise
-- **Personnalisable** : éditeur de palette intégré, thèmes enregistrables au format JSON (`~/.config/turboffmpeg/themes/`)
+- **Personnalisable** : éditeur de palette intégré, thèmes enregistrables au format JSON (`~/.config/TurboFFMPEG/themes/`)
 
 ## Plateformes supportées
 - **Windows** (installateur .exe via PyInstaller / Inno Setup)
@@ -30,7 +30,7 @@ Plusieurs thèmes intégrés :
 
 ## Installation (depuis le code source)
 ```bash
-git clone <repo> && cd turboffmpeg
+git clone <repo> && cd TurboFFMPEG
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 sudo apt install ffmpeg   # requis
@@ -43,7 +43,7 @@ et dans `docs/DISCLAIMER.md`. FFmpeg est un projet tiers sous LGPL/GPL, distribu
 
 ## Structure
 ```
-turboffmpeg/
+TurboFFMPEG/
 ├── main.py               # point d'entrée
 ├── app/
 │   ├── core/             # moteur ffmpeg, profils, file d'attente
@@ -57,3 +57,15 @@ turboffmpeg/
 ## Avertissement
 Ce logiciel ne modifie pas les fichiers sources par défaut ; faites des sauvegardes.
 L'auteur ne peut être tenu responsable des pertes de données (voir disclaimer).
+
+## Documentation d'installation
+- [Windows](docs/INSTALL_WINDOWS.md) · [Linux](docs/INSTALL_LINUX.md) · [Raspberry Pi](docs/INSTALL_RASPBERRY_PI.md) · [Docker / Portainer](docs/INSTALL_DOCKER.md)
+- [Disclaimer](docs/DISCLAIMER.md) · [Contribuer](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## Publication GitHub — étapes
+1. Créez un dépôt public sur GitHub (le nom définitif du projet sera celui du dépôt).
+2. `git init && git add -A && git commit -m "Premier commit" && git remote add origin https://github.com/VOTRE_COMPTE/NOM.git && git push -u origin main`
+3. Créez un tag : `git tag v0.1.0 && git push --tags` → les **GitHub Actions** buildent automatiquement et publient dans la page Releases : installeur Windows, .deb, .rpm, AppImage, wheel RPi, code source, image Docker multi-arch (amd64/arm64/arm-v7).
+4. Dans Portainer : Stacks → collez `docker/docker-compose.yml`.
+
+> ⚠️ Nom provisoire « TurboFFMPEG » — à renommer partout (setup.py, scripts de build, workflows) dès votre choix définitif. Le script `tools/rename.sh` devra être exécuté après décision.

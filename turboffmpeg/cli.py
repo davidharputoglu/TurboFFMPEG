@@ -80,7 +80,7 @@ def _run(spec: JobSpec, settings: Settings, inputs_desc: str) -> int:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(
-        prog="turboffmpeg-cli",
+        prog="TurboFFMPEG-cli",
         description="TurboFFMPEG CLI — FFmpeg sans interface graphique (Docker, serveur, RPi).",
         epilog="GPL-3.0 — David HARPUTOGLU <kasparof57@gmail.com>",
     )

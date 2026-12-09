@@ -9,7 +9,7 @@ cd /d "%~dp0..\.."
 
 python -m PyInstaller --noconfirm --windowed --name TurboFFMPEG ^
   --add-data "app;app" --add-data "docs;docs" --add-data "LICENSE;." ^
-  --icon packaging\turboffmpeg.ico main.py
+  --icon packaging\TurboFFMPEG.ico main.py
 
 if exist "packaging\bin\ffmpeg.exe" (
   xcopy /Y packaging\bin\ffmpeg.exe dist\TurboFFMPEG\_internal\ >nul

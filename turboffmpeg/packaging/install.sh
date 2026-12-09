@@ -8,7 +8,7 @@
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="$HERE"
-[ -d "$APP/turboffmpeg" ] || APP="$APP/.."
+[ -d "$APP/TurboFFMPEG" ] || APP="$APP/.."
 
 PREFIX=""
 [ "${1:-}" = "--user" ] && PREFIX="--user"
@@ -26,34 +26,34 @@ else
   echo "!! Gestionnaire de paquets non reconnu ; installez python3, pip et ffmpeg manuellement."
 fi
 
-python3 -m venv "$HOME/.turboffmpeg-venv" 2>/dev/null || true
-if [ -d "$HOME/.turboffmpeg-venv" ]; then
-  "$HOME/.turboffmpeg-venv/bin/pip" install --upgrade pip
-  "$HOME/.turboffmpeg-venv/bin/pip" install PyQt6 || "$HOME/.turboffmpeg-venv/bin/pip" install PyQt5
-  BIN="$HOME/.turboffmpeg-venv/bin/python"
+python3 -m venv "$HOME/.TurboFFMPEG-venv" 2>/dev/null || true
+if [ -d "$HOME/.TurboFFMPEG-venv" ]; then
+  "$HOME/.TurboFFMPEG-venv/bin/pip" install --upgrade pip
+  "$HOME/.TurboFFMPEG-venv/bin/pip" install PyQt6 || "$HOME/.TurboFFMPEG-venv/bin/pip" install PyQt5
+  BIN="$HOME/.TurboFFMPEG-venv/bin/python"
 else
   pip install $PREFIX PyQt6 || pip install $PREFIX PyQt5
   BIN="python3"
 fi
 
 mkdir -p "$HOME/.local/bin"
-cat > "$HOME/.local/bin/turboffmpeg" <<EOF
+cat > "$HOME/.local/bin/TurboFFMPEG" <<EOF
 #!/usr/bin/env bash
 exec "$BIN" "$APP/main.py" "\$@"
 EOF
-chmod +x "$HOME/.local/bin/turboffmpeg"
+chmod +x "$HOME/.local/bin/TurboFFMPEG"
 
 # Icône + raccourci bureau freedesktop
 mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons"
-cp -f "$APP/packaging/turboffmpeg.svg" "$HOME/.local/share/icons/" 2>/dev/null || true
-cat > "$HOME/.local/share/applications/com.turboffmpeg.app.desktop" <<EOF
+cp -f "$APP/packaging/TurboFFMPEG.svg" "$HOME/.local/share/icons/" 2>/dev/null || true
+cat > "$HOME/.local/share/applications/com.TurboFFMPEG.app.desktop" <<EOF
 [Desktop Entry]
 Name=TurboFFMPEG
 Comment=Suite graphique FFmpeg par David HARPUTOGLU
-Exec=$HOME/.local/bin/turboffmpeg
-Icon=turboffmpeg
+Exec=$HOME/.local/bin/TurboFFMPEG
+Icon=TurboFFMPEG
 Type=Application
 Categories=AudioVideo;Qt;
 EOF
 
-echo "✔ Installation terminée. Lancez avec : turboffmpeg"
+echo "✔ Installation terminée. Lancez avec : TurboFFMPEG"

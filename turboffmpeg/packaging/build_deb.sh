@@ -10,32 +10,32 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 ARCH="${1:-$(dpkg --print-architecture)}"
 VERSION="1.0.0"
-PKG="turboffmpeg_${VERSION}_${ARCH}"
+PKG="TurboFFMPEG_${VERSION}_${ARCH}"
 BUILD="$ROOT/build/$PKG"
 
 rm -rf "$BUILD"; mkdir -p "$BUILD/DEBIAN" \
   "$BUILD/usr/bin" "$BUILD/usr/share/applications" \
   "$BUILD/usr/share/icons/hicolor/scalable/apps" \
-  "$BUILD/usr/share/turboffmpeg"
+  "$BUILD/usr/share/TurboFFMPEG"
 
 cp -r "$ROOT/app" "$ROOT/main.py" "$ROOT/LICENSE" "$ROOT/docs" "$ROOT/requirements.txt" \
-    "$BUILD/usr/share/turboffmpeg/"
-[ -f "$ROOT/packaging/turboffmpeg.svg" ] && cp "$ROOT/packaging/turboffmpeg.svg" \
+    "$BUILD/usr/share/TurboFFMPEG/"
+[ -f "$ROOT/packaging/TurboFFMPEG.svg" ] && cp "$ROOT/packaging/TurboFFMPEG.svg" \
     "$BUILD/usr/share/icons/hicolor/scalable/apps/"
 
-cat > "$BUILD/usr/bin/turboffmpeg" <<'EOF'
+cat > "$BUILD/usr/bin/TurboFFMPEG" <<'EOF'
 #!/usr/bin/env bash
-exec python3 /usr/share/turboffmpeg/main.py "$@"
+exec python3 /usr/share/TurboFFMPEG/main.py "$@"
 EOF
-chmod +x "$BUILD/usr/bin/turboffmpeg"
+chmod +x "$BUILD/usr/bin/TurboFFMPEG"
 
-cat > "$BUILD/usr/share/applications/com.turboffmpeg.app.desktop" <<'EOF'
+cat > "$BUILD/usr/share/applications/com.TurboFFMPEG.app.desktop" <<'EOF'
 [Desktop Entry]
 Name=TurboFFMPEG
 GenericName=FFmpeg GUI
 Comment=Suite graphique FFmpeg — conversion, sous-titres, outils
-Exec=turboffmpeg
-Icon=turboffmpeg
+Exec=TurboFFMPEG
+Icon=TurboFFMPEG
 Type=Application
 Categories=AudioVideo;AudioVideoEditing;Qt;
 EOF
@@ -44,14 +44,14 @@ DEPENDS="python3, python3-pyqt6 | python3-pyqt5, ffmpeg"
 if [ "$ARCH" = "armhf" ]; then DEPENDS="python3, python3-pyqt5, ffmpeg"; fi
 
 cat > "$BUILD/DEBIAN/control" <<EOF
-Package: turboffmpeg
+Package: TurboFFMPEG
 Version: $VERSION
 Section: graphics
 Priority: optional
 Architecture: $ARCH
 Depends: $DEPENDS
 Maintainer: David HARPUTOGLU <kasparof57@gmail.com>
-Homepage: https://github.com/kasparof57/turboffmpeg
+Homepage: https://github.com/kasparof57/TurboFFMPEG
 Description: Interface graphique moderne pour FFmpeg
  Suite graphique complete pour FFmpeg : conversion audio/video, ajout de
  sous-titres, decoupage, fusion, filtres, GIF, normalisation EBU R128,

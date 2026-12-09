@@ -3,12 +3,12 @@
 from setuptools import setup, find_packages
 
 setup(
-    name="turboffmpeg",
+    name="TurboFFMPEG",
     version="1.0.0",
     description="Suite graphique moderne pour FFmpeg (conversion, sous-titres, outils)",
     author="David HARPUTOGLU",
     author_email="kasparof57@gmail.com",
-    url="https://github.com/kasparof57/turboffmpeg",
+    url="https://github.com/kasparof57/TurboFFMPEG",
     license="GPL-3.0-only",
     packages=find_packages(),
     include_package_data=True,
@@ -17,7 +17,7 @@ setup(
         "PyQt6>=6.5; python_version>='3.8'",
         "PyQt5>=5.15; python_version<'3.8'",
     ],
-    entry_points={"gui_scripts": ["turboffmpeg=main:main"]},
+    entry_points={"gui_scripts": ["TurboFFMPEG=main:main"]},
     classifiers=[
         "Development Status :: 4 - Beta",
         "Environment :: X11 Applications :: Qt",

@@ -11,16 +11,16 @@ VERSION="1.0.0"
 RPMBUILD="$HOME/rpmbuild"
 mkdir -p "$RPMBUILD"/{SOURCES,BUILD,RPMS,SPECS,SRPMS}
 
-cd "$ROOT/.." && tar czf "$RPMBUILD/SOURCES/turboffmpeg-$VERSION.tar.gz" \
+cd "$ROOT/.." && tar czf "$RPMBUILD/SOURCES/TurboFFMPEG-$VERSION.tar.gz" \
     "$(basename "$ROOT")" --exclude build --exclude dist
 
-cat > "$RPMBUILD/SPECS/turboffmpeg.spec" <<EOF
-Name:           turboffmpeg
+cat > "$RPMBUILD/SPECS/TurboFFMPEG.spec" <<EOF
+Name:           TurboFFMPEG
 Version:        $VERSION
 Release:        1%{?dist}
 Summary:        Interface graphique moderne pour FFmpeg
 License:        GPLv3
-URL:            https://github.com/kasparof57/turboffmpeg
+URL:            https://github.com/kasparof57/TurboFFMPEG
 Source0:        %{name}-%{version}.tar.gz
 BuildArch:      noarch
 Requires:       python3, ffmpeg, python3-qt5
@@ -34,34 +34,34 @@ Auteur : David HARPUTOGLU <kasparof57@gmail.com> (avec l'aide de l'IA).
 %setup -q -n $(basename "$ROOT")
 
 %install
-mkdir -p %{buildroot}/usr/share/turboffmpeg %{buildroot}/usr/bin \
+mkdir -p %{buildroot}/usr/share/TurboFFMPEG %{buildroot}/usr/bin \
          %{buildroot}/usr/share/applications
-cp -r app main.py LICENSE docs requirements.txt %{buildroot}/usr/share/turboffmpeg/
-cat > %{buildroot}/usr/bin/turboffmpeg <<'INNER'
+cp -r app main.py LICENSE docs requirements.txt %{buildroot}/usr/share/TurboFFMPEG/
+cat > %{buildroot}/usr/bin/TurboFFMPEG <<'INNER'
 #!/usr/bin/env bash
-exec python3 /usr/share/turboffmpeg/main.py "\$@"
+exec python3 /usr/share/TurboFFMPEG/main.py "\$@"
 INNER
-chmod +x %{buildroot}/usr/bin/turboffmpeg
-cat > %{buildroot}/usr/share/applications/com.turboffmpeg.app.desktop <<'D'
+chmod +x %{buildroot}/usr/bin/TurboFFMPEG
+cat > %{buildroot}/usr/share/applications/com.TurboFFMPEG.app.desktop <<'D'
 [Desktop Entry]
 Name=TurboFFMPEG
-Exec=turboffmpeg
-Icon=turboffmpeg
+Exec=TurboFFMPEG
+Icon=TurboFFMPEG
 Type=Application
 Categories=AudioVideo;Qt;
 D
 
 %files
-/usr/share/turboffmpeg
-/usr/bin/turboffmpeg
-/usr/share/applications/com.turboffmpeg.app.desktop
+/usr/share/TurboFFMPEG
+/usr/bin/TurboFFMPEG
+/usr/share/applications/com.TurboFFMPEG.app.desktop
 
 %changelog
 * Tue Dec 02 2026 David HARPUTOGLU <kasparof57@gmail.com> - $VERSION-1
 - Première version publique (GPL-3.0)
 EOF
 
-rpmbuild -bb "$RPMBUILD/SPECS/turboffmpeg.spec"
+rpmbuild -bb "$RPMBUILD/SPECS/TurboFFMPEG.spec"
 mkdir -p "$ROOT/dist"
-find "$RPMBUILD/RPMS" -name "turboffmpeg-*.rpm" -exec cp {} "$ROOT/dist/" \;
+find "$RPMBUILD/RPMS" -name "TurboFFMPEG-*.rpm" -exec cp {} "$ROOT/dist/" \;
 echo "✔ RPM dans dist/"

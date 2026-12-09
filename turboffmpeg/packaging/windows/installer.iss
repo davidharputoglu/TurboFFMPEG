@@ -6,7 +6,7 @@
 #define MyAppName "TurboFFMPEG"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "David HARPUTOGLU"
-#define MyAppURL "https://github.com/kasparof57/turboffmpeg"
+#define MyAppURL "https://github.com/kasparof57/TurboFFMPEG"
 #define MyAppExeName "TurboFFMPEG.exe"
 
 [Setup]

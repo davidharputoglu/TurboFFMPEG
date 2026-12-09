@@ -10,25 +10,25 @@ ROOT="$(dirname "$HERE")"
 VERSION="1.0.0"
 APPDIR="$ROOT/build/TurboFFMPEG.AppDir"
 
-rm -rf "$APPDIR"; mkdir -p "$APPDIR/usr/share/turboffmpeg"
+rm -rf "$APPDIR"; mkdir -p "$APPDIR/usr/share/TurboFFMPEG"
 
 cp -r "$ROOT/app" "$ROOT/main.py" "$ROOT/LICENSE" "$ROOT/docs" \
-    "$APPDIR/usr/share/turboffmpeg/"
-[ -f "$HERE/turboffmpeg.svg" ] && cp "$HERE/turboffmpeg.svg" "$APPDIR/turboffmpeg.svg"
+    "$APPDIR/usr/share/TurboFFMPEG/"
+[ -f "$HERE/TurboFFMPEG.svg" ] && cp "$HERE/TurboFFMPEG.svg" "$APPDIR/TurboFFMPEG.svg"
 
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/usr/bin/env bash
 SELF="$(dirname "$(readlink -f "$0")")"
-exec python3 "$SELF/usr/share/turboffmpeg/main.py" "$@"
+exec python3 "$SELF/usr/share/TurboFFMPEG/main.py" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
 
-cat > "$APPDIR/turboffmpeg.desktop" <<'EOF'
+cat > "$APPDIR/TurboFFMPEG.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=TurboFFMPEG
-Exec=turboffmpeg
-Icon=turboffmpeg
+Exec=TurboFFMPEG
+Icon=TurboFFMPEG
 Categories=AudioVideo;Qt;
 EOF
 

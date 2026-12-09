@@ -4,7 +4,7 @@
 
 Chemins conformes aux conventions :
 - Windows : %APPDATA%/TurboFFMPEG
-- Linux/RPi : ~/.config/turboffmpeg
+- Linux/RPi : ~/.config/TurboFFMPEG
 - macOS : ~/Library/Application Support/TurboFFMPEG
 """
 import json
@@ -12,7 +12,7 @@ import os
 import sys
 from pathlib import Path
 
-APP_DIR_NAME = "turboffmpeg"
+APP_DIR_NAME = "TurboFFMPEG"
 
 
 def config_dir() -> Path:

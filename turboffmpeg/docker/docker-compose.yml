@@ -6,22 +6,22 @@
 #   docker compose -f docker/docker-compose.yml up -d
 #   Puis dans Portainer > Stacks > Add stack > paste ce fichier,
 #   ou en CLI :
-#     docker run --rm -v ./medias:/media turboffmpeg burn /media/sous.srt \
+#     docker run --rm -v ./medias:/media TurboFFMPEG burn /media/sous.srt \
 #         /media/video.mkv -o /media/video_hardsub.mkv
 # =============================================================================
 services:
 
   # Moteur de traitement « always-on » : attend les jobs dans /media/jobs
-  turboffmpeg-worker:
-    image: turboffmpeg:latest
+  TurboFFMPEG-worker:
+    image: TurboFFMPEG:latest
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    container_name: turboffmpeg-worker
+    container_name: TurboFFMPEG-worker
     restart: unless-stopped
     volumes:
       - ./medias:/media                 # vos fichiers média
-      - turboffmpeg-config:/root/.config/turboffmpeg
+      - TurboFFMPEG-config:/root/.config/TurboFFMPEG
     entrypoint: ["sh", "-c"]
     command: >
       "echo 'TurboFFMPEG worker prêt — déposez vos fichiers dans /media';
@@ -34,26 +34,26 @@ services:
          sleep 5;
        done"
     labels:
-      io.portainer.stack.name: "turboffmpeg"
+      io.portainer.stack.name: "TurboFFMPEG"
       org.opencontainers.image.authors: "David HARPUTOGLU <kasparof57@gmail.com>"
 
   # Interface graphique (optionnelle) : accès via navigateur sur http://localhost:8080
   # Nécessite une base X/VNC embarquée — plus lourde, utile pour un NAS/server.
-  turboffmpeg-gui:
+  TurboFFMPEG-gui:
     profiles: ["gui"]
-    image: turbonimix/turboffmpeg-gui:latest
-    container_name: turboffmpeg-gui
+    image: turbonimix/TurboFFMPEG-gui:latest
+    container_name: TurboFFMPEG-gui
     ports:
       - "8080:8080"        # noVNC
       - "5900:5900"        # VNC
     shm_size: "1g"
     volumes:
       - ./medias:/media
-      - turboffmpeg-config:/config
+      - TurboFFMPEG-config:/config
     environment:
       - PUID=1000
       - PGID=1000
     restart: unless-stopped
 
 volumes:
-  turboffmpeg-config:
+  TurboFFMPEG-config:

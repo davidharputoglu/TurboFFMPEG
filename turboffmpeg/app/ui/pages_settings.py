@@ -231,7 +231,7 @@ class SettingsPage(QWidget):
                     self.theme_list.setCurrentRow(names.index(name.strip()))
                 QMessageBox.information(self, "TurboFFMPEG",
                                         f"Thème « {name.strip()} » enregistré ✔\n"
-                                        "(~/.config/turboffmpeg/themes/)")
+                                        "(~/.config/TurboFFMPEG/themes/)")
 
     def delete_theme(self):
         item = self.theme_list.currentItem()
