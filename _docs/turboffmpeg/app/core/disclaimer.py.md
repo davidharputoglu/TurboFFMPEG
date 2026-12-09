@@ -1,0 +1,183 @@
+<!-- METADATA: {"source_path": "turboffmpeg/app/core/disclaimer.py", "source_sha": "ce8bc8a85db00e8e21c9a0d5f3c6cc089cd4440f", "extraction_quality": "full_ast", "model": "gpt-5-mini", "generated_at": "2026-12-09T21:32:13Z", "doc_type": "file"} -->
+<details>
+<summary>Documentation Metadata (click to expand)</summary>
+
+```json
+{
+  "doc_type": "file_overview",
+  "file_path": "turboffmpeg/app/core/disclaimer.py",
+  "source_hash": "feb04f83c07741b266d0525009c19a51b5a12f8a2a7ed883d9916b0be531cf1b",
+  "last_updated": "2026-12-09T21:31:20.467640+00:00",
+  "git_sha": "ce8bc8a85db00e8e21c9a0d5f3c6cc089cd4440f",
+  "tokens_used": 1841,
+  "complexity_score": 1,
+  "estimated_review_time_minutes": 5,
+  "external_dependencies": [
+    "sys",
+    "tkinter"
+  ]
+}
+```
+
+</details>
+
+[Documentation Home](../../../README.md) > [turboffmpeg](../../README.md) > [app](../README.md) > [core](./README.md) > **disclaimer**
+
+---
+
+# disclaimer.py
+
+> **File:** `turboffmpeg/app/core/disclaimer.py`
+
+![Complexity: Low](https://img.shields.io/badge/Complexity-Low-green) ![Review Time: 5min](https://img.shields.io/badge/Review_Time-5min-blue)
+
+## 📑 Table of Contents
+
+
+- [Overview](#overview)
+- [Dependencies](#dependencies)
+- [Architecture Notes](#architecture-notes)
+- [Maintenance Notes](#maintenance-notes)
+- [Functions and Classes](#functions-and-classes)
+
+---
+
+## Overview
+
+This module provides a small Tkinter-based mechanism to display an application disclaimer on first launch. It defines the disclaimer text as a module-level constant and exposes a single function, maybe_show_disclaimer, which presents that text to the user using Tkinter widgets (including a scrolled text area and standard messagebox dialogs) and returns a boolean indicating whether the user accepted the terms. The implementation keeps the GUI interaction self-contained and does not introduce additional classes or external dependencies beyond the standard Tkinter components.
+
+## Dependencies
+
+### External Dependencies
+
+| Module | Usage |
+| --- | --- |
+| `sys` | import sys |
+| `tkinter` |         import tkinter as tk |
+
+## 📁 Directory
+
+This file is part of the **core** directory. View the [directory index](./README.md) to see all files in this module.
+
+## Architecture Notes
+
+- Uses Tkinter for GUI interactions (tk, scrolledtext, messagebox).
+- Exposes a single procedural entry point for user interaction (maybe_show_disclaimer).
+- Stores user-visible static text in a module-level constant (DISCLAIMER_TEXT).
+
+## Maintenance Notes
+
+- Declare the disclaimer content in a module-level constant (DISCLAIMER_TEXT) so the message shown to users is centralized.
+- Provide maybe_show_disclaimer() to display the disclaimer using Tkinter widgets and to return True when the user accepts and False when the user refuses or cancels.
+- Use scrolled text and messagebox from the Tkinter library to present the disclaimer text and gather a clear acceptance/refusal response from the user.
+- Keep the disclaimer presentation logic independent of other application components so it can be invoked on first launch or when required.
+
+
+---
+
+## Constants
+
+| Name | Type | Value |
+| --- | --- | --- |
+| `DISCLAIMER_TEXT` | — | `"TURBOFFMPEG — AVERTISSEMENT\n\nTurboFFMPEG est fourni EN L'ÉTAT, sans garantie d'aucune…` |
+
+
+
+---
+
+## Functions and Classes
+
+
+### maybe_show_disclaimer
+
+![Type: Sync](https://img.shields.io/badge/Type-Sync-green)
+
+#### Signature
+
+```python
+def maybe_show_disclaimer(settings) -> bool:
+```
+
+#### Description
+
+Displays a disclaimer to the user and returns whether the user accepted it.
+
+It uses the provided settings and internal handlers (accept and refuse) to manage the user's response and any related side effects.
+
+#### Parameters
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `settings` | `Unknown` | ✅ | — |
+
+#### Returns
+
+**Type:** `bool`
+
+—
+
+#### Complexity
+
+Not analyzed
+
+---
+
+
+
+### accept
+
+![Type: Sync](https://img.shields.io/badge/Type-Sync-green)
+
+#### Signature
+
+```python
+def accept():
+```
+
+#### Description
+
+Record that the user has accepted the application's disclaimer.
+
+This function is intended to be called when the user confirms they agree to the disclaimer terms so that the application can suppress further disclaimer prompts.
+
+#### Complexity
+
+Not analyzed
+
+---
+
+
+
+### refuse
+
+![Type: Sync](https://img.shields.io/badge/Type-Sync-green)
+
+#### Signature
+
+```python
+def refuse():
+```
+
+#### Description
+
+Handle the user's refusal of the disclaimer prompt.
+
+This function records or carries out the logic associated with a user choosing not to accept the disclaimer and triggers any consequent behavior for that refusal.
+
+#### Complexity
+
+Not analyzed
+
+---
+
+
+
+---
+
+## Navigation
+
+**↑ Parent Directory:** [Go up](./README.md)
+
+---
+
+*This documentation was automatically generated by AI ([Woden DocBot](https://github.com/marketplace/ai-document-creator)) and may contain errors. It is the responsibility of the user to validate the accuracy and completeness of this documentation.*
