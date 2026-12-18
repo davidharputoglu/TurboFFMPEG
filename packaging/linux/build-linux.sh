@@ -31,8 +31,14 @@ mkdir -p "$DIST"
 rm -rf "$STAGE" "$ROOT/target/dist-staging"
 mkdir -p "$STAGE/jpackage" "$STAGE/jpackage-input"
 
+# JavaFX 21.0.5 n'a pas de paquets linux-aarch64 sur Maven Central ; 21.0.1 en fournit.
+JAVAFX_VERSION=""
+if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then
+  JAVAFX_VERSION="-Djavafx.version=21.0.1"
+fi
+
 echo "[1/8] Construction de l'application"
-mvn -q clean package
+mvn -q clean package $JAVAFX_VERSION
 
 echo "[2/8] Construction de l'installateur Java"
 mvn -q -f installer/pom.xml clean package

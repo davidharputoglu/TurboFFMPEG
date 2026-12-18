@@ -67,10 +67,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -- . || true
           git add -f ci-log-*.txt || true
           git commit -m "ci: journal de diagnostic [skip ci]" || true
-          git pull --rebase origin main || true
-          git push origin HEAD:main || true
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main || git rebase --abort || true
+            if git push origin HEAD:main; then break; fi
+            sleep 3
+          done || true
 
       - name: Publier les fichiers Linux x64
         uses: actions/upload-artifact@v4
@@ -122,10 +127,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -- . || true
           git add -f ci-log-*.txt || true
           git commit -m "ci: journal de diagnostic [skip ci]" || true
-          git pull --rebase origin main || true
-          git push origin HEAD:main || true
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main || git rebase --abort || true
+            if git push origin HEAD:main; then break; fi
+            sleep 3
+          done || true
 
       - name: Publier les fichiers ARM64
         uses: actions/upload-artifact@v4
@@ -221,10 +231,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -- . || true
           git add -f ci-log-*.txt || true
           git commit -m "ci: journal de diagnostic [skip ci]" || true
-          git pull --rebase origin main || true
-          git push origin HEAD:main || true
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main || git rebase --abort || true
+            if git push origin HEAD:main; then break; fi
+            sleep 3
+          done || true
 
       - name: Publier l'image sur GitHub Container Registry
         continue-on-error: true
