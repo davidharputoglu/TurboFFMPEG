@@ -21,14 +21,6 @@ if ! command -v mvn >/dev/null 2>&1; then
   exit 1
 fi
 if ! command -v jpackage >/dev/null 2>&1; then
-  for candidate in "${JAVA_HOME:-}/bin/jpackage" "/tmp/tools/jdk-21.0.13.1+2/bin/jpackage"; do
-    if [ -x "$candidate" ]; then
-      PATH="$(dirname "$candidate"):$PATH"
-      break
-    fi
-  done
-fi
-if ! command -v jpackage >/dev/null 2>&1; then
   echo "jpackage introuvable. Utilisez un JDK 21 (JAVA_HOME/bin dans le PATH)."
   exit 1
 fi
