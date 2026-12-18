@@ -52,7 +52,15 @@ jobs:
       - name: Construire les paquets Linux
         run: |
           rm -rf dist
-          packaging/linux/build-linux.sh
+          echo "mvn=$(command -v mvn) java=$(command -v java) jpackage=$(command -v jpackage)"
+          set +e
+          packaging/linux/build-linux.sh > /tmp/build-linux.log 2>&1
+          rc=$?
+          cat /tmp/build-linux.log
+          if [ $rc -ne 0 ]; then
+            tail -12 /tmp/build-linux.log | while IFS= read -r line; do echo "::error::${line//$'\r'/}"; done
+            exit $rc
+          fi
 
       - name: Publier les fichiers Linux x64
         uses: actions/upload-artifact@v4
@@ -89,7 +97,15 @@ jobs:
       - name: Construire les paquets ARM64
         run: |
           rm -rf dist
-          packaging/raspberry-pi/build-pi.sh
+          echo "mvn=$(command -v mvn) java=$(command -v java) jpackage=$(command -v jpackage)"
+          set +e
+          packaging/raspberry-pi/build-pi.sh > /tmp/build-arm.log 2>&1
+          rc=$?
+          cat /tmp/build-arm.log
+          if [ $rc -ne 0 ]; then
+            tail -12 /tmp/build-arm.log | while IFS= read -r line; do echo "::error::${line//$'\r'/}"; done
+            exit $rc
+          fi
 
       - name: Publier les fichiers ARM64
         uses: actions/upload-artifact@v4
@@ -169,10 +185,16 @@ jobs:
       - name: Construire l'application et l'image Docker
         run: |
           rm -rf dist
-          mvn -q -DskipTests package
           VERSION="$(tr -d '[:space:]' < VERSION)"
           IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/turboffmpeg"
-          docker build -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest" -f packaging/docker/Dockerfile .
+          set +e
+          { mvn -DskipTests package && docker build -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest" -f packaging/docker/Dockerfile .; } > /tmp/docker-build.log 2>&1
+          rc=$?
+          tail -80 /tmp/docker-build.log
+          if [ $rc -ne 0 ]; then
+            tail -12 /tmp/docker-build.log | while IFS= read -r line; do echo "::error::${line//$'\r'/}"; done
+            exit $rc
+          fi
 
       - name: Publier l'image sur GitHub Container Registry
         continue-on-error: true
