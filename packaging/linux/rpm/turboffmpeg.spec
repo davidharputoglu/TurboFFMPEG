@@ -40,8 +40,8 @@ mkdir -p %{buildroot}%{appdir} \
 cp -a TurboFFMPEG-%{version}-linux-%{_arch}/. %{buildroot}%{appdir}/
 rm -f %{buildroot}%{appdir}/lib/app/portable.txt
 ln -s %{appdir}/bin/TurboFFMPEG %{buildroot}%{_bindir}/turboffmpeg
-cp %{appdir}/lib/turboffmpeg.png %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/turboffmpeg.png
-cp %{appdir}/README.md %{appdir}/LICENSE %{appdir}/NOTICE %{buildroot}%{_datadir}/doc/turboffmpeg/
+cp %{buildroot}%{appdir}/lib/turboffmpeg.png %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/turboffmpeg.png
+cp %{buildroot}%{appdir}/README.md %{buildroot}%{appdir}/LICENSE %{buildroot}%{appdir}/NOTICE %{buildroot}%{_datadir}/doc/turboffmpeg/
 cat > %{buildroot}%{_datadir}/applications/turboffmpeg.desktop <<'EOF'
 [Desktop Entry]
 Type=Application

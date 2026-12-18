@@ -67,7 +67,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -- . || true
+          git checkout -- dist || true
           git add -f ci-log-*.txt || true
           git commit -m "ci: journal de diagnostic [skip ci]" || true
           for i in 1 2 3 4 5; do
@@ -127,7 +127,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -- . || true
+          git checkout -- dist || true
           git add -f ci-log-*.txt || true
           git commit -m "ci: journal de diagnostic [skip ci]" || true
           for i in 1 2 3 4 5; do
@@ -231,7 +231,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -- . || true
+          git checkout -- dist || true
           git add -f ci-log-*.txt || true
           git commit -m "ci: journal de diagnostic [skip ci]" || true
           for i in 1 2 3 4 5; do

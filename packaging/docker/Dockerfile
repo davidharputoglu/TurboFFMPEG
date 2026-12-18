@@ -25,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libgl1 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN useradd -m -u 1000 turbo
+RUN useradd -m turbo
 
 WORKDIR /opt/turboffmpeg
 COPY target/turboffmpeg-0.1-app.jar /opt/turboffmpeg/turboffmpeg.jar
