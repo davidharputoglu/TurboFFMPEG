@@ -1,0 +1,37 @@
+[1/8] Construction de l'application
+[2/8] Construction de l'installateur Java
+[3/8] Image applicative jpackage
+[4/8] Paquet portable .tar.gz
+[5/8] Paquet .deb
+[6/8] Paquet .rpm
++ umask 022
++ cd /tmp/tmp.RRlUwQJf1a/BUILD
++ cd /tmp/tmp.RRlUwQJf1a/BUILD
++ rm -rf turboffmpeg-0.1
++ /bin/mkdir -p turboffmpeg-0.1
++ cd turboffmpeg-0.1
++ /bin/chmod -Rf a+rX,u+w,g-w,o-w .
++ tar -xzf /tmp/tmp.RRlUwQJf1a/SOURCES/turboffmpeg-0.1-linux-x86_64.tar.gz
++ RPM_EC=0
++ jobs -p
++ exit 0
++ umask 022
++ cd /tmp/tmp.RRlUwQJf1a/BUILD
++ cd turboffmpeg-0.1
++ RPM_EC=0
++ jobs -p
++ exit 0
++ umask 022
++ cd /tmp/tmp.RRlUwQJf1a/BUILD
++ /bin/rm -rf /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64
++ /bin/mkdir -p /tmp/tmp.RRlUwQJf1a/BUILDROOT
++ /bin/mkdir /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64
++ cd turboffmpeg-0.1
++ mkdir -p /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64/opt/turboffmpeg /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64/usr/bin /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64/usr/share/applications /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64/usr/share/icons/hicolor/256x256/apps /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64/usr/share/doc/turboffmpeg
++ cp -a TurboFFMPEG-0.1-linux-x86_64/. /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64/opt/turboffmpeg/
++ rm -f /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64/opt/turboffmpeg/lib/app/portable.txt
++ ln -s /opt/turboffmpeg/bin/TurboFFMPEG /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64/usr/bin/turboffmpeg
++ cp /opt/turboffmpeg/lib/turboffmpeg.png /tmp/tmp.RRlUwQJf1a/BUILDROOT/turboffmpeg-0.1-1.x86_64/usr/share/icons/hicolor/256x256/apps/turboffmpeg.png
+cp: cannot stat '/opt/turboffmpeg/lib/turboffmpeg.png': No such file or directory
+error: Bad exit status from /var/tmp/rpm-tmp.tUh0sz (%install)
+    Bad exit status from /var/tmp/rpm-tmp.tUh0sz (%install)
