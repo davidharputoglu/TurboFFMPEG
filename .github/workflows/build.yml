@@ -42,6 +42,7 @@ jobs:
             sudo mkdir -p /opt/maven
             sudo tar -xzf /tmp/maven.tar.gz -C /opt/maven --strip-components=1
             echo "/opt/maven/bin" >> "$GITHUB_PATH"
+            export PATH="/opt/maven/bin:$PATH"
           fi
           mvn -version
 
@@ -81,6 +82,7 @@ jobs:
             sudo mkdir -p /opt/maven
             sudo tar -xzf /tmp/maven.tar.gz -C /opt/maven --strip-components=1
             echo "/opt/maven/bin" >> "$GITHUB_PATH"
+            export PATH="/opt/maven/bin:$PATH"
           fi
           mvn -version
 
@@ -160,6 +162,7 @@ jobs:
             sudo mkdir -p /opt/maven
             sudo tar -xzf /tmp/maven.tar.gz -C /opt/maven --strip-components=1
             echo "/opt/maven/bin" >> "$GITHUB_PATH"
+            export PATH="/opt/maven/bin:$PATH"
           fi
           mvn -version
 
