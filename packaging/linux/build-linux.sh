@@ -60,9 +60,13 @@ jpackage --type app-image \
 APP="$STAGE/jpackage/TurboFFMPEG"
 cp packaging/icons/turboffmpeg.png "$APP/lib/turboffmpeg.png"
 
-# Copie des artefacts simples
-cp "target/turboffmpeg-${VERSION}-app.jar" "$DIST/turboffmpeg-${VERSION}.jar"
-cp "installer/target/turboffmpeg-installer-${VERSION}.jar" "$DIST/turboffmpeg-installer-${VERSION}.jar"
+# Copie des artefacts simples (suffixe d'architecture pour les machines non x86_64)
+JAR_SUFFIX=""
+if [ "$ARCH" != "x86_64" ]; then
+  JAR_SUFFIX="-linux-${ARCH}"
+fi
+cp "target/turboffmpeg-${VERSION}-app.jar" "$DIST/turboffmpeg-${VERSION}${JAR_SUFFIX}.jar"
+cp "installer/target/turboffmpeg-installer-${VERSION}.jar" "$DIST/turboffmpeg-installer-${VERSION}${JAR_SUFFIX}.jar"
 
 echo "[4/8] Paquet portable .tar.gz"
 PORT_ROOT="$STAGE/portable"
@@ -183,15 +187,17 @@ chmod +x "$SHOUT"
 echo "    .sh autonome OK."
 
 echo "[8/8] Archives sources et sommes de controle"
-SRC_NAME="turboffmpeg-${VERSION}-source"
-rm -rf "$STAGE/$SRC_NAME"
-mkdir -p "$STAGE/$SRC_NAME"
-tar -cf - \
-  --exclude='./target' --exclude='./dist' --exclude='./.git' --exclude='./.packaging-staging' \
-  --exclude='./installer/target' --exclude='./.idea' --exclude='./.vscode' \
-  . | tar -xf - -C "$STAGE/$SRC_NAME"
-tar -C "$STAGE" -czf "$DIST/${SRC_NAME}.tar.gz" "$SRC_NAME"
-(cd "$STAGE" && zip -qr "$DIST/${SRC_NAME}.zip" "$SRC_NAME")
+if [ "${TURBOFFMPEG_SKIP_SOURCE:-0}" != "1" ]; then
+  SRC_NAME="turboffmpeg-${VERSION}-source"
+  rm -rf "$STAGE/$SRC_NAME"
+  mkdir -p "$STAGE/$SRC_NAME"
+  tar -cf - \
+    --exclude='./target' --exclude='./dist' --exclude='./.git' --exclude='./.packaging-staging' \
+    --exclude='./installer/target' --exclude='./.idea' --exclude='./.vscode' \
+    . | tar -xf - -C "$STAGE/$SRC_NAME"
+  tar -C "$STAGE" -czf "$DIST/${SRC_NAME}.tar.gz" "$SRC_NAME"
+  (cd "$STAGE" && zip -qr "$DIST/${SRC_NAME}.zip" "$SRC_NAME")
+fi
 # Sommes SHA256 de tous les fichiers produits
 (cd "$DIST" && rm -f SHA256SUMS && for f in *; do
   [ -f "$f" ] || continue

@@ -69,8 +69,28 @@ L'image démarre `Xvfb`, `fluxbox`, `x11vnc` et l'application. Voir `Dockerfile`
 - Sur un système **32 bits** (`armv7l`) : JavaFX ne fournit pas de paquet armhf pour le bureau. Le script s'arrête avec les solutions (système 64 bits sur le Pi 3, `.deb` arm64, ou Docker sur une autre machine).
 - Le paquet ARM64 demande les bibliothèques système indiquées dans `DEBIAN/control` (GTK 3, X11, ALSA) et recommande `ffmpeg`.
 
+## Construction automatique par GitHub Actions
+
+Le fichier `.github/workflows/build.yml` construit tout sur les machines GitHub :
+
+- `linux-x64` (ubuntu-24.04) : `packaging/linux/build-linux.sh` avec `rpm` installé → `.deb`, `.rpm`, `.AppImage`, `.sh`, `.tar.gz`, `.jar`, installateur Java, sources.
+- `linux-arm64` (ubuntu-24.04-arm) : `packaging/raspberry-pi/build-pi.sh` → paquets ARM64.
+- `windows-x64` (windows-latest) : WiX installé si besoin, puis `packaging/windows/build-windows.ps1` → `.exe`, `.zip` portable, `.jar`.
+- `docker` : construit l'image et la pousse sur `ghcr.io/<proprietaire>/turboffmpeg:0.1` et `:latest`.
+- `release` : sur un tag `v*` (ex. `v0.1`), télécharge tous les artefacts, ajoute `SHA256SUMS` et crée une Release GitHub avec tous les fichiers.
+
+Les artefacts de chaque exécution se téléchargent dans l'onglet **Actions** du dépôt. Pour créer une Release :
+
+```bash
+git tag v0.1
+git push origin v0.1
+```
+
+En local, `TURBOFFMPEG_SKIP_SOURCE=1` évite de recréer les archives sources (les jobs ARM et Windows l'utilisent).
+
 ## Variables pratiques
 
 - `JAVA_HOME` : JDK 21 utilisé par Maven et `jpackage`.
 - `APPIMAGETOOL` : chemin vers `appimagetool` si vous l'avez déjà téléchargé.
 - `MVN` : commande Maven personnalisée.
+- `TURBOFFMPEG_SKIP_SOURCE=1` : ne pas créer les archives sources.

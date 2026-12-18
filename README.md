@@ -58,6 +58,25 @@ Le dossier `dist/` contient les fichiers construits pour la version 0.1 (Linux x
 
 Chaque fichier de `dist/` a sa somme SHA256 dans `dist/SHA256SUMS`.
 
+### Construction automatique par GitHub
+
+Le workflow [.github/workflows/build.yml](.github/workflows/build.yml) construit ces fichiers sur les machines GitHub à chaque envoi sur `main` :
+
+- **Linux x64** : `.deb`, `.rpm`, `.AppImage`, `.sh`, `.tar.gz`, `.jar`, installateur Java, archives sources.
+- **Linux ARM64** (Raspberry Pi 64 bits) : `.deb`, `.AppImage`, `.sh`, `.tar.gz`, `.jar`, installateur Java.
+- **Windows x64** : `.exe` d'installation, `.zip` portable sans Java, `.jar`.
+- **Docker** : image poussée sur `ghcr.io/davidharputoglu/turboffmpeg:0.1` et `:latest`.
+
+Les fichiers sont téléchargeables dans l'onglet **Actions** (artefacts de l'exécution). Pour créer une **Release GitHub** avec tous les fichiers, envoyer un tag `v0.1` :
+
+```bash
+./build.sh
+git tag v0.1
+git push origin v0.1
+```
+
+L'image Docker se lance aussi directement : `docker run -d --name turboffmpeg -p 5900:5900 ghcr.io/davidharputoglu/turboffmpeg:0.1`.
+
 ### Linux (Debian, Ubuntu, Mint...)
 
 ```bash

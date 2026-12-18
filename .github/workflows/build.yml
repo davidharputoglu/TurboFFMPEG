@@ -1,0 +1,196 @@
+name: Construire les paquets
+
+# Construit les fichiers d'installation sur les machines GitHub :
+#   - Linux x64 : .deb, .rpm, .AppImage, .sh autonome, .tar.gz portable, .jar, installateur Java, sources
+#   - Windows x64 : .exe d'installation, .zip portable sans Java, .jar
+#   - Linux ARM64 (Raspberry Pi 3/4/5 64 bits) : .deb, .tar.gz, .sh, .jar
+#   - Docker : image poussee sur GitHub Container Registry (ghcr.io)
+# Les fichiers sont attaches a chaque execution comme artefacts.
+# Un tag v* (ex. v0.1) cree aussi une Release GitHub avec tous les fichiers.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-x64:
+    name: Linux x64 (deb, rpm, AppImage, sh, tar.gz)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Installer rpm (pour le paquet .rpm)
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
+      - name: Construire les paquets Linux
+        run: |
+          rm -rf dist
+          packaging/linux/build-linux.sh
+
+      - name: Publier les fichiers Linux x64
+        uses: actions/upload-artifact@v4
+        with:
+          name: turboffmpeg-linux-x64
+          path: dist/*
+          if-no-files-found: error
+
+  linux-arm64:
+    name: Linux ARM64 (Raspberry Pi 64 bits, ARM)
+    runs-on: ubuntu-24.04-arm
+    env:
+      TURBOFFMPEG_SKIP_SOURCE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Construire les paquets ARM64
+        run: |
+          rm -rf dist
+          packaging/raspberry-pi/build-pi.sh
+
+      - name: Publier les fichiers ARM64
+        uses: actions/upload-artifact@v4
+        with:
+          name: turboffmpeg-linux-arm64
+          path: dist/*
+          if-no-files-found: error
+
+  windows-x64:
+    name: Windows x64 (exe, zip portable, jar)
+    runs-on: windows-latest
+    env:
+      TURBOFFMPEG_SKIP_SOURCE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Installer WiX Toolset (pour le .exe)
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            choco install wixtoolset -y --no-progress
+            $wix = Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset*" -Directory -ErrorAction SilentlyContinue |
+              Sort-Object Name -Descending | Select-Object -First 1
+            if ($wix) {
+              Write-Host "WiX : $($wix.FullName)"
+              "$($wix.FullName)\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            } else {
+              Write-Warning "WiX Toolset introuvable apres installation."
+            }
+          } else {
+            Write-Host "WiX deja present."
+          }
+
+      - name: Construire les paquets Windows
+        shell: pwsh
+        run: |
+          if (Test-Path dist) { Remove-Item -Recurse -Force dist }
+          powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\build-windows.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publier les fichiers Windows x64
+        uses: actions/upload-artifact@v4
+        with:
+          name: turboffmpeg-windows-x64
+          path: dist/*
+          if-no-files-found: error
+
+  docker:
+    name: Docker (image ghcr.io)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Construire l'application et l'image Docker
+        run: |
+          rm -rf dist
+          mvn -q -DskipTests package
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/turboffmpeg"
+          docker build -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest" -f packaging/docker/Dockerfile .
+
+      - name: Publier l'image sur GitHub Container Registry
+        continue-on-error: true
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/turboffmpeg"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "${IMAGE}:${VERSION}"
+          docker push "${IMAGE}:latest"
+
+  release:
+    name: Release GitHub (tag v*)
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    needs: [linux-x64, linux-arm64, windows-x64, docker]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Telecharger tous les fichiers construits
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Verifier la presence de tous les fichiers
+        run: |
+          ls -la release
+          for f in *.deb *.rpm *.AppImage *.sh *.tar.gz TurboFFMPEG*.exe TurboFFMPEG*.zip; do
+            ls release/$f >/dev/null 2>&1 || { echo "Fichier manquant : $f"; exit 1; }
+          done
+
+      - name: Sommes SHA256 et notes
+        run: |
+          cd release
+          rm -f SHA256SUMS
+          sha256sum * > SHA256SUMS
+          VERSION="$(tr -d '[:space:]' < ../VERSION)"
+          {
+            echo "TurboFFMPEG ${VERSION}"
+            echo ""
+            echo "Auteur : David HARPUTOGLU - kasparof57@gmail.com"
+            echo "Développé avec l'aide d'une intelligence artificielle (IA)."
+            echo "Licence : GNU AGPL-3.0."
+            echo ""
+            echo "Fichiers : Linux x64 et ARM64 (.deb, .rpm, .AppImage, .sh, .tar.gz, .jar), Windows x64 (.exe, portable .zip, .jar), archives sources, SHA256SUMS."
+            echo "Image Docker : ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/turboffmpeg:${VERSION}"
+          } > ../NOTES.md
+
+      - name: Creer la Release avec les fichiers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "$TAG" release/* --title "TurboFFMPEG ${TAG#v}" --notes-file NOTES.md

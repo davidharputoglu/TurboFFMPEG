@@ -29,8 +29,8 @@ Write-Host "[2/6] Construction de l'installateur Java"
 mvn -q -f installer\pom.xml clean package
 if ($LASTEXITCODE -ne 0) { throw "Echec de la construction de l'installateur." }
 
-Copy-Item "target\turboffmpeg-$Version-app.jar" (Join-Path $Dist "turboffmpeg-$Version.jar") -Force
-Copy-Item "installer\target\turboffmpeg-installer-$Version.jar" $Dist -Force
+Copy-Item "target\turboffmpeg-$Version-app.jar" (Join-Path $Dist "turboffmpeg-$Version-windows-$Arch.jar") -Force
+Copy-Item "installer\target\turboffmpeg-installer-$Version.jar" (Join-Path $Dist "turboffmpeg-installer-$Version-windows-$Arch.jar") -Force
 
 Write-Host "[3/6] Image applicative jpackage (runtime Java inclus)"
 $Stage = Join-Path $Root ".packaging-staging"
@@ -92,18 +92,20 @@ if ($hasWix) {
 }
 
 Write-Host "[5/6] Archive des sources"
-$SrcTmpRoot = Join-Path $Root "target\source-tmp"
-if (Test-Path $SrcTmpRoot) { Remove-Item -Recurse -Force $SrcTmpRoot }
-$SrcTmp = Join-Path $SrcTmpRoot "turboffmpeg-$Version-source"
-New-Item -ItemType Directory -Force -Path $SrcTmp | Out-Null
-Get-ChildItem -Path $Root -Force | Where-Object { $_.Name -notin @(".git", "target", "dist", ".packaging-staging", ".idea", ".vscode") } | ForEach-Object {
-    Copy-Item -Recurse -Force $_.FullName $SrcTmp
+if ($env:TURBOFFMPEG_SKIP_SOURCE -ne "1") {
+    $SrcTmpRoot = Join-Path $Root "target\source-tmp"
+    if (Test-Path $SrcTmpRoot) { Remove-Item -Recurse -Force $SrcTmpRoot }
+    $SrcTmp = Join-Path $SrcTmpRoot "turboffmpeg-$Version-source"
+    New-Item -ItemType Directory -Force -Path $SrcTmp | Out-Null
+    Get-ChildItem -Path $Root -Force | Where-Object { $_.Name -notin @(".git", "target", "dist", ".packaging-staging", ".idea", ".vscode") } | ForEach-Object {
+        Copy-Item -Recurse -Force $_.FullName $SrcTmp
+    }
+    $InstallerTarget = Join-Path $SrcTmp "installer\target"
+    if (Test-Path $InstallerTarget) { Remove-Item -Recurse -Force $InstallerTarget }
+    $SrcZip = Join-Path $Dist "turboffmpeg-$Version-source.zip"
+    if (Test-Path $SrcZip) { Remove-Item -Force $SrcZip }
+    Compress-Archive -Path $SrcTmp -DestinationPath $SrcZip -Force
 }
-$InstallerTarget = Join-Path $SrcTmp "installer\target"
-if (Test-Path $InstallerTarget) { Remove-Item -Recurse -Force $InstallerTarget }
-$SrcZip = Join-Path $Dist "turboffmpeg-$Version-source.zip"
-if (Test-Path $SrcZip) { Remove-Item -Force $SrcZip }
-Compress-Archive -Path $SrcTmp -DestinationPath $SrcZip -Force
 
 Write-Host "[6/6] Sommes SHA256"
 $lines = @()
