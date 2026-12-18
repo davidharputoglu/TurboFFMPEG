@@ -1,0 +1,100 @@
+package fr.turboffmpeg.engine;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Lit les informations d'un fichier avec ffprobe.
+ */
+public final class ProbeService {
+
+    private ProbeService() {
+    }
+
+    public static MediaInfo probe(Path ffprobe, Path media) throws IOException, InterruptedException {
+        if (ffprobe == null) {
+            throw new IOException("ffprobe est introuvable. Installez FFmpeg ou indiquez le chemin dans les réglages.");
+        }
+        ProcessBuilder pb = new ProcessBuilder(
+                ffprobe.toString(),
+                "-v", "error",
+                "-print_format", "json",
+                "-show_format",
+                "-show_streams",
+                media.toString());
+        pb.redirectErrorStream(false);
+        Process process = pb.start();
+        String out = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        String err = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
+        boolean finished = process.waitFor(30, TimeUnit.SECONDS);
+        if (!finished) {
+            process.destroyForcibly();
+            throw new IOException("ffprobe ne répond pas.");
+        }
+        if (process.exitValue() != 0) {
+            throw new IOException("ffprobe a échoué : " + err.trim());
+        }
+        return parse(out);
+    }
+
+    public static MediaInfo parse(String json) throws IOException {
+        try {
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+            double duration = 0;
+            String formatName = "";
+            if (root.has("format")) {
+                JsonObject format = root.getAsJsonObject("format");
+                formatName = getString(format, "format_name");
+                duration = getDouble(format, "duration");
+            }
+            List<MediaInfo.Stream> streams = new ArrayList<>();
+            JsonArray arr = root.has("streams") ? root.getAsJsonArray("streams") : new JsonArray();
+            for (JsonElement el : arr) {
+                JsonObject s = el.getAsJsonObject();
+                JsonObject tags = s.has("tags") && s.get("tags").isJsonObject()
+                        ? s.getAsJsonObject("tags") : new JsonObject();
+                double streamDur = getDouble(s, "duration");
+                if (duration <= 0 && streamDur > 0) {
+                    duration = streamDur;
+                }
+                streams.add(new MediaInfo.Stream(
+                        (int) getDouble(s, "index"),
+                        getString(s, "codec_type"),
+                        getString(s, "codec_name"),
+                        (int) getDouble(s, "width"),
+                        (int) getDouble(s, "height"),
+                        getString(s, "r_frame_rate"),
+                        (int) getDouble(s, "channels"),
+                        getString(tags, "language"),
+                        getString(tags, "title")));
+            }
+            return new MediaInfo(duration, formatName, List.copyOf(streams));
+        } catch (RuntimeException e) {
+            throw new IOException("Réponse ffprobe illisible : " + e.getMessage(), e);
+        }
+    }
+
+    private static String getString(JsonObject o, String key) {
+        return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsString() : "";
+    }
+
+    private static double getDouble(JsonObject o, String key) {
+        if (!o.has(key) || o.get(key).isJsonNull()) {
+            return 0;
+        }
+        try {
+            return Double.parseDouble(o.get(key).getAsString());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+}

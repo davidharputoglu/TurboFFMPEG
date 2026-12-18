@@ -1,0 +1,8 @@
+target/
+installer/target/
+dist/
+.packaging-staging/
+.idea/
+*.iml
+.vscode/
+*.log

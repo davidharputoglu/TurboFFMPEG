@@ -1,0 +1,291 @@
+/*
+ * TurboFFMPEG - feuille de style.
+ * Les couleurs (-t-*) sont définies par le thème actif sur la racine.
+ */
+
+.root {
+    -t-bg: #F4F6FB;
+    -t-surface: #FFFFFF;
+    -t-surface-alt: #E9EEF7;
+    -t-border: #D5DDEC;
+    -t-text: #111827;
+    -t-text-muted: #64748B;
+    -t-accent: #2563EB;
+    -t-accent-text: #FFFFFF;
+    -t-danger: #DC2626;
+    -t-success: #16A34A;
+    -fx-font-family: "Segoe UI", "Inter", "Noto Sans", "DejaVu Sans", sans-serif;
+    -fx-font-size: 13px;
+}
+
+.background-root {
+    -fx-background-color: -t-bg;
+}
+
+/* Barre latérale */
+.sidebar {
+    -fx-background-color: -t-surface;
+    -fx-border-color: transparent -t-border transparent transparent;
+    -fx-border-width: 0 1 0 0;
+    -fx-padding: 18 14 16 14;
+    -fx-min-width: 220;
+    -fx-pref-width: 230;
+}
+
+.brand {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -t-accent;
+}
+
+.brand-sub {
+    -fx-font-size: 11px;
+    -fx-text-fill: -t-text-muted;
+    -fx-padding: 0 0 12 0;
+}
+
+.nav-section {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -t-text-muted;
+    -fx-padding: 10 0 4 4;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -t-text;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-padding: 10 12 10 12;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+    -fx-font-size: 13px;
+}
+
+.nav-button:hover {
+    -fx-background-color: -t-surface-alt;
+}
+
+.nav-button:selected {
+    -fx-background-color: -t-accent;
+    -fx-text-fill: -t-accent-text;
+    -fx-font-weight: bold;
+}
+
+/* Zone principale */
+.topbar {
+    -fx-background-color: -t-surface;
+    -fx-border-color: transparent transparent -t-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 12 20 12 20;
+}
+
+.page-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -t-text;
+}
+
+.page-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: -t-text-muted;
+}
+
+.card {
+    -fx-background-color: -t-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -t-border;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 18 20 18 20;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 10, 0, 0, 2);
+}
+
+.section-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -t-text;
+}
+
+.field-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -t-text-muted;
+}
+
+.hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -t-text-muted;
+}
+
+.info-chip {
+    -fx-background-color: -t-surface-alt;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: -t-text;
+    -fx-font-size: 12px;
+}
+
+.text-field, .combo-box, .text-area {
+    -fx-background-color: -t-surface;
+    -fx-text-fill: -t-text;
+    -fx-prompt-text-fill: -t-text-muted;
+    -fx-background-radius: 8;
+    -fx-border-color: -t-border;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+}
+
+.text-field:focused, .combo-box:focused {
+    -fx-border-color: -t-accent;
+}
+
+.combo-box .list-cell {
+    -fx-text-fill: -t-text;
+    -fx-background-color: transparent;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: -t-surface;
+    -fx-border-color: -t-border;
+}
+
+.combo-box-popup .list-view .list-cell {
+    -fx-text-fill: -t-text;
+    -fx-background-color: -t-surface;
+}
+
+.combo-box-popup .list-view .list-cell:hover,
+.combo-box-popup .list-view .list-cell:selected {
+    -fx-background-color: -t-accent;
+    -fx-text-fill: -t-accent-text;
+}
+
+.check-box {
+    -fx-text-fill: -t-text;
+}
+
+.slider .track {
+    -fx-background-color: -t-surface-alt;
+}
+
+.slider .thumb {
+    -fx-background-color: -t-accent;
+}
+
+/* Boutons */
+.button {
+    -fx-background-color: -t-surface-alt;
+    -fx-text-fill: -t-text;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
+    -fx-font-weight: bold;
+}
+
+.button:hover {
+    -fx-opacity: 0.9;
+}
+
+.button.primary {
+    -fx-background-color: -t-accent;
+    -fx-text-fill: -t-accent-text;
+}
+
+.button.danger {
+    -fx-background-color: -t-danger;
+    -fx-text-fill: #FFFFFF;
+}
+
+.button.ghost {
+    -fx-background-color: transparent;
+    -fx-border-color: -t-border;
+    -fx-border-width: 1;
+    -fx-text-fill: -t-text;
+}
+
+.button:disabled {
+    -fx-opacity: 0.5;
+}
+
+/* Barre du bas */
+.bottom-bar {
+    -fx-background-color: -t-surface;
+    -fx-border-color: -t-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 12 20 12 20;
+}
+
+.progress-bar {
+    -fx-accent: -t-accent;
+}
+
+.progress-bar .track {
+    -fx-background-color: -t-surface-alt;
+    -fx-background-radius: 6;
+}
+
+.progress-bar .bar {
+    -fx-background-color: -t-accent;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+}
+
+/* Journal */
+.log-area {
+    -fx-font-family: "Consolas", "DejaVu Sans Mono", monospace;
+    -fx-font-size: 11px;
+    -fx-control-inner-background: -t-surface-alt;
+    -fx-text-fill: -t-text;
+    -fx-border-color: transparent;
+}
+
+.log-area .content {
+    -fx-background-color: -t-surface-alt;
+}
+
+.titled-pane {
+    -fx-text-fill: -t-text;
+}
+
+.titled-pane > .title {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.titled-pane > .content {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.label {
+    -fx-text-fill: -t-text;
+}
+
+.status-ok {
+    -fx-text-fill: -t-success;
+}
+
+.status-err {
+    -fx-text-fill: -t-danger;
+}
+
+.scroll-pane, .scroll-pane > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.dialog-pane {
+    -fx-background-color: -t-surface;
+}
+
+.dialog-pane .label {
+    -fx-text-fill: -t-text;
+}
+
+.color-picker {
+    -fx-background-color: -t-surface-alt;
+    -fx-border-color: -t-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}

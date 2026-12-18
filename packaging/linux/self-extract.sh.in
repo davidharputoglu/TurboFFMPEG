@@ -1,0 +1,138 @@
+#!/bin/sh
+# TurboFFMPEG @VERSION@ - paquet autonome Linux (@ARCH@)
+# Usage : ./turboffmpeg-@VERSION@-linux-@ARCH@.sh [options]
+#   --portable [DIR]   version portable dans DIR (defaut : ./TurboFFMPEG-@VERSION@-portable)
+#   --dir DIR          dossier d'installation (defaut : ~/.local/share/TurboFFMPEG)
+#   --no-shortcuts     ne pas creer le lanceur ni l'entree de menu
+#   --run              lancer l'application apres l'installation
+#   --uninstall        supprimer l'installation et les raccourcis
+#   --help             afficher cette aide
+set -e
+
+VERSION="@VERSION@"
+ARCH="@ARCH@"
+APP_NAME="TurboFFMPEG"
+DEFAULT_DIR="$HOME/.local/share/$APP_NAME"
+BIN_DIR="$HOME/.local/bin"
+DESKTOP_DIR="$HOME/.local/share/applications"
+MODE="install"
+DEST=""
+SHORTCUTS="yes"
+DO_RUN="no"
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --portable)
+      MODE="portable"
+      if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then
+        DEST="$2"
+        shift
+      fi
+      ;;
+    --dir)
+      shift
+      if [ $# -eq 0 ]; then
+        echo "Option --dir : dossier manquant."
+        exit 1
+      fi
+      DEST="$1"
+      ;;
+    --dir=*)
+      DEST="${1#--dir=}"
+      ;;
+    --no-shortcuts)
+      SHORTCUTS="no"
+      ;;
+    --run)
+      DO_RUN="yes"
+      ;;
+    --uninstall)
+      MODE="uninstall"
+      ;;
+    --help|-h)
+      sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      echo "Option inconnue : $1 (essayez --help)."
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+if [ "$MODE" = "uninstall" ]; then
+  DEST="${DEST:-$DEFAULT_DIR}"
+  rm -rf "$DEST"
+  rm -f "$BIN_DIR/turboffmpeg" "$DESKTOP_DIR/turboffmpeg.desktop"
+  echo "TurboFFMPEG a ete retire de $DEST."
+  echo "Les reglages utilisateur restent dans ~/.turboffmpeg s'ils existent."
+  exit 0
+fi
+
+LINE=$(awk '/^__ARCHIVE_BELOW__$/{print NR + 1; exit 0}' "$0")
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+tail -n +"$LINE" "$0" | tar -xz -C "$TMP"
+SRC=$(find "$TMP" -maxdepth 1 -mindepth 1 -type d | head -n 1)
+if [ -z "$SRC" ] || [ ! -x "$SRC/bin/TurboFFMPEG" ]; then
+  echo "Archive invalide ou incomplete."
+  exit 1
+fi
+
+if [ "$MODE" = "portable" ]; then
+  DEST="${DEST:-$PWD/TurboFFMPEG-$VERSION-portable}"
+  mkdir -p "$DEST"
+  cp -a "$SRC"/. "$DEST"/
+  chmod +x "$DEST/bin/TurboFFMPEG" 2>/dev/null || true
+  mkdir -p "$DEST/lib/app"
+  printf 'TurboFFMPEG portable mode\n' > "$DEST/lib/app/portable.txt"
+  echo "TurboFFMPEG $VERSION portable est installe dans : $DEST"
+  echo "Les reglages, themes et le chemin FFmpeg restent dans ce dossier."
+  echo "Lancement : $DEST/bin/TurboFFMPEG"
+  if [ "$DO_RUN" = "yes" ]; then
+    exec "$DEST/bin/TurboFFMPEG"
+  fi
+  exit 0
+fi
+
+DEST="${DEST:-$DEFAULT_DIR}"
+mkdir -p "$DEST"
+cp -a "$SRC"/. "$DEST"/
+chmod +x "$DEST/bin/TurboFFMPEG" 2>/dev/null || true
+rm -f "$DEST/lib/app/portable.txt"
+echo "TurboFFMPEG $VERSION installe dans : $DEST"
+
+if [ "$SHORTCUTS" = "yes" ]; then
+  mkdir -p "$BIN_DIR"
+  cat > "$BIN_DIR/turboffmpeg" <<EOF
+#!/bin/sh
+exec "$DEST/bin/TurboFFMPEG" "\$@"
+EOF
+  chmod +x "$BIN_DIR/turboffmpeg"
+  mkdir -p "$DESKTOP_DIR"
+  cat > "$DESKTOP_DIR/turboffmpeg.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=TurboFFMPEG
+Comment=Interface graphique pour FFmpeg
+Exec=$BIN_DIR/turboffmpeg
+Icon=$DEST/lib/turboffmpeg.png
+Terminal=false
+Categories=AudioVideo;Video;Audio;
+EOF
+  chmod +x "$DESKTOP_DIR/turboffmpeg.desktop"
+  echo "Lanceur : $BIN_DIR/turboffmpeg"
+  case ":$PATH:" in
+    *":$BIN_DIR:"*) ;;
+    *) echo "Ajoutez $BIN_DIR a votre PATH pour utiliser la commande turboffmpeg." ;;
+  esac
+fi
+
+echo "FFmpeg doit etre installe (commande ffmpeg dans le PATH) ou place dans $DEST/lib/app/ffmpeg/."
+echo "Desinstallation : $0 --uninstall --dir \"$DEST\""
+if [ "$DO_RUN" = "yes" ]; then
+  exec "$DEST/bin/TurboFFMPEG"
+fi
+exit 0
+__ARCHIVE_BELOW__

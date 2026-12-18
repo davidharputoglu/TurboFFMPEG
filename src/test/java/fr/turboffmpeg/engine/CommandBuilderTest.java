@@ -1,0 +1,111 @@
+package fr.turboffmpeg.engine;
+
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CommandBuilderTest {
+
+    private static final Path IN = Path.of("/media/source film.mp4");
+    private static final Path OUT = Path.of("/media/sortie.mp4");
+
+    @Test
+    void convertVideoH264KeepsEachArgSeparate() {
+        List<String> args = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "1280x720", "30", "192k", false));
+        assertEquals("-i", args.get(0));
+        assertEquals(IN.toString(), args.get(1));
+        assertTrue(args.contains("-c:v"));
+        assertEquals("libx264", args.get(args.indexOf("-c:v") + 1));
+        assertEquals("scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2",
+                args.get(args.indexOf("-vf") + 1));
+        assertEquals("30", args.get(args.indexOf("-r") + 1));
+        assertEquals(OUT.toString(), args.get(args.size() - 1));
+    }
+
+    @Test
+    void convertAudioOnlyDisablesVideoAndRequiresAudioCodec() {
+        List<String> args = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, Path.of("/media/sortie.mp3"), "mp3", "copy", "libmp3lame", 23, "auto", "auto", "192k", false));
+        assertTrue(args.contains("-vn"));
+        assertFalse(args.contains("-c:v"));
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, Path.of("/media/sortie.mp3"), "mp3", "copy", "copy", 23, "auto", "auto", "192k", false)));
+    }
+
+    @Test
+    void convertRejectsIncompatibleContainer() {
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libvpx-vp9", "aac", 23, "auto", "auto", "192k", false)));
+    }
+
+    @Test
+    void trimRejectsBadTime() {
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.trim(
+                new CommandBuilder.TrimSpec(IN, OUT, "abc", "10", true)));
+        List<String> args = CommandBuilder.trim(
+                new CommandBuilder.TrimSpec(IN, OUT, "1:30", "30", false));
+        assertEquals("-ss", args.get(0));
+        assertEquals("1:30", args.get(1));
+        assertEquals("-t", args.get(args.indexOf("-t")));
+        assertEquals("30", args.get(args.indexOf("-t") + 1));
+        assertTrue(args.contains("libx264"));
+    }
+
+    @Test
+    void trimCopyUsesStreamCopy() {
+        List<String> args = CommandBuilder.trim(
+                new CommandBuilder.TrimSpec(IN, OUT, "0", "5", true));
+        assertEquals("copy", args.get(args.indexOf("-c") + 1));
+    }
+
+    @Test
+    void audioCommands() {
+        List<String> extract = CommandBuilder.extractAudio(IN, Path.of("/media/a.mp3"), "mp3");
+        assertTrue(extract.contains("-vn"));
+        assertEquals("libmp3lame", extract.get(extract.indexOf("-c:a") + 1));
+
+        List<String> norm = CommandBuilder.normalizeAudio(IN, OUT, -16);
+        assertEquals("loudnorm=I=-16.0:TP=-1.5:LRA=11", norm.get(norm.indexOf("-af") + 1));
+
+        List<String> replace = CommandBuilder.replaceAudio(IN, Path.of("/media/musique.wav"), OUT);
+        assertEquals("0:v:0", replace.get(replace.indexOf("-map") + 1));
+        assertTrue(replace.contains("-shortest"));
+    }
+
+    @Test
+    void subtitleCommands() {
+        Path subs = Path.of("/media/mes sous-titres.srt");
+        List<String> embed = CommandBuilder.addSubtitles(IN, subs, OUT, "fra", "Français", false, true);
+        assertEquals("mov_text", embed.get(embed.indexOf("-c:s") + 1));
+        assertTrue(embed.contains("language=fra"));
+        assertTrue(embed.contains("1:s:0"));
+
+        List<String> burn = CommandBuilder.addSubtitles(IN, subs, OUT, "fra", "", true, true);
+        String filter = burn.get(burn.indexOf("-vf") + 1);
+        assertTrue(filter.startsWith("subtitles="));
+        assertTrue(filter.contains("mes sous-titres.srt"));
+
+        List<String> extract = CommandBuilder.extractSubtitles(IN, 1, Path.of("/media/out.srt"));
+        assertEquals("0:s:1", extract.get(extract.indexOf("-map") + 1));
+
+        List<String> remove = CommandBuilder.removeSubtitles(IN, OUT);
+        assertTrue(remove.contains("-sn"));
+    }
+
+    @Test
+    void locateFindsFfmpegFromConfiguredPath() {
+        String configured = System.getProperty("test.ffmpeg", "");
+        if (configured.isBlank()) {
+            return;
+        }
+        FfmpegLocator.Binaries b = FfmpegLocator.locate(configured);
+        assertTrue(b != null && java.nio.file.Files.isExecutable(b.ffmpeg()));
+    }
+}
