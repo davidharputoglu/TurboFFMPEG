@@ -117,15 +117,19 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
-            choco install wixtoolset -y --no-progress
+            try { choco install wixtoolset -y --no-progress } catch { Write-Warning "choco : $_" }
             $wix = Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset*" -Directory -ErrorAction SilentlyContinue |
               Sort-Object Name -Descending | Select-Object -First 1
-            if ($wix) {
-              Write-Host "WiX : $($wix.FullName)"
-              "$($wix.FullName)\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            if ($wix -and (Test-Path (Join-Path $wix.FullName 'bin\candle.exe'))) {
+              $wixDir = $wix.FullName
             } else {
-              Write-Warning "WiX Toolset introuvable apres installation."
+              $zip = Join-Path $env:RUNNER_TEMP 'wix314.zip'
+              $wixDir = Join-Path $env:RUNNER_TEMP 'wix314'
+              Invoke-WebRequest -Uri 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip' -OutFile $zip
+              Expand-Archive -Path $zip -DestinationPath $wixDir -Force
             }
+            Write-Host "WiX : $wixDir"
+            "$wixDir\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           } else {
             Write-Host "WiX deja present."
           }
@@ -221,6 +225,16 @@ jobs:
             echo "Fichiers : Linux x64 et ARM64 (.deb, .rpm, .AppImage, .sh, .tar.gz, .jar), Windows x64 (.exe, portable .zip, .jar), archives sources, SHA256SUMS."
             echo "Image Docker : ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/turboffmpeg:${VERSION}"
           } > ../NOTES.md
+
+      - name: Publier la liste des fichiers (si echec)
+        if: failure()
+        run: |
+          ls -la release > release-listing.txt || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f release-listing.txt || true
+          git commit -m "ci: liste des fichiers de Release [skip ci]" || true
+          git push origin HEAD:main || true
 
       - name: Creer la Release avec les fichiers
         env:
