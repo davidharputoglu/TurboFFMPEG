@@ -40,12 +40,9 @@ public final class WebServer {
 
     public static final int DEFAULT_PORT = 8080;
 
-    private static final Set<String> CONTAINERS =
-            Set.of("mp4", "mkv", "webm", "mov", "avi", "mp3", "wav", "flac", "m4a", "gif");
-    private static final Set<String> VIDEO_CODECS =
-            Set.of("copy", "libx264", "libx265", "libvpx-vp9", "libaom-av1");
-    private static final Set<String> AUDIO_CODECS =
-            Set.of("copy", "aac", "libmp3lame", "libopus", "flac", "pcm_s16le");
+    private static final Set<String> CONTAINERS = Set.copyOf(CommandBuilder.CONTAINERS);
+    private static final Set<String> VIDEO_CODECS = Set.copyOf(CommandBuilder.VIDEO_CODECS);
+    private static final Set<String> AUDIO_CODECS = Set.copyOf(CommandBuilder.AUDIO_CODECS);
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 
@@ -173,15 +170,14 @@ public final class WebServer {
     private void createJob(HttpExchange ex) throws IOException {
         Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
         String container = value(q, "container", "mp4");
-        String vcodec = value(q, "vcodec", "libx264");
-        String acodec = value(q, "acodec", "aac");
-        String filename = value(q, "filename", "video." + container);
-        String crfText = value(q, "crf", "23");
-
         if (!CONTAINERS.contains(container)) {
             sendJson(ex, 400, Map.of("error", "Format inconnu : " + container));
             return;
         }
+        String vcodec = value(q, "vcodec", CommandBuilder.defaultVideoCodecFor(container));
+        String acodec = value(q, "acodec", CommandBuilder.defaultAudioCodecFor(container));
+        String filename = value(q, "filename", "video." + container);
+        String crfText = value(q, "crf", "23");
         if (!VIDEO_CODECS.contains(vcodec)) {
             sendJson(ex, 400, Map.of("error", "Codec vidéo inconnu : " + vcodec));
             return;
@@ -201,13 +197,10 @@ public final class WebServer {
             sendJson(ex, 400, Map.of("error", "La qualité CRF doit être entre 0 et 51."));
             return;
         }
-        if (CommandBuilder.isAudioContainer(container) && "copy".equals(acodec)) {
-            sendJson(ex, 400, Map.of("error", "Choisissez un codec audio pour un fichier audio seul."));
-            return;
-        }
-        if (("mp4".equals(container) || "mov".equals(container))
-                && ("libvpx-vp9".equals(vcodec) || "libaom-av1".equals(vcodec))) {
-            sendJson(ex, 400, Map.of("error", "Ce codec vidéo nécessite le conteneur mkv ou webm."));
+        try {
+            CommandBuilder.validateCodecs(container, vcodec, acodec);
+        } catch (IllegalArgumentException e) {
+            sendJson(ex, 400, Map.of("error", e.getMessage()));
             return;
         }
 

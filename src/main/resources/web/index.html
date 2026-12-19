@@ -147,11 +147,21 @@
         <option value="webm">webm</option>
         <option value="mov">mov</option>
         <option value="avi">avi</option>
+        <option value="m4v">m4v</option>
+        <option value="ts">ts</option>
+        <option value="flv">flv</option>
+        <option value="3gp">3gp</option>
+        <option value="wmv">wmv</option>
+        <option value="mpg">mpg</option>
+        <option value="gif">gif</option>
+        <option value="ogg">ogg</option>
+        <option value="opus">opus</option>
         <option value="mp3">mp3</option>
         <option value="wav">wav</option>
         <option value="flac">flac</option>
         <option value="m4a">m4a</option>
-        <option value="gif">gif</option>
+        <option value="wma">wma</option>
+        <option value="aiff">aiff</option>
       </select>
     </div>
     <div class="row">
@@ -161,6 +171,9 @@
         <option value="libx265">H.265 (libx265)</option>
         <option value="libvpx-vp9">VP9 (libvpx-vp9)</option>
         <option value="libaom-av1">AV1 (libaom-av1)</option>
+        <option value="libtheora">Theora (libtheora)</option>
+        <option value="wmv2">WMV (wmv2)</option>
+        <option value="mpeg2video">MPEG-2 (mpeg2video)</option>
         <option value="copy">Copie sans perte</option>
       </select>
     </div>
@@ -170,8 +183,12 @@
         <option value="aac" selected>AAC</option>
         <option value="libmp3lame">MP3 (libmp3lame)</option>
         <option value="libopus">Opus (libopus)</option>
+        <option value="libvorbis">Vorbis (libvorbis)</option>
+        <option value="wmav2">WMA (wmav2)</option>
+        <option value="mp2">MP2 (mp2)</option>
         <option value="flac">FLAC</option>
-        <option value="pcm_s16le">WAV PCM</option>
+        <option value="pcm_s16le">PCM 16 bits (WAV)</option>
+        <option value="pcm_s16be">PCM 16 bits (AIFF)</option>
         <option value="copy">Copie sans perte</option>
       </select>
     </div>
@@ -217,6 +234,60 @@
 
   let currentJob = null;
   let polling = null;
+
+  const L = {
+    copy: 'Copie sans perte', libx264: 'H.264 (libx264)', libx265: 'H.265 (libx265)',
+    'libvpx-vp9': 'VP9 (libvpx-vp9)', 'libaom-av1': 'AV1 (libaom-av1)',
+    libtheora: 'Theora (libtheora)', wmv2: 'WMV (wmv2)', mpeg2video: 'MPEG-2 (mpeg2video)',
+    aac: 'AAC', libmp3lame: 'MP3 (libmp3lame)', libopus: 'Opus (libopus)', libvorbis: 'Vorbis (libvorbis)',
+    wmav2: 'WMA (wmav2)', mp2: 'MP2 (mp2)', flac: 'FLAC',
+    pcm_s16le: 'PCM 16 bits (WAV)', pcm_s16be: 'PCM 16 bits (AIFF)'
+  };
+  const V = {
+    mp4: ['libx264', 'libx265', 'copy'], mov: ['libx264', 'libx265', 'copy'],
+    m4v: ['libx264', 'libx265', 'copy'], '3gp': ['libx264', 'libx265', 'copy'],
+    mkv: ['libx264', 'libx265', 'libvpx-vp9', 'libaom-av1', 'libtheora', 'wmv2', 'mpeg2video', 'copy'],
+    webm: ['libvpx-vp9', 'libaom-av1', 'copy'],
+    avi: ['libx264', 'libx265', 'libtheora', 'wmv2', 'mpeg2video', 'copy'],
+    ts: ['libx264', 'libx265', 'mpeg2video', 'copy'], flv: ['libx264', 'copy'],
+    wmv: ['wmv2', 'copy'], mpg: ['mpeg2video', 'copy'], ogg: ['libtheora', 'copy'],
+    gif: [], mp3: [], wav: [], flac: [], m4a: [], opus: [], wma: [], aiff: []
+  };
+  const A = {
+    mp4: ['aac', 'libmp3lame', 'libopus', 'copy'], mov: ['aac', 'libmp3lame', 'libopus', 'copy'],
+    m4v: ['aac', 'libmp3lame', 'libopus', 'copy'], '3gp': ['aac', 'libmp3lame', 'libopus', 'copy'],
+    mkv: ['aac', 'libmp3lame', 'libopus', 'libvorbis', 'wmav2', 'mp2', 'flac', 'pcm_s16le', 'pcm_s16be', 'copy'],
+    webm: ['libopus', 'libvorbis', 'copy'],
+    avi: ['aac', 'libmp3lame', 'libopus', 'libvorbis', 'wmav2', 'mp2', 'flac', 'pcm_s16le', 'pcm_s16be', 'copy'],
+    ts: ['aac', 'libmp3lame', 'libopus', 'mp2', 'flac', 'copy'], flv: ['aac', 'libmp3lame', 'copy'],
+    wmv: ['wmav2', 'libmp3lame', 'copy'], mpg: ['mp2', 'libmp3lame', 'copy'],
+    ogg: ['libvorbis', 'libopus', 'flac', 'copy'], gif: [],
+    mp3: ['libmp3lame'], wav: ['pcm_s16le'], flac: ['flac'], m4a: ['aac'], opus: ['libopus'],
+    wma: ['wmav2'], aiff: ['pcm_s16be']
+  };
+
+  function fillSelect(select, codecs, keep) {
+    const old = keep ? select.value : null;
+    select.innerHTML = '';
+    const list = codecs.length ? codecs : ['copy'];
+    const ordered = list.includes(old) ? [old, ...list.filter(c => c !== old)] : list;
+    ordered.forEach(codec => {
+      const opt = document.createElement('option');
+      opt.value = codec;
+      opt.textContent = codecs.length ? (L[codec] || codec) : '—';
+      select.appendChild(opt);
+    });
+    select.disabled = codecs.length === 0;
+  }
+
+  function updateCodecs() {
+    const c = container.value;
+    fillSelect(vcodec, V[c] || [], true);
+    fillSelect(acodec, A[c] || [], true);
+  }
+
+  container.addEventListener('change', updateCodecs);
+  updateCodecs();
 
   crf.addEventListener('input', () => { crfValue.textContent = crf.value; });
 

@@ -678,14 +678,14 @@ public final class MainView extends BorderPane {
         convOutput = new TextField();
         convOutput.setPromptText(t("convert.prompt.output"));
         convContainer = new ComboBox<>();
-        convContainer.getItems().setAll("mp4", "mkv", "webm", "mov", "avi", "mp3", "wav", "flac", "m4a", "gif");
+        convContainer.getItems().setAll(CommandBuilder.CONTAINERS);
         convContainer.setValue("mp4");
 
         convVideoCodec = new ComboBox<>();
-        convVideoCodec.getItems().setAll("copy", "libx264", "libx265", "libvpx-vp9", "libaom-av1");
+        convVideoCodec.getItems().setAll(CommandBuilder.videoCodecsFor("mp4"));
         convVideoCodec.setValue("libx264");
         convAudioCodec = new ComboBox<>();
-        convAudioCodec.getItems().setAll("copy", "aac", "libmp3lame", "libopus", "flac", "pcm_s16le");
+        convAudioCodec.getItems().setAll(CommandBuilder.audioCodecsFor("mp4"));
         convAudioCodec.setValue("aac");
 
         convCrf = new Slider(0, 51, 23);
@@ -943,19 +943,25 @@ public final class MainView extends BorderPane {
         convCrf.setDisable(audioOnly || gif);
         convSubs.setDisable(audioOnly || gif);
         convAudioCodec.setDisable(gif);
-        if (audioOnly) {
-            List<String> codecs = new ArrayList<>(List.of("aac", "libmp3lame", "libopus", "flac", "pcm_s16le"));
-            convAudioCodec.getItems().setAll(codecs);
-            if ("copy".equals(convAudioCodec.getValue())) {
-                convAudioCodec.setValue("aac");
-            }
-        } else if (!convAudioCodec.getItems().contains("copy")) {
-            convAudioCodec.getItems().setAll("copy", "aac", "libmp3lame", "libopus", "flac", "pcm_s16le");
-            convAudioCodec.setValue("copy");
+        applyContainerCodecs(c, convVideoCodec, convAudioCodec, audioOnly);
+    }
+
+    /** Limite les listes de codecs au conteneur choisi et choisit un codec valide par défaut. */
+    private void applyContainerCodecs(String container, ComboBox<String> vcodec, ComboBox<String> acodec,
+                                      boolean audioOnly) {
+        List<String> vs = CommandBuilder.videoCodecsFor(container);
+        List<String> as = CommandBuilder.audioCodecsFor(container);
+        vcodec.getItems().setAll(vs);
+        if (vs.isEmpty()) {
+            vcodec.setValue("copy");
+        } else if (!vs.contains(vcodec.getValue())) {
+            vcodec.setValue(CommandBuilder.defaultVideoCodecFor(container));
         }
-        if ("webm".equals(c) && "libx264".equals(convVideoCodec.getValue())) {
-            convVideoCodec.setValue("libvpx-vp9");
-            convAudioCodec.setValue("libopus");
+        acodec.getItems().setAll(as);
+        if (as.isEmpty()) {
+            acodec.setValue("copy");
+        } else if (!as.contains(acodec.getValue()) || (audioOnly && "copy".equals(acodec.getValue()))) {
+            acodec.setValue(CommandBuilder.defaultAudioCodecFor(container));
         }
     }
 
@@ -1049,7 +1055,7 @@ public final class MainView extends BorderPane {
         extractOutput = new TextField();
         extractOutput.setPromptText(t("audio.prompt.extractOutput"));
         extractFormat = new ComboBox<>();
-        extractFormat.getItems().setAll("mp3", "wav", "flac", "aac", "opus");
+        extractFormat.getItems().setAll(CommandBuilder.EXTRACT_FORMATS);
         extractFormat.setValue("mp3");
         extractFormat.setOnAction(e -> updateExtractSuggestion());
         HBox extractInputRow = fileRow(extractInput, t("common.browse"), false, file -> setExtractInput(file.toPath()));
@@ -1367,14 +1373,16 @@ public final class MainView extends BorderPane {
         VBox filesCard = card(t("batch.card.files"), batchList, buttons, batchCount);
 
         batchContainer = new ComboBox<>();
-        batchContainer.getItems().setAll("mp4", "mkv", "webm", "mov", "avi", "mp3", "wav", "flac", "m4a", "gif");
+        batchContainer.getItems().setAll(CommandBuilder.CONTAINERS);
         batchContainer.setValue("mp4");
         batchVideoCodec = new ComboBox<>();
-        batchVideoCodec.getItems().setAll("copy", "libx264", "libx265", "libvpx-vp9", "libaom-av1");
+        batchVideoCodec.getItems().setAll(CommandBuilder.videoCodecsFor("mp4"));
         batchVideoCodec.setValue("libx264");
         batchAudioCodec = new ComboBox<>();
-        batchAudioCodec.getItems().setAll("copy", "aac", "libmp3lame", "libopus", "flac", "pcm_s16le");
+        batchAudioCodec.getItems().setAll(CommandBuilder.audioCodecsFor("mp4"));
         batchAudioCodec.setValue("aac");
+        batchContainer.setOnAction(e -> applyContainerCodecs(batchContainer.getValue(), batchVideoCodec,
+                batchAudioCodec, CommandBuilder.isAudioContainer(batchContainer.getValue())));
         batchCrf = new Slider(0, 51, 23);
         batchCrf.setPrefWidth(220);
         batchCrfLabel = new Label(crfText(23));
@@ -1433,8 +1441,9 @@ public final class MainView extends BorderPane {
         chooser.setTitle(t("batch.add"));
         chooser.getExtensionFilters().addAll(
                 new FileChooser.ExtensionFilter(t("filter.media"),
-                        "*.mp4", "*.mkv", "*.mov", "*.avi", "*.webm", "*.flv", "*.ts", "*.m4v",
-                        "*.mp3", "*.wav", "*.flac", "*.aac", "*.m4a", "*.ogg", "*.opus"),
+                        "*.mp4", "*.mkv", "*.mov", "*.avi", "*.webm", "*.flv", "*.ts", "*.m4v", "*.3gp",
+                        "*.wmv", "*.mpg", "*.mp3", "*.wav", "*.flac", "*.aac", "*.m4a", "*.ogg", "*.opus",
+                        "*.wma", "*.aiff"),
                 new FileChooser.ExtensionFilter(t("filter.all"), "*.*"));
         if (!batchItems.isEmpty()) {
             Path parent = batchItems.get(0).input.getParent();
@@ -2583,8 +2592,9 @@ public final class MainView extends BorderPane {
             } else {
                 chooser.getExtensionFilters().addAll(
                         new FileChooser.ExtensionFilter(t("filter.media"),
-                                "*.mp4", "*.mkv", "*.mov", "*.avi", "*.webm", "*.flv", "*.ts", "*.m4v",
-                                "*.mp3", "*.wav", "*.flac", "*.aac", "*.m4a", "*.ogg", "*.opus", "*.srt", "*.ass", "*.vtt"),
+                                "*.mp4", "*.mkv", "*.mov", "*.avi", "*.webm", "*.flv", "*.ts", "*.m4v", "*.3gp",
+                                "*.wmv", "*.mpg", "*.mp3", "*.wav", "*.flac", "*.aac", "*.m4a", "*.ogg", "*.opus",
+                                "*.wma", "*.aiff", "*.srt", "*.ass", "*.vtt"),
                         new FileChooser.ExtensionFilter(t("filter.all"), "*.*"));
             }
             File chosen = saveDialog ? chooser.showSaveDialog(getScene().getWindow())

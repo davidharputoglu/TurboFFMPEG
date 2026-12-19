@@ -83,6 +83,70 @@ class EngineFeaturesTest {
     }
 
     @Test
+    void newContainersAndCodecsAreValidated() {
+        List<String> ogg = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "ogg", "libtheora", "libvorbis", 23, "auto", "auto", "192k", false));
+        assertEquals("libtheora", ogg.get(ogg.indexOf("-c:v") + 1));
+        assertEquals("libvorbis", ogg.get(ogg.indexOf("-c:a") + 1));
+        assertTrue(ogg.contains("-q:v"));
+        assertFalse(ogg.contains("-crf"));
+
+        List<String> wma = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "wma", "copy", "wmav2", 23, "auto", "auto", "192k", false));
+        assertTrue(wma.contains("-vn"));
+        assertEquals("wmav2", wma.get(wma.indexOf("-c:a") + 1));
+        assertEquals("192k", wma.get(wma.indexOf("-b:a") + 1));
+
+        List<String> aiff = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "aiff", "copy", "pcm_s16be", 23, "auto", "auto", "192k", false));
+        assertTrue(aiff.contains("-vn"));
+        assertEquals("pcm_s16be", aiff.get(aiff.indexOf("-c:a") + 1));
+        assertFalse(aiff.contains("-b:a"));
+
+        List<String> wmv = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "wmv", "wmv2", "wmav2", 23, "auto", "auto", "192k", false));
+        assertEquals("wmv2", wmv.get(wmv.indexOf("-c:v") + 1));
+        assertTrue(wmv.contains("-q:v"));
+
+        List<String> mpg = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mpg", "mpeg2video", "mp2", 23, "auto", "auto", "192k", false));
+        assertEquals("mpeg2video", mpg.get(mpg.indexOf("-c:v") + 1));
+        assertEquals("mp2", mpg.get(mpg.indexOf("-c:a") + 1));
+
+        for (String container : new String[]{"m4v", "ts", "flv", "3gp"}) {
+            List<String> args = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                    IN, OUT, container, "libx264", "aac", 23, "auto", "auto", "192k", false));
+            assertEquals("libx264", args.get(args.indexOf("-c:v") + 1));
+        }
+
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(
+                spec("mp4", "libtheora", 23, null, null, null, CommandBuilder.FilterSpec.NONE)));
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(
+                spec("webm", "libx264", 23, null, null, null, CommandBuilder.FilterSpec.NONE)));
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(
+                new CommandBuilder.ConvertSpec(IN, OUT, "wma", "copy", "aac", 23,
+                        "auto", "auto", "192k", false)));
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(
+                new CommandBuilder.ConvertSpec(IN, OUT, "mp3", "copy", "copy", 23,
+                        "auto", "auto", "192k", false)));
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(
+                new CommandBuilder.ConvertSpec(IN, OUT, "exe", "libx264", "aac", 23,
+                        "auto", "auto", "192k", false)));
+
+        assertEquals("libtheora", CommandBuilder.defaultVideoCodecFor("ogg"));
+        assertEquals("libvorbis", CommandBuilder.defaultAudioCodecFor("ogg"));
+        assertEquals("libopus", CommandBuilder.defaultAudioCodecFor("webm"));
+        assertEquals("wmav2", CommandBuilder.defaultAudioCodecFor("wma"));
+        assertEquals("pcm_s16be", CommandBuilder.defaultAudioCodecFor("aiff"));
+
+        for (String format : new String[]{"ogg", "wma", "aiff"}) {
+            List<String> args = CommandBuilder.extractAudio(IN, Path.of("/media/out." + format), format);
+            assertTrue(args.contains("-vn"));
+            assertEquals(Path.of("/media/out." + format).toString(), args.get(args.size() - 1));
+        }
+    }
+
+    @Test
     void mediaInfoParseReadsSizeAndBitrate() throws Exception {
         String json = "{\"format\":{\"format_name\":\"mov,mp4\",\"duration\":\"12.5\",\"size\":\"102400\","
                 + "\"bit_rate\":\"65536\"},\"streams\":[{\"index\":0,\"codec_type\":\"video\","

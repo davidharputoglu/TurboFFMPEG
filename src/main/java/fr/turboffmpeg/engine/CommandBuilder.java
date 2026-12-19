@@ -14,6 +14,100 @@ public final class CommandBuilder {
     private CommandBuilder() {
     }
 
+    /** Conteneurs proposés en sortie. */
+    public static final List<String> CONTAINERS = List.of(
+            "mp4", "mkv", "webm", "mov", "avi", "m4v", "ts", "flv", "3gp", "wmv", "mpg", "gif",
+            "ogg", "opus", "mp3", "wav", "flac", "m4a", "wma", "aiff");
+
+    /** Codecs vidéo proposés. */
+    public static final List<String> VIDEO_CODECS = List.of(
+            "copy", "libx264", "libx265", "libvpx-vp9", "libaom-av1", "libtheora", "wmv2", "mpeg2video");
+
+    /** Codecs audio proposés. */
+    public static final List<String> AUDIO_CODECS = List.of(
+            "copy", "aac", "libmp3lame", "libopus", "libvorbis", "wmav2", "mp2", "flac",
+            "pcm_s16le", "pcm_s16be");
+
+    /** Formats d'extraction audio de la page Audio. */
+    public static final List<String> EXTRACT_FORMATS = List.of(
+            "mp3", "wav", "flac", "aac", "opus", "ogg", "wma", "aiff");
+
+    private static final List<String> ALL_VIDEO_CODECS = List.of(
+            "copy", "libx264", "libx265", "libtheora", "wmv2", "mpeg2video");
+
+    /** Codecs vidéo compatibles avec un conteneur. */
+    public static List<String> videoCodecsFor(String container) {
+        String c = container == null ? "" : container;
+        if (isAudioContainer(c) || "gif".equals(c)) {
+            return List.of();
+        }
+        return switch (c) {
+            case "mkv" -> VIDEO_CODECS;
+            case "webm" -> List.of("libvpx-vp9", "libaom-av1", "copy");
+            case "avi" -> List.of("libx264", "libx265", "libtheora", "wmv2", "mpeg2video", "copy");
+            case "ts" -> List.of("libx264", "libx265", "mpeg2video", "copy");
+            case "flv" -> List.of("libx264", "copy");
+            case "wmv" -> List.of("wmv2", "copy");
+            case "mpg" -> List.of("mpeg2video", "copy");
+            case "ogg" -> List.of("libtheora", "copy");
+            case "mp4", "mov", "m4v", "3gp" -> List.of("libx264", "libx265", "copy");
+            default -> ALL_VIDEO_CODECS;
+        };
+    }
+
+    /** Codecs audio compatibles avec un conteneur. */
+    public static List<String> audioCodecsFor(String container) {
+        String c = container == null ? "" : container;
+        return switch (c) {
+            case "mp3" -> List.of("libmp3lame");
+            case "wav" -> List.of("pcm_s16le");
+            case "flac" -> List.of("flac");
+            case "m4a", "aac" -> List.of("aac");
+            case "opus" -> List.of("libopus");
+            case "wma" -> List.of("wmav2");
+            case "aiff" -> List.of("pcm_s16be");
+            case "gif" -> List.of();
+            case "webm" -> List.of("libopus", "libvorbis", "copy");
+            case "ogg" -> List.of("libvorbis", "libopus", "flac", "copy");
+            case "flv" -> List.of("aac", "libmp3lame", "copy");
+            case "wmv" -> List.of("wmav2", "libmp3lame", "copy");
+            case "mpg" -> List.of("mp2", "libmp3lame", "copy");
+            case "ts" -> List.of("aac", "libmp3lame", "libopus", "mp2", "flac", "copy");
+            case "mp4", "mov", "m4v", "3gp" -> List.of("aac", "libmp3lame", "libopus", "copy");
+            default -> AUDIO_CODECS;
+        };
+    }
+
+    public static String defaultVideoCodecFor(String container) {
+        List<String> l = videoCodecsFor(container);
+        return l.isEmpty() ? "copy" : l.get(0);
+    }
+
+    public static String defaultAudioCodecFor(String container) {
+        List<String> l = audioCodecsFor(container);
+        return l.isEmpty() ? "copy" : l.get(0);
+    }
+
+    /** Vérifie que le conteneur et les codecs sont connus et compatibles. */
+    public static void validateCodecs(String container, String videoCodec, String audioCodec) {
+        String c = container == null ? "" : container;
+        if (!CONTAINERS.contains(c)) {
+            throw new IllegalArgumentException("Format inconnu : " + container);
+        }
+        if (!isAudioContainer(c) && !"gif".equals(c) && videoCodec != null
+                && !videoCodecsFor(c).contains(videoCodec)) {
+            throw new IllegalArgumentException("Ce codec vidéo n'est pas compatible avec le conteneur " + c + ".");
+        }
+        if (!"gif".equals(c) && audioCodec != null) {
+            if (isAudioContainer(c) && "copy".equals(audioCodec)) {
+                throw new IllegalArgumentException("Choisissez un codec audio pour un fichier audio seul.");
+            }
+            if (!audioCodecsFor(c).contains(audioCodec)) {
+                throw new IllegalArgumentException("Ce codec audio n'est pas compatible avec le conteneur " + c + ".");
+            }
+        }
+    }
+
     // ---------- Conversion ----------
 
     /**
@@ -76,6 +170,7 @@ public final class CommandBuilder {
         boolean audioOnly = isAudioContainer(s.container());
         boolean gif = "gif".equals(s.container());
         boolean targetSize = s.targetSizeMb() != null && s.targetSizeMb() > 0;
+        validateCodecs(s.container(), s.videoCodec(), s.audioCodec());
 
         FilterSpec filters = s.filters() == null ? FilterSpec.NONE : s.filters();
         if (targetSize) {
@@ -122,6 +217,14 @@ public final class CommandBuilder {
                     if (targetSize) {
                         a.add("-b:v");
                         a.add(videoKbps + "k");
+                    } else if ("libtheora".equals(codec)) {
+                        int q = (int) Math.round((51 - s.crf()) * 10.0 / 51.0);
+                        a.add("-q:v");
+                        a.add(String.valueOf(Math.max(0, Math.min(10, q))));
+                    } else if ("wmv2".equals(codec) || "mpeg2video".equals(codec)) {
+                        int q = 2 + (int) Math.round(s.crf() * 29.0 / 51.0);
+                        a.add("-q:v");
+                        a.add(String.valueOf(Math.max(2, Math.min(31, q))));
                     } else {
                         a.add("-crf");
                         a.add(String.valueOf(s.crf()));
@@ -163,18 +266,13 @@ public final class CommandBuilder {
             a.add("-c:a");
             a.add(s.audioCodec());
             if (s.audioBitrate() != null && !s.audioBitrate().isBlank()
-                    && !"flac".equals(s.audioCodec()) && !"pcm_s16le".equals(s.audioCodec())) {
+                    && !"flac".equals(s.audioCodec()) && !"pcm_s16le".equals(s.audioCodec())
+                    && !"pcm_s16be".equals(s.audioCodec())) {
                 a.add("-b:a");
                 a.add(s.audioBitrate().trim());
             }
         }
 
-        // Un codec copié n'est pas compatible avec tous les conteneurs : on prévient par une erreur claire.
-        if ("mp4".equals(s.container()) || "mov".equals(s.container())) {
-            if ("libvpx-vp9".equals(s.videoCodec()) || "libaom-av1".equals(s.videoCodec())) {
-                throw new IllegalArgumentException("Ce codec vidéo nécessite le conteneur mkv ou webm.");
-            }
-        }
         a.add(s.output().toString());
         return a;
     }
@@ -244,7 +342,7 @@ public final class CommandBuilder {
         if (audioCodec == null || "copy".equals(audioCodec)) {
             return 0;
         }
-        if ("flac".equals(audioCodec) || "pcm_s16le".equals(audioCodec)) {
+        if ("flac".equals(audioCodec) || "pcm_s16le".equals(audioCodec) || "pcm_s16be".equals(audioCodec)) {
             return 0;
         }
         if (audioBitrate == null || audioBitrate.isBlank()) {
@@ -386,6 +484,22 @@ public final class CommandBuilder {
                 a.add("-b:a");
                 a.add("192k");
             }
+            case "ogg" -> {
+                a.add("-c:a");
+                a.add("libvorbis");
+                a.add("-b:a");
+                a.add("192k");
+            }
+            case "wma" -> {
+                a.add("-c:a");
+                a.add("wmav2");
+                a.add("-b:a");
+                a.add("192k");
+            }
+            case "aiff" -> {
+                a.add("-c:a");
+                a.add("pcm_s16be");
+            }
             default -> throw new IllegalArgumentException("Format audio inconnu : " + format);
         }
         a.add(output.toString());
@@ -497,7 +611,7 @@ public final class CommandBuilder {
 
     public static boolean isAudioContainer(String container) {
         return switch (container == null ? "" : container) {
-            case "mp3", "wav", "flac", "m4a", "aac", "ogg", "opus" -> true;
+            case "mp3", "wav", "flac", "m4a", "aac", "opus", "wma", "aiff" -> true;
             default -> false;
         };
     }

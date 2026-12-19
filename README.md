@@ -17,9 +17,9 @@ La version reste sur 0.1.1 jusqu'à nouvel ordre explicite de l'auteur.
 
 ## Fonctions
 
-- **Convertir** : conteneur (mp4, mkv, webm, mov, avi, mp3, wav, flac, m4a, gif), codec vidéo (copie, H.264, H.265, VP9, AV1), qualité CRF, résolution, images par seconde, codec et débit audio, copie des sous-titres.
+- **Convertir** : conteneur (mp4, mkv, webm, mov, avi, m4v, ts, flv, 3gp, wmv, mpg, gif, ogg, opus, mp3, wav, flac, m4a, wma, aiff), codec vidéo (copie, H.264, H.265, VP9, AV1, Theora, WMV, MPEG-2), qualité CRF, résolution, images par seconde, codec et débit audio (AAC, MP3, Opus, Vorbis, WMA, MP2, FLAC, PCM), copie des sous-titres. Les menus de codecs s’adaptent au conteneur choisi.
 - **Couper** : début et durée, coupe rapide sans réencodage ou coupe précise avec réencodage.
-- **Audio** : extraire l'audio (mp3, wav, flac, aac, opus), normaliser le volume avec `loudnorm`, remplacer la bande son d'une vidéo.
+- **Audio** : extraire l'audio (mp3, wav, flac, aac, opus, ogg, wma, aiff), normaliser le volume avec `loudnorm`, remplacer la bande son d'une vidéo.
 - **Sous-titres** : ajouter une piste intégrée (mkv, mp4), brûler les sous-titres dans l'image, extraire une piste vers un fichier `.srt`, retirer les sous-titres.
 - **Thèmes** : Principal, Turquoise, Aigue-marine, Sombre, Noir, Océan, Forêt, plus création de thèmes personnalisés.
 - **Langues (19)** : français, anglais, portugais, espagnol, italien, arabe, turc, azéri, kazakh, ouzbek, turkmène, kirghize, tatar, bachkir, ouïghour, tatar de Crimée, karakalpak, tchouvache, sakha. L'arabe et l'ouïghour s'affichent de droite à gauche. Chaque langue a un drapeau dans le sélecteur de langue.

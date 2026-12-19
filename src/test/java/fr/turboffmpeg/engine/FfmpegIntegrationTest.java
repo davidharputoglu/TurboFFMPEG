@@ -228,6 +228,52 @@ class FfmpegIntegrationTest {
         assertTrue(elapsed >= 2300, "pause comprise dans la durée : " + elapsed);
     }
 
+    @Test
+    void newContainersWithRealFfmpeg() throws Exception {
+        FfmpegLocator.Binaries b = binaries();
+        Path source = tmp.resolve("formats-source.mp4");
+        FfmpegTask.Result gen = exec(b, List.of(
+                "-f", "lavfi", "-i", "testsrc=size=320x180:rate=25:duration=1",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+                source.toString()), 0);
+        assertTrue(gen.success(), gen.errorSummary());
+
+        // Ogg Theora + Vorbis.
+        checkFormat(b, source, tmp.resolve("out.ogg"), "ogg", "libtheora", "libvorbis", true);
+        // Nouveaux conteneurs vidéo.
+        checkFormat(b, source, tmp.resolve("out.m4v"), "m4v", "libx264", "aac", true);
+        // Le ffprobe statique de test plante sur le MPEG-TS : on vérifie seulement la conversion.
+        checkFormat(b, source, tmp.resolve("out.ts"), "ts", "libx264", "aac", true, false);
+        checkFormat(b, source, tmp.resolve("out.flv"), "flv", "libx264", "aac", true);
+        checkFormat(b, source, tmp.resolve("out.3gp"), "3gp", "libx264", "aac", true);
+        checkFormat(b, source, tmp.resolve("out.wmv"), "wmv", "wmv2", "wmav2", true);
+        checkFormat(b, source, tmp.resolve("out.mpg"), "mpg", "mpeg2video", "mp2", true);
+        // Nouveaux conteneurs audio.
+        checkFormat(b, source, tmp.resolve("out.wma"), "wma", "copy", "wmav2", false);
+        checkFormat(b, source, tmp.resolve("out.aiff"), "aiff", "copy", "pcm_s16be", false);
+        checkFormat(b, source, tmp.resolve("out.opus"), "opus", "copy", "libopus", false);
+    }
+
+    private void checkFormat(FfmpegLocator.Binaries b, Path source, Path out, String container,
+                             String vcodec, String acodec, boolean expectVideo) throws Exception {
+        checkFormat(b, source, out, container, vcodec, acodec, expectVideo, true);
+    }
+
+    private void checkFormat(FfmpegLocator.Binaries b, Path source, Path out, String container,
+                             String vcodec, String acodec, boolean expectVideo, boolean probe) throws Exception {
+        FfmpegTask.Result r = exec(b, CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                source, out, container, vcodec, acodec, 28, "auto", "auto", "128k", false)), 0);
+        assertTrue(r.success(), container + " : " + r.errorSummary());
+        assertTrue(Files.size(out) > 100, container + " : fichier vide");
+        if (!probe) {
+            return;
+        }
+        MediaInfo info = ProbeService.probe(b.ffprobe(), out);
+        assertTrue(info.audios().size() == 1, container + " : piste audio attendue");
+        assertTrue(expectVideo == info.firstVideo().isPresent(), container + " : vidéo");
+    }
+
     private static void assertEqualsInt(int expected, int actual) {
         assertTrue(expected == actual, "attendu " + expected + " mais reçu " + actual);
     }
