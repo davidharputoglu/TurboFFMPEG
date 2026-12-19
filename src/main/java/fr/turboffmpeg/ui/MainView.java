@@ -198,6 +198,10 @@ public final class MainView extends BorderPane {
     private Slider convCrf;
     private Label convCrfLabel;
     private ComboBox<String> convDevice;
+    private MediaInfo convSourceInfo;
+    private FlowPane convSummary;
+    private Label convSummarySource;
+    private Label convSummaryTarget;
     private ComboBox<String> convResolution;
     private HBox convUpscaleBox;
     private TextField convUpscaleField;
@@ -744,6 +748,10 @@ public final class MainView extends BorderPane {
         });
         convInput.textProperty().addListener((o, a, b) -> {
             convDebounce.playFromStart();
+            String current = b == null ? "" : b.trim();
+            if (!current.equals(convAnalyzed)) {
+                convSourceInfo = null;
+            }
             updateConvSuggestion();
         });
         convOutput = new TextField();
@@ -765,8 +773,10 @@ public final class MainView extends BorderPane {
         convCrf.setPrefWidth(220);
         convCrfLabel = new Label(crfText(23));
         convCrfLabel.getStyleClass().add("value-badge");
-        convCrf.valueProperty().addListener((o, a, b) ->
-                convCrfLabel.setText(crfText((int) Math.round(b.doubleValue()))));
+        convCrf.valueProperty().addListener((o, a, b) -> {
+            convCrfLabel.setText(crfText((int) Math.round(b.doubleValue())));
+            updateConvSummary();
+        });
 
         convResolution = new ComboBox<>();
         convResolution.getItems().setAll(CommandBuilder.RESOLUTIONS);
@@ -809,7 +819,10 @@ public final class MainView extends BorderPane {
         resolutionRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(convResolution, Priority.ALWAYS);
         convResolution.setMaxWidth(Double.MAX_VALUE);
-        convResolution.valueProperty().addListener((o, a, b) -> syncUpscaleBox());
+        convResolution.valueProperty().addListener((o, a, b) -> {
+            syncUpscaleBox();
+            updateConvSummary();
+        });
         syncUpscaleBox();
         convFps = new ComboBox<>();
         convFps.getItems().setAll("auto", "24", "25", "30", "50", "60");
@@ -818,6 +831,10 @@ public final class MainView extends BorderPane {
         convBitrate.getItems().setAll("128k", "192k", "256k", "320k");
         convBitrate.setValue("192k");
         convSubs = new CheckBox(t("convert.subs.copy"));
+        convFps.setOnAction(e -> updateConvSummary());
+        convBitrate.setOnAction(e -> updateConvSummary());
+        convAudioCodec.setOnAction(e -> updateConvSummary());
+        convVideoCodec.setOnAction(e -> updateConvSummary());
         convInfo = new MessageBar();
         convInfo.setMessage(t("common.info.chooseFile"), "info");
 
@@ -832,6 +849,17 @@ public final class MainView extends BorderPane {
         show(convThumb, false);
         convMediaRow = new HBox(12, convThumb, convInfo);
         convMediaRow.setAlignment(Pos.TOP_LEFT);
+        convSummarySource = new Label();
+        convSummarySource.getStyleClass().addAll("info-chip", "msg-info");
+        convSummaryTarget = new Label();
+        convSummaryTarget.getStyleClass().addAll("info-chip", "msg-ok");
+        convSummary = new FlowPane(8, 8, convSummarySource, convSummaryTarget);
+        convSummary.setAlignment(Pos.CENTER_LEFT);
+        convSummary.setMaxWidth(Double.MAX_VALUE);
+        show(convSummary, false);
+        convUpscaleField.textProperty().addListener((o, a, b) -> updateConvSummary());
+        convCustomWidth.textProperty().addListener((o, a, b) -> updateConvSummary());
+        convCustomHeight.textProperty().addListener((o, a, b) -> updateConvSummary());
         convContainer.setOnAction(e -> {
             onContainerChanged();
             updateConvSuggestion();
@@ -856,6 +884,22 @@ public final class MainView extends BorderPane {
         convDevice.setMaxWidth(Double.MAX_VALUE);
         convDevice.setOnAction(e -> applyDeviceProfile());
 
+        convTargetSizeEnable = new CheckBox(t("convert.targetSize.enable"));
+        convTargetSize = new TextField();
+        convTargetSize.setPromptText(t("convert.targetSize.prompt"));
+        convTargetSize.setPrefWidth(120);
+        convTargetSize.setMaxWidth(120);
+        convTargetSize.setDisable(true);
+        convTargetSizeEnable.selectedProperty().addListener((o, a, b) -> {
+            convTargetSize.setDisable(!b);
+            updateConvSummary();
+        });
+        convTargetSize.textProperty().addListener((o, a, b) -> updateConvSummary());
+        Label targetHint = new Label(t("convert.targetSize.hint"));
+        targetHint.getStyleClass().add("hint");
+        targetHint.setWrapText(true);
+        VBox targetBox = new VBox(6, new HBox(10, convTargetSizeEnable, convTargetSize), targetHint);
+
         GridPane grid = formGrid();
         int r = 0;
         addRow(grid, r++, t("convert.device"), convDevice);
@@ -872,24 +916,12 @@ public final class MainView extends BorderPane {
         crfScale.setMaxWidth(220);
         VBox crfBlock = new VBox(4, new HBox(10, convCrf, convCrfLabel), crfScale);
         addRow(grid, r++, t("convert.quality"), crfBlock);
+        addRow(grid, r++, t("convert.targetSize"), targetBox);
         addRow(grid, r++, t("convert.resolution"), resolutionRow);
         addRow(grid, r++, t("convert.fps"), convFps);
         addRow(grid, r++, t("convert.acodec"), convAudioCodec);
         addRow(grid, r++, t("convert.bitrate"), convBitrate);
         addRow(grid, r++, t("convert.subs"), convSubs);
-
-        convTargetSizeEnable = new CheckBox(t("convert.targetSize.enable"));
-        convTargetSize = new TextField();
-        convTargetSize.setPromptText(t("convert.targetSize.prompt"));
-        convTargetSize.setPrefWidth(120);
-        convTargetSize.setMaxWidth(120);
-        convTargetSize.setDisable(true);
-        convTargetSizeEnable.selectedProperty().addListener((o, a, b) -> convTargetSize.setDisable(!b));
-        Label targetHint = new Label(t("convert.targetSize.hint"));
-        targetHint.getStyleClass().add("hint");
-        targetHint.setWrapText(true);
-        VBox targetBox = new VBox(6, new HBox(10, convTargetSizeEnable, convTargetSize), targetHint);
-        addRow(grid, r++, t("convert.targetSize"), targetBox);
 
         convHardware = new CheckBox();
         convHardware.setDisable(true);
@@ -932,7 +964,7 @@ public final class MainView extends BorderPane {
         filterChecks.setAlignment(Pos.CENTER_LEFT);
         VBox filterCard = card(t("convert.filters"), filterGrid, filterChecks);
 
-        VBox fileCard = card(t("convert.card.file"), inputRow, outputRow, convMediaRow);
+        VBox fileCard = card(t("convert.card.file"), inputRow, outputRow, convMediaRow, convSummary);
         VBox settingsCard = card(t("settings.title"), presetRow, new Separator(), grid, hint);
         return new VBox(16, fileCard, settingsCard, filterCard);
     }
@@ -951,12 +983,16 @@ public final class MainView extends BorderPane {
             return;
         }
         convAnalyzed = key;
+        convSourceInfo = null;
         convInfo.setMessage(t("common.info.chooseFile"), "info");
         show(convThumb, false);
         updateConvSuggestion();
         probeAsync(file, info -> Platform.runLater(() -> {
             if (convInfo != null) {
                 convInfo.setMediaInfo(info, null);
+            }
+            if (key.equals(convAnalyzed)) {
+                convSourceInfo = info;
             }
             updateConvSuggestion();
         }), err -> Platform.runLater(() -> {
@@ -1234,6 +1270,194 @@ public final class MainView extends BorderPane {
         String container = convContainer.getValue() == null ? "mp4" : convContainer.getValue();
         convLastSuggestion = suggest(convOutput, convLastSuggestion, convInput.getText(),
                 t("suffix.convert"), container);
+        updateConvSummary();
+    }
+
+    /** Resume affiche pendant la conversion : resolution et taille de la source et de la cible. */
+    private void updateConvSummary() {
+        if (convSummary == null || convSummarySource == null || convSummaryTarget == null) {
+            return;
+        }
+        MediaInfo info = convSourceInfo;
+        if (info == null || convInput == null || convInput.getText() == null
+                || convInput.getText().trim().isEmpty()) {
+            show(convSummary, false);
+            return;
+        }
+        show(convSummary, true);
+        MediaInfo.Stream v = info.firstVideo().orElse(null);
+        long sourceSize = info.sizeBytes();
+        if (sourceSize <= 0) {
+            try {
+                Path p = Path.of(convInput.getText().trim());
+                if (Files.isRegularFile(p)) {
+                    sourceSize = Files.size(p);
+                }
+            } catch (IOException | RuntimeException ignored) {
+                sourceSize = 0;
+            }
+        }
+        String sizeText = sourceSize > 0 ? formatBytes(sourceSize) : null;
+        String sourceText;
+        if (v != null) {
+            sourceText = v.width() + "×" + v.height();
+            if (sizeText != null) {
+                sourceText += " · " + sizeText;
+            }
+        } else {
+            sourceText = sizeText != null ? sizeText : t("info.noStreams");
+        }
+        convSummarySource.setText(f("conv.summary.source", sourceText));
+
+        String container = convContainer == null || convContainer.getValue() == null
+                ? "mp4" : convContainer.getValue();
+        boolean audioOnly = CommandBuilder.isAudioContainer(container);
+        boolean gif = "gif".equals(container);
+        int[] target = targetDimensions(v, container);
+        String targetRes = audioOnly ? t("info.noStreams") : target == null ? "" : target[0] + "×" + target[1];
+        String targetSize = targetSizeEstimate(info, v, container, audioOnly, gif, target, sourceSize);
+        String targetText;
+        if (audioOnly) {
+            targetText = targetSize != null ? targetSize : sizeText != null ? sizeText : "";
+        } else if (targetRes.isEmpty()) {
+            targetText = targetSize != null ? targetSize : "—";
+        } else {
+            targetText = targetSize != null ? targetRes + " · " + targetSize : targetRes;
+        }
+        convSummaryTarget.setText(f("conv.summary.target", targetText));
+    }
+
+    /** Dimensions de sortie prevues (meme calcul que le filtre ffmpeg), ou null. */
+    private int[] targetDimensions(MediaInfo.Stream v, String container) {
+        if (v == null || v.width() <= 0 || v.height() <= 0 || CommandBuilder.isAudioContainer(container)
+                || "gif".equals(container) || convResolution == null) {
+            return null;
+        }
+        int sw = v.width();
+        int sh = v.height();
+        String value = convResolution.getValue() == null ? "auto" : convResolution.getValue();
+        if ("auto".equals(value)) {
+            return new int[]{sw, sh};
+        }
+        if ("upscale".equals(value)) {
+            String text = convUpscaleField == null || convUpscaleField.getText() == null
+                    ? "" : convUpscaleField.getText().trim().replace(',', '.');
+            try {
+                double factor = Double.parseDouble(text);
+                if (factor > 0 && !Double.isNaN(factor) && !Double.isInfinite(factor)) {
+                    return new int[]{evenRound(sw * factor), evenRound(sh * factor)};
+                }
+            } catch (NumberFormatException ignored) {
+                // Facteur en cours de saisie.
+            }
+            return null;
+        }
+        if ("custom".equals(value)) {
+            Integer w = parseCustomDimension(convCustomWidth == null ? "" : convCustomWidth.getText());
+            Integer h = parseCustomDimension(convCustomHeight == null ? "" : convCustomHeight.getText());
+            return w == null || h == null ? null : new int[]{w, h};
+        }
+        String[] wh = value.split("x");
+        if (wh.length != 2 || !wh[0].matches("\\d+") || !wh[1].matches("\\d+")) {
+            return null;
+        }
+        int tw = Integer.parseInt(wh[0]);
+        int th = Integer.parseInt(wh[1]);
+        double srcRatio = (double) sw / sh;
+        double dstRatio = (double) tw / th;
+        if (srcRatio > dstRatio) {
+            return new int[]{tw, evenRound(tw / srcRatio)};
+        }
+        return new int[]{evenRound(th * srcRatio), th};
+    }
+
+    private static int evenRound(double v) {
+        return (int) Math.max(2, Math.round(v / 2.0) * 2L);
+    }
+
+    /** Estimation de la taille de sortie, ou null si elle n'est pas calculable. */
+    private String targetSizeEstimate(MediaInfo info, MediaInfo.Stream v, String container, boolean audioOnly,
+                                      boolean gif, int[] target, long sourceSize) {
+        if (convTargetSizeEnable != null && convTargetSizeEnable.isSelected()) {
+            Double mb = parseTargetSizeMb();
+            if (mb != null) {
+                return "≤ " + formatBytes((long) (mb * 1048576.0));
+            }
+        }
+        if (gif) {
+            return null;
+        }
+        if (audioOnly) {
+            String acodec = convAudioCodec == null ? "" : String.valueOf(convAudioCodec.getValue());
+            if ("flac".equals(acodec) || acodec.startsWith("pcm")) {
+                return null;
+            }
+            int kbps = parseKbps(convBitrate == null ? null : convBitrate.getValue());
+            if (kbps <= 0 || info.durationSeconds() <= 0) {
+                return null;
+            }
+            return "≈ " + formatBytes((long) (info.durationSeconds() * kbps * 1000.0 / 8.0));
+        }
+        if (v == null || sourceSize <= 0) {
+            return null;
+        }
+        String vcodec = convVideoCodec == null ? "" : String.valueOf(convVideoCodec.getValue());
+        if ("copy".equals(vcodec)) {
+            return "≈ " + formatBytes(sourceSize);
+        }
+        double pixelRatio = 1.0;
+        if (target != null && target[0] > 0 && target[1] > 0) {
+            pixelRatio = (double) target[0] * target[1] / ((double) v.width() * v.height());
+        }
+        double crfFactor = 1.0;
+        int crf = convCrf == null ? 23 : (int) Math.round(convCrf.getValue());
+        if ("libx264".equals(vcodec) || "libx265".equals(vcodec)) {
+            // Regle x264 : 6 points de CRF divisent ou multiplient le debit par 2.
+            crfFactor = Math.pow(2.0, (23 - crf) / 6.0);
+            if ("libx265".equals(vcodec)) {
+                crfFactor *= 0.75;
+            }
+        }
+        return "≈ " + formatBytes((long) (sourceSize * pixelRatio * crfFactor));
+    }
+
+    private Double parseTargetSizeMb() {
+        if (convTargetSize == null || convTargetSize.getText() == null) {
+            return null;
+        }
+        try {
+            double v = Double.parseDouble(convTargetSize.getText().trim().replace(',', '.'));
+            return v > 0 ? v : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static int parseKbps(String value) {
+        if (value == null) {
+            return 0;
+        }
+        String b = value.trim().toLowerCase(Locale.ROOT);
+        if (b.endsWith("k")) {
+            b = b.substring(0, b.length() - 1);
+        }
+        try {
+            return Math.max(0, Integer.parseInt(b.trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes >= 1073741824L) {
+            double gb = bytes / 1073741824.0;
+            return String.format(Locale.ROOT, gb >= 10 ? "%.1f GB" : "%.2f GB", gb);
+        }
+        double mb = bytes / 1048576.0;
+        if (mb >= 100) {
+            return String.format(Locale.ROOT, "%.0f MB", mb);
+        }
+        return String.format(Locale.ROOT, "%.1f MB", mb);
     }
 
     // ---------- Page Couper ----------
