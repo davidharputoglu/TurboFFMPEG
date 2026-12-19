@@ -83,6 +83,8 @@
                                     </condition>
                                 </fail>
                                 <copy file="${app.jar}" tofile="${project.build.outputDirectory}/payload/turboffmpeg.jar"/>
+                                <copy file="${project.basedir}/../LICENSE" tofile="${project.build.outputDirectory}/payload/LICENSE"/>
+                                <copy file="${project.basedir}/../NOTICE" tofile="${project.build.outputDirectory}/payload/NOTICE"/>
                                 <copy todir="${project.build.outputDirectory}/payload/ffmpeg" failonerror="false">
                                     <fileset dir="${project.basedir}/ffmpeg" includes="*" excludes="README.txt"/>
                                 </copy>

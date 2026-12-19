@@ -117,6 +117,16 @@
     -fx-text-fill: -t-text-muted;
 }
 
+.license-link {
+    -fx-text-fill: -t-accent;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+}
+
+.license-link:visited {
+    -fx-text-fill: -t-accent;
+}
+
 .info-chip {
     -fx-background-color: -t-surface-alt;
     -fx-background-radius: 8;

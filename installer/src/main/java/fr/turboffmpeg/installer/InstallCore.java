@@ -68,6 +68,7 @@ public final class InstallCore {
 
         log(logger, "Copie de l'application…", 25);
         Files.copy(payloadJar, appDir.resolve(APP_JAR_NAME), StandardCopyOption.REPLACE_EXISTING);
+        copyLegalFiles(appDir);
 
         log(logger, "Écriture des réglages…", 40);
         writeDistribution(appDir, options, portable);
@@ -127,6 +128,16 @@ public final class InstallCore {
 
     public static boolean isMac() {
         return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+    }
+
+    private static void copyLegalFiles(Path appDir) throws IOException {
+        for (String name : List.of("LICENSE", "NOTICE")) {
+            try (InputStream in = InstallCore.class.getResourceAsStream("/payload/" + name)) {
+                if (in != null) {
+                    Files.copy(in, appDir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
     }
 
     private static boolean isEmptyDir(Path dir) throws IOException {

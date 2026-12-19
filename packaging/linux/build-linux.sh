@@ -30,6 +30,7 @@ STAGE="$ROOT/.packaging-staging"
 mkdir -p "$DIST"
 rm -rf "$STAGE" "$ROOT/target/dist-staging"
 mkdir -p "$STAGE/jpackage" "$STAGE/jpackage-input"
+cp README.md NOTICE LICENSE "$STAGE/jpackage-input/"
 
 # JavaFX 21.0.5 n'a pas de paquets linux-aarch64 sur Maven Central ; 21.0.1 en fournit.
 JAVAFX_VERSION=""
@@ -158,6 +159,7 @@ Icon=turboffmpeg
 Terminal=false
 Categories=AudioVideo;Video;Audio;
 EOF
+cp README.md NOTICE LICENSE "$APPDIR/"
 # AppImage
 TOOL="${APPIMAGETOOL:-/tmp/appimagetool-${ARCH}.AppImage}"
 if [ ! -x "$TOOL" ]; then

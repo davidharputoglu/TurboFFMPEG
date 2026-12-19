@@ -23,6 +23,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ProgressBar;
@@ -1225,11 +1226,29 @@ public final class MainView extends BorderPane {
         authorLabel.setStyle("-fx-font-weight: bold;");
         Label emailLabel = new Label("kasparof57@gmail.com");
         Label aiLabel = new Label(t("about.ai"));
-        Label licenseLabel = new Label("GNU AGPL-3.0");
-        licenseLabel.getStyleClass().add("hint");
+        Label copyrightLabel = new Label(t("about.copyright"));
+        copyrightLabel.getStyleClass().add("hint");
+
+        Label warningLabel = new Label(t("about.warning"));
+        warningLabel.setWrapText(true);
+        warningLabel.setMaxWidth(340);
+
+        Hyperlink licenseLink = new Hyperlink("GNU AGPL-3.0");
+        licenseLink.getStyleClass().add("license-link");
+        licenseLink.setOnAction(e -> LegalLinks.openLicense());
+
+        Label ffmpegLabel = new Label(t("about.ffmpeg"));
+        ffmpegLabel.getStyleClass().add("hint");
+        ffmpegLabel.setWrapText(true);
+        ffmpegLabel.setMaxWidth(340);
+
+        Hyperlink sourceLink = new Hyperlink(t("about.source"));
+        sourceLink.getStyleClass().add("license-link");
+        sourceLink.setOnAction(e -> LegalLinks.openSource());
 
         VBox box = new VBox(6, brandLabel, versionLabel, new Separator(),
-                authorLabel, emailLabel, aiLabel, licenseLabel);
+                authorLabel, emailLabel, aiLabel, copyrightLabel, new Separator(),
+                warningLabel, licenseLink, ffmpegLabel, sourceLink);
         box.setPadding(new Insets(18, 26, 18, 26));
         dialog.getDialogPane().setContent(box);
         dialog.showAndWait();

@@ -39,6 +39,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $Stage "jpackage") | Out-Nu
 $JpInput = Join-Path $Stage "jpackage-input"
 New-Item -ItemType Directory -Force -Path $JpInput | Out-Null
 Copy-Item "target\turboffmpeg-$Version-app.jar" $JpInput -Force
+Copy-Item "README.md", "NOTICE", "LICENSE" $JpInput -Force
 jpackage --type app-image `
     --name TurboFFMPEG `
     --app-version $Version `
@@ -66,6 +67,8 @@ Write-Host "    Version portable : $Zip"
 Write-Host "[4/6] Installateur .exe (WiX Toolset)"
 $hasWix = (Get-Command candle.exe -ErrorAction SilentlyContinue) -or (Get-Command wix.exe -ErrorAction SilentlyContinue)
 if ($hasWix) {
+    $LicenseTxt = Join-Path $Stage "LICENSE-license.txt"
+    Copy-Item "LICENSE" $LicenseTxt -Force
     jpackage --type exe `
         --name TurboFFMPEG `
         --app-version $Version `
@@ -79,6 +82,7 @@ if ($hasWix) {
         --win-menu `
         --win-menu-group TurboFFMPEG `
         --win-upgrade-uuid "b7c8f5b4-2f1e-4a6e-9d3e-6d0f7a1c2b3d" `
+        --license-file $LicenseTxt `
         --dest $Dist
     if ($LASTEXITCODE -ne 0) { throw "Echec de jpackage exe." }
     $exe = Get-ChildItem $Dist -Filter "TurboFFMPEG*$Version*.exe" | Select-Object -First 1
