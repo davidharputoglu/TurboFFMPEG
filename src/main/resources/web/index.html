@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TurboFFMPEG - Mode web</title>
+<link rel="icon" type="image/png" href="/favicon.ico">
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --border: #d5ddec;
+    --text: #111827;
+    --muted: #64748b;
+    --accent: #0d9488;
+    --accent-dark: #0b4f8a;
+    --danger: #dc2626;
+    --ok: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Inter", system-ui, -apple-system, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: linear-gradient(120deg, #14a89a, #0d5c9e);
+    color: #fff;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header img { width: 42px; height: 42px; border-radius: 10px; }
+  header h1 { font-size: 20px; margin: 0; }
+  header p { margin: 2px 0 0; font-size: 12px; opacity: .9; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 14px 40px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+  }
+  .card h2 { font-size: 14px; margin: 0 0 14px; }
+  .row {
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .row label { font-size: 12px; color: var(--muted); }
+  select, input[type=number], input[type=file] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .quality { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 999px;
+    font-size: 12px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+  .hint { font-size: 11px; color: var(--muted); margin: 4px 0 0; }
+  button {
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font: inherit;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.secondary { background: #e9eef7; color: var(--text); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .bar {
+    height: 12px;
+    background: #e9eef7;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 10px 0 6px;
+  }
+  .bar > div {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--accent), var(--accent-dark));
+    transition: width .25s;
+  }
+  .status { font-size: 13px; }
+  .status.error { color: var(--danger); }
+  .status.ok { color: var(--ok); }
+  .hidden { display: none; }
+  a.download {
+    display: inline-block;
+    margin-top: 10px;
+    background: var(--ok);
+    color: #fff;
+    text-decoration: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  footer { text-align: center; font-size: 11px; color: var(--muted); padding: 0 14px 24px; }
+  @media (max-width: 560px) {
+    .row { grid-template-columns: 1fr; gap: 4px; }
+    header h1 { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <img src="/logo.png" alt="Logo TurboFFMPEG" onerror="this.style.display='none'">
+  <div>
+    <h1>TurboFFMPEG</h1>
+    <p>Conversion de fichiers depuis le navigateur</p>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <h2>Fichier</h2>
+    <div class="row">
+      <label for="file">Fichier à convertir</label>
+      <input type="file" id="file" accept="video/*,audio/*,image/*">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Réglages</h2>
+    <div class="row">
+      <label for="container">Format / conteneur</label>
+      <select id="container">
+        <option value="mp4" selected>mp4</option>
+        <option value="mkv">mkv</option>
+        <option value="webm">webm</option>
+        <option value="mov">mov</option>
+        <option value="avi">avi</option>
+        <option value="mp3">mp3</option>
+        <option value="wav">wav</option>
+        <option value="flac">flac</option>
+        <option value="m4a">m4a</option>
+        <option value="gif">gif</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="vcodec">Codec vidéo</label>
+      <select id="vcodec">
+        <option value="libx264" selected>H.264 (libx264)</option>
+        <option value="libx265">H.265 (libx265)</option>
+        <option value="libvpx-vp9">VP9 (libvpx-vp9)</option>
+        <option value="libaom-av1">AV1 (libaom-av1)</option>
+        <option value="copy">Copie sans perte</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="acodec">Codec audio</label>
+      <select id="acodec">
+        <option value="aac" selected>AAC</option>
+        <option value="libmp3lame">MP3 (libmp3lame)</option>
+        <option value="libopus">Opus (libopus)</option>
+        <option value="flac">FLAC</option>
+        <option value="pcm_s16le">WAV PCM</option>
+        <option value="copy">Copie sans perte</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="crf">Qualité (CRF)</label>
+      <div class="quality">
+        <input type="range" id="crf" min="0" max="51" value="23">
+        <span class="badge" id="crfValue">23</span>
+      </div>
+    </div>
+    <p class="hint">CRF bas = meilleure qualité, fichier plus gros. « Copie » garde le codec d’origine sans perte.</p>
+  </div>
+
+  <div class="card">
+    <div class="actions">
+      <button id="run" type="button">Convertir</button>
+      <button id="reset" class="secondary hidden" type="button">Nouvelle conversion</button>
+    </div>
+    <div id="progressBox" class="hidden">
+      <div class="bar"><div id="progressBar"></div></div>
+      <div id="status" class="status"></div>
+    </div>
+    <div id="result"></div>
+  </div>
+</main>
+<footer>
+  TurboFFMPEG — David HARPUTOGLU — kasparof57@gmail.com — GNU AGPL-3.0 — avec l’aide d’une IA.
+</footer>
+<script>
+(function () {
+  const fileInput = document.getElementById('file');
+  const container = document.getElementById('container');
+  const vcodec = document.getElementById('vcodec');
+  const acodec = document.getElementById('acodec');
+  const crf = document.getElementById('crf');
+  const crfValue = document.getElementById('crfValue');
+  const runBtn = document.getElementById('run');
+  const resetBtn = document.getElementById('reset');
+  const progressBox = document.getElementById('progressBox');
+  const progressBar = document.getElementById('progressBar');
+  const statusEl = document.getElementById('status');
+  const resultEl = document.getElementById('result');
+
+  let currentJob = null;
+  let polling = null;
+
+  crf.addEventListener('input', () => { crfValue.textContent = crf.value; });
+
+  function setStatus(text, kind) {
+    statusEl.textContent = text;
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function setProgress(pct) {
+    const v = pct < 0 ? 0 : Math.max(0, Math.min(100, pct));
+    progressBar.style.width = v + '%';
+  }
+
+  function stopPolling() {
+    if (polling) {
+      clearTimeout(polling);
+      polling = null;
+    }
+  }
+
+  function reset() {
+    stopPolling();
+    currentJob = null;
+    fileInput.value = '';
+    fileInput.disabled = false;
+    runBtn.disabled = false;
+    runBtn.classList.remove('hidden');
+    resetBtn.classList.add('hidden');
+    progressBox.classList.add('hidden');
+    resultEl.innerHTML = '';
+    setProgress(0);
+  }
+
+  async function poll(jobId) {
+    try {
+      const res = await fetch('/api/jobs/' + encodeURIComponent(jobId));
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Tâche introuvable.');
+      }
+      if (data.state === 'running') {
+        if (data.percent >= 0) {
+          setProgress(data.percent);
+          setStatus('Conversion en cours… ' + data.percent + '%');
+        } else {
+          setStatus('Conversion en cours…');
+        }
+        polling = setTimeout(() => poll(jobId), 1000);
+      } else if (data.state === 'queued') {
+        setStatus('En attente…');
+        polling = setTimeout(() => poll(jobId), 1000);
+      } else if (data.state === 'done') {
+        setProgress(100);
+        setStatus('Terminé : ' + data.output, 'ok');
+        const link = document.createElement('a');
+        link.className = 'download';
+        link.href = '/api/jobs/' + encodeURIComponent(jobId) + '/download';
+        link.textContent = 'Télécharger ' + data.output;
+        resultEl.innerHTML = '';
+        resultEl.appendChild(link);
+        resetBtn.classList.remove('hidden');
+      } else if (data.state === 'cancelled') {
+        setStatus('Conversion annulée.', 'error');
+        resetBtn.classList.remove('hidden');
+      } else {
+        setStatus('Échec : ' + (data.error || data.message || 'erreur inconnue'), 'error');
+        resetBtn.classList.remove('hidden');
+      }
+    } catch (e) {
+      setStatus('Erreur : ' + e.message, 'error');
+      resetBtn.classList.remove('hidden');
+    }
+  }
+
+  runBtn.addEventListener('click', () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      setStatus('Choisissez un fichier à convertir.', 'error');
+      progressBox.classList.remove('hidden');
+      return;
+    }
+    stopPolling();
+    resultEl.innerHTML = '';
+    runBtn.disabled = true;
+    fileInput.disabled = true;
+    resetBtn.classList.add('hidden');
+    progressBox.classList.remove('hidden');
+    setProgress(0);
+    setStatus('Envoi du fichier…');
+
+    const params = new URLSearchParams({
+      container: container.value,
+      vcodec: vcodec.value,
+      acodec: acodec.value,
+      crf: crf.value,
+      filename: file.name
+    });
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/jobs?' + params.toString());
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable) {
+        const pct = Math.round(ev.loaded * 100 / ev.total);
+        setProgress(pct);
+        setStatus('Envoi du fichier… ' + pct + '%');
+      }
+    };
+    xhr.onload = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText); } catch (e) { data = {}; }
+      if (xhr.status >= 200 && xhr.status < 300 && data.id) {
+        currentJob = data.id;
+        setProgress(0);
+        setStatus('Conversion en cours…');
+        poll(data.id);
+      } else {
+        setStatus('Erreur : ' + (data.error || ('code ' + xhr.status)), 'error');
+        runBtn.disabled = false;
+        fileInput.disabled = false;
+        resetBtn.classList.remove('hidden');
+      }
+    };
+    xhr.onerror = () => {
+      setStatus('Erreur réseau pendant l’envoi.', 'error');
+      runBtn.disabled = false;
+      fileInput.disabled = false;
+      resetBtn.classList.remove('hidden');
+    };
+    xhr.send(file);
+  });
+
+  resetBtn.addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>

@@ -27,6 +27,7 @@ public final class FfmpegTask {
     private final ProgressListener listener;
     private final AtomicReference<Process> processRef = new AtomicReference<>();
     private volatile boolean cancelled;
+    private volatile boolean paused;
 
     public FfmpegTask(Path ffmpeg, List<String> args, double durationSeconds, ProgressListener listener) {
         this.ffmpeg = ffmpeg;
@@ -134,8 +135,56 @@ public final class FfmpegTask {
         }
     }
 
+    /**
+     * Met la conversion en pause (SIGSTOP sur Linux et macOS).
+     */
+    public void pause() {
+        if (cancelled) {
+            return;
+        }
+        paused = true;
+        Process p = processRef.get();
+        if (p != null) {
+            signal(p, "STOP");
+        }
+    }
+
+    /**
+     * Reprend une conversion en pause (SIGCONT sur Linux et macOS).
+     */
+    public void resume() {
+        paused = false;
+        Process p = processRef.get();
+        if (p != null) {
+            signal(p, "CONT");
+        }
+    }
+
+    public boolean isPaused() {
+        return paused;
+    }
+
+    private static void signal(Process process, String name) {
+        String os = System.getProperty("os.name", "").toLowerCase();
+        if (os.contains("win")) {
+            return;
+        }
+        try {
+            Process kill = new ProcessBuilder("kill", "-" + name, String.valueOf(process.pid()))
+                    .redirectErrorStream(true)
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .start();
+            kill.waitFor(2, TimeUnit.SECONDS);
+        } catch (Exception ignored) {
+            // Signal non disponible : la pause est ignorée.
+        }
+    }
+
     public void cancel() {
         cancelled = true;
+        if (paused) {
+            resume();
+        }
         Process p = processRef.get();
         if (p != null) {
             p.destroy();

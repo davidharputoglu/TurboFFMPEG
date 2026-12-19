@@ -1,6 +1,25 @@
 #!/bin/sh
-# Point d'entree Docker : ecran virtuel Xvfb + serveur VNC (x11vnc) + TurboFFMPEG.
+# Point d'entree Docker :
+#   - WEB=1 : serveur web (port 8080 par defaut) sans ecran ni VNC ;
+#   - sinon : ecran virtuel Xvfb + serveur VNC (x11vnc) + TurboFFMPEG.
 set -e
+
+HAS_WEB=0
+for arg in "$@"; do
+  if [ "$arg" = "--web" ]; then
+    HAS_WEB=1
+  fi
+done
+
+if [ "${WEB:-0}" = "1" ] || [ "$HAS_WEB" = "1" ]; then
+  PORT="${WEB_PORT:-8080}"
+  if [ "$HAS_WEB" = "1" ]; then
+    echo "TurboFFMPEG : serveur web (options : $*)."
+    exec java -Dfile.encoding=UTF-8 -jar /opt/turboffmpeg/turboffmpeg.jar "$@"
+  fi
+  echo "TurboFFMPEG : serveur web sur le port ${PORT} (http://localhost:${PORT})."
+  exec java -Dfile.encoding=UTF-8 -jar /opt/turboffmpeg/turboffmpeg.jar --web --port "${PORT}" "$@"
+fi
 
 export DISPLAY="${DISPLAY:-:99}"
 SCREEN="${SCREEN:-1280x800x24}"

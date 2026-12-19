@@ -51,10 +51,14 @@ public final class ProbeService {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             double duration = 0;
             String formatName = "";
+            long sizeBytes = 0;
+            long bitrate = 0;
             if (root.has("format")) {
                 JsonObject format = root.getAsJsonObject("format");
                 formatName = getString(format, "format_name");
                 duration = getDouble(format, "duration");
+                sizeBytes = (long) getDouble(format, "size");
+                bitrate = (long) getDouble(format, "bit_rate");
             }
             List<MediaInfo.Stream> streams = new ArrayList<>();
             JsonArray arr = root.has("streams") ? root.getAsJsonArray("streams") : new JsonArray();
@@ -77,10 +81,49 @@ public final class ProbeService {
                         getString(tags, "language"),
                         getString(tags, "title")));
             }
-            return new MediaInfo(duration, formatName, List.copyOf(streams));
+            return new MediaInfo(duration, formatName, sizeBytes, bitrate, List.copyOf(streams));
         } catch (RuntimeException e) {
             throw new IOException("Réponse ffprobe illisible : " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Extrait une image de prévisualisation (largeur donnée, hauteur proportionnelle).
+     * Renvoie le fichier créé, ou null en cas d'échec.
+     */
+    public static Path thumbnail(Path ffmpeg, Path media, Path destination, int width) {
+        if (ffmpeg == null || media == null || destination == null) {
+            return null;
+        }
+        try {
+            if (destination.getParent() != null) {
+                java.nio.file.Files.createDirectories(destination.getParent());
+            }
+            Process p = new ProcessBuilder(
+                    ffmpeg.toString(),
+                    "-hide_banner", "-loglevel", "error", "-y",
+                    "-ss", "0",
+                    "-i", media.toString(),
+                    "-frames:v", "1",
+                    "-vf", "scale=" + width + ":-2",
+                    destination.toString())
+                    .redirectErrorStream(true)
+                    .start();
+            p.getInputStream().readAllBytes();
+            boolean finished = p.waitFor(20, TimeUnit.SECONDS);
+            if (!finished) {
+                p.destroyForcibly();
+                p.waitFor(2, TimeUnit.SECONDS);
+                return null;
+            }
+            if (p.exitValue() == 0 && java.nio.file.Files.isRegularFile(destination)
+                    && java.nio.file.Files.size(destination) > 0) {
+                return destination;
+            }
+        } catch (Exception ignored) {
+            // Aperçu indisponible : le reste de l'interface fonctionne.
+        }
+        return null;
     }
 
     private static String getString(JsonObject o, String key) {

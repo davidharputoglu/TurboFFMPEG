@@ -157,6 +157,77 @@ class FfmpegIntegrationTest {
         assertTrue(!cancelled.success());
     }
 
+    @Test
+    void newFeaturesWithRealFfmpeg() throws Exception {
+        FfmpegLocator.Binaries b = binaries();
+        Path source = tmp.resolve("feature-source.mp4");
+        FfmpegTask.Result gen = exec(b, List.of(
+                "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25:duration=4",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+                source.toString()), 4);
+        assertTrue(gen.success(), gen.errorSummary());
+        MediaInfo info = ProbeService.probe(b.ffprobe(), source);
+        assertTrue(info.sizeBytes() > 0 && info.bitrate() > 0);
+
+        // Compression par taille cible (environ 0,4 Mo).
+        Path sized = tmp.resolve("sized.mp4");
+        FfmpegTask.Result sizedResult = exec(b, CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                source, sized, "mp4", "libx264", "aac", 23, "auto", "auto", "96k", false,
+                0.4, info.durationSeconds(), null, CommandBuilder.FilterSpec.NONE)), 4);
+        assertTrue(sizedResult.success(), sizedResult.errorSummary());
+        assertTrue(Files.size(sized) > 100_000 && Files.size(sized) < 700_000,
+                "taille cible non respectée : " + Files.size(sized));
+
+        // Filtres : rotation, rognage, netteté et réduction du bruit.
+        Path filtered = tmp.resolve("filtered.mp4");
+        FfmpegTask.Result filterResult = exec(b, CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                source, filtered, "mp4", "libx264", "aac", 30, "320x180", "15", "96k", false,
+                null, null, null, new CommandBuilder.FilterSpec(90, "300:200:0:0", true, true, false))), 4);
+        assertTrue(filterResult.success(), filterResult.errorSummary());
+        MediaInfo filteredInfo = ProbeService.probe(b.ffprobe(), filtered);
+        assertTrue(filteredInfo.firstVideo().orElseThrow().width() <= 320
+                && filteredInfo.firstVideo().orElseThrow().height() == 180, "dimensions filtrées");
+
+        // Miniature.
+        Path thumb = tmp.resolve("thumb.png");
+        Path got = ProbeService.thumbnail(b.ffmpeg(), source, thumb, 160);
+        assertTrue(got != null && Files.size(got) > 500, "miniature absente");
+
+        // Pause, reprise puis annulation.
+        Path pausedOut = tmp.resolve("paused.mp4");
+        FfmpegTask task = new FfmpegTask(b.ffmpeg(), List.of(
+                "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25:duration=20",
+                "-c:v", "libx264", "-preset", "medium", pausedOut.toString()), 20,
+                new ProgressListener() {
+                    @Override
+                    public void onProgress(double fraction, long outMicros) {
+                    }
+
+                    @Override
+                    public void onLog(String line) {
+                    }
+                });
+        Thread controller = new Thread(() -> {
+            try {
+                Thread.sleep(800);
+                task.pause();
+                Thread.sleep(1200);
+                task.resume();
+                Thread.sleep(500);
+                task.cancel();
+            } catch (InterruptedException ignored) {
+            }
+        });
+        controller.start();
+        long start = System.currentTimeMillis();
+        FfmpegTask.Result pauseResult = task.run();
+        controller.join();
+        long elapsed = System.currentTimeMillis() - start;
+        assertTrue(pauseResult.cancelled(), "tâche annulée attendue");
+        assertTrue(elapsed >= 2300, "pause comprise dans la durée : " + elapsed);
+    }
+
     private static void assertEqualsInt(int expected, int actual) {
         assertTrue(expected == actual, "attendu " + expected + " mais reçu " + actual);
     }

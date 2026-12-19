@@ -6,7 +6,11 @@ import java.util.Optional;
 /**
  * Informations d'un fichier multimédia lues par ffprobe.
  */
-public record MediaInfo(double durationSeconds, String formatName, List<Stream> streams) {
+public record MediaInfo(double durationSeconds, String formatName, long sizeBytes, long bitrate, List<Stream> streams) {
+
+    public MediaInfo(double durationSeconds, String formatName, List<Stream> streams) {
+        this(durationSeconds, formatName, 0, 0, streams);
+    }
 
     public record Stream(
             int index,

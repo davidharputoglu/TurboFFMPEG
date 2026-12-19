@@ -16,6 +16,20 @@ public final class CommandBuilder {
 
     // ---------- Conversion ----------
 
+    /**
+     * Filtres d'amélioration appliqués à la vidéo.
+     */
+    public record FilterSpec(int rotate, String crop, boolean sharpen, boolean denoise, boolean stabilize) {
+
+        public static final FilterSpec NONE = new FilterSpec(0, "", false, false, false);
+
+        public boolean active() {
+            return rotate != 0
+                    || (crop != null && !crop.isBlank())
+                    || sharpen || denoise || stabilize;
+        }
+    }
+
     public record ConvertSpec(
             Path input,
             Path output,
@@ -26,7 +40,32 @@ public final class CommandBuilder {
             String resolution,
             String fps,
             String audioBitrate,
-            boolean copySubs) {
+            boolean copySubs,
+            Double targetSizeMb,
+            Double durationSeconds,
+            String hardwareEncoder,
+            FilterSpec filters) {
+
+        /**
+         * Constructeur simple (sans taille cible, ni accélération matérielle, ni filtres).
+         */
+        public ConvertSpec(Path input, Path output, String container, String videoCodec, String audioCodec,
+                           int crf, String resolution, String fps, String audioBitrate, boolean copySubs) {
+            this(input, output, container, videoCodec, audioCodec, crf, resolution, fps, audioBitrate,
+                    copySubs, null, null, null, FilterSpec.NONE);
+        }
+    }
+
+    /**
+     * Débit vidéo (kbps) pour tenir dans une taille cible, audio déduit.
+     */
+    public static int targetVideoBitrateKbps(double targetSizeMb, double durationSeconds, int audioKbps) {
+        if (durationSeconds <= 0) {
+            throw new IllegalArgumentException("Durée du fichier inconnue : impossible de calculer la taille cible.");
+        }
+        double totalKbps = targetSizeMb * 8.0 * 1024.0 / durationSeconds;
+        double videoKbps = (totalKbps - Math.max(0, audioKbps)) * 0.99;
+        return (int) Math.max(100, Math.floor(videoKbps));
     }
 
     public static List<String> convert(ConvertSpec s) {
@@ -36,6 +75,17 @@ public final class CommandBuilder {
 
         boolean audioOnly = isAudioContainer(s.container());
         boolean gif = "gif".equals(s.container());
+        boolean targetSize = s.targetSizeMb() != null && s.targetSizeMb() > 0;
+
+        FilterSpec filters = s.filters() == null ? FilterSpec.NONE : s.filters();
+        if (targetSize) {
+            if (audioOnly || gif) {
+                throw new IllegalArgumentException("La taille cible n'est pas disponible pour ce format.");
+            }
+            if (s.durationSeconds() == null || s.durationSeconds() <= 0) {
+                throw new IllegalArgumentException("Durée du fichier inconnue : impossible de calculer la taille cible.");
+            }
+        }
 
         if (audioOnly) {
             a.add("-vn");
@@ -45,24 +95,47 @@ public final class CommandBuilder {
             a.add("-loop");
             a.add("0");
         } else {
-            if (s.videoCodec() == null || "copy".equals(s.videoCodec())) {
+            boolean filtersActive = filters.active();
+            boolean copyVideo = s.videoCodec() == null || "copy".equals(s.videoCodec());
+            if (filtersActive && copyVideo) {
+                throw new IllegalArgumentException(
+                        "Les filtres demandent un réencodage vidéo (choisissez un codec autre que copy).");
+            }
+            if (filtersActive) {
+                validateFilters(filters);
+            }
+            int videoKbps = targetSize
+                    ? targetVideoBitrateKbps(s.targetSizeMb(), s.durationSeconds(),
+                    audioKbpsForTarget(s.audioCodec(), s.audioBitrate()))
+                    : 0;
+            if (copyVideo && !targetSize) {
                 a.add("-c:v");
                 a.add("copy");
             } else {
-                a.add("-c:v");
-                a.add(s.videoCodec());
-                a.add("-crf");
-                a.add(String.valueOf(s.crf));
-                if (s.videoCodec().startsWith("libx26")) {
-                    a.add("-preset");
-                    a.add("medium");
+                String codec = copyVideo ? "libx264" : s.videoCodec();
+                String hw = hardwareFor(codec, s.hardwareEncoder());
+                if (hw != null) {
+                    appendHardwareVideo(a, hw, s.crf(), targetSize, videoKbps);
+                } else {
+                    a.add("-c:v");
+                    a.add(codec);
+                    if (targetSize) {
+                        a.add("-b:v");
+                        a.add(videoKbps + "k");
+                    } else {
+                        a.add("-crf");
+                        a.add(String.valueOf(s.crf()));
+                    }
+                    if (codec.startsWith("libx26")) {
+                        a.add("-preset");
+                        a.add("medium");
+                    }
                 }
             }
-            if (s.resolution() != null && !"auto".equals(s.resolution())) {
-                String[] wh = s.resolution().split("x");
+            List<String> vf = buildVideoFilters(filters, s.resolution());
+            if (!vf.isEmpty()) {
                 a.add("-vf");
-                a.add("scale=" + wh[0] + ":" + wh[1]
-                        + ":force_original_aspect_ratio=decrease:force_divisible_by=2");
+                a.add(String.join(",", vf));
             }
             if (s.fps() != null && !s.fps().isBlank() && !"auto".equals(s.fps())) {
                 a.add("-r");
@@ -104,6 +177,138 @@ public final class CommandBuilder {
         }
         a.add(s.output().toString());
         return a;
+    }
+
+    private static String hardwareFor(String codec, String hardwareEncoder) {
+        if (hardwareEncoder == null || hardwareEncoder.isBlank()) {
+            return null;
+        }
+        if (!"libx264".equals(codec) && !"libx265".equals(codec)) {
+            return null;
+        }
+        String enc = hardwareEncoder.trim();
+        if ("libx265".equals(codec) && enc.startsWith("h264_")) {
+            return "hevc_" + enc.substring("h264_".length());
+        }
+        return enc;
+    }
+
+    private static void appendHardwareVideo(List<String> a, String enc, int crf, boolean targetSize, int videoKbps) {
+        a.add("-c:v");
+        a.add(enc);
+        String e = enc.toLowerCase(Locale.ROOT);
+        if (e.contains("_nvenc")) {
+            a.add("-preset");
+            a.add("medium");
+            a.add("-rc:v");
+            a.add("vbr");
+            if (targetSize) {
+                a.add("-b:v");
+                a.add(videoKbps + "k");
+            } else {
+                a.add("-cq:v");
+                a.add(String.valueOf(crf));
+                a.add("-b:v");
+                a.add("0");
+            }
+        } else if (e.contains("_qsv")) {
+            a.add("-global_quality");
+            a.add(String.valueOf(crf));
+            if (targetSize) {
+                a.add("-b:v");
+                a.add(videoKbps + "k");
+            }
+        } else if (e.contains("_amf")) {
+            a.add("-rc");
+            a.add("cqp");
+            a.add("-qp_i");
+            a.add(String.valueOf(crf));
+            a.add("-qp_p");
+            a.add(String.valueOf(crf));
+            if (targetSize) {
+                a.add("-b:v");
+                a.add(videoKbps + "k");
+            }
+        } else if (e.contains("_videotoolbox")) {
+            int q = Math.max(1, Math.min(100, 100 - (int) Math.round(crf * 99.0 / 51.0)));
+            a.add("-q:v");
+            a.add(String.valueOf(q));
+            if (targetSize) {
+                a.add("-b:v");
+                a.add(videoKbps + "k");
+            }
+        }
+    }
+
+    private static int audioKbpsForTarget(String audioCodec, String audioBitrate) {
+        if (audioCodec == null || "copy".equals(audioCodec)) {
+            return 0;
+        }
+        if ("flac".equals(audioCodec) || "pcm_s16le".equals(audioCodec)) {
+            return 0;
+        }
+        if (audioBitrate == null || audioBitrate.isBlank()) {
+            return 192;
+        }
+        String b = audioBitrate.trim().toLowerCase(Locale.ROOT);
+        if (b.endsWith("k")) {
+            b = b.substring(0, b.length() - 1);
+        }
+        try {
+            return Math.max(0, Integer.parseInt(b.trim()));
+        } catch (NumberFormatException e) {
+            return 192;
+        }
+    }
+
+    private static void validateFilters(FilterSpec filters) {
+        int rotate = filters.rotate();
+        if (rotate != 0 && rotate != 90 && rotate != 180 && rotate != 270) {
+            throw new IllegalArgumentException("Rotation invalide : " + rotate);
+        }
+        String crop = filters.crop();
+        if (crop != null && !crop.isBlank() && !crop.trim().matches("\\d+:\\d+(:\\d+:\\d+)?")) {
+            throw new IllegalArgumentException("Rognage invalide. Exemple : 1280:720:0:0");
+        }
+    }
+
+    private static List<String> buildVideoFilters(FilterSpec filters, String resolution) {
+        List<String> vf = new ArrayList<>();
+        if (filters.active()) {
+            switch (filters.rotate()) {
+                case 90 -> vf.add("transpose=1");
+                case 180 -> {
+                    vf.add("hflip");
+                    vf.add("vflip");
+                }
+                case 270 -> vf.add("transpose=2");
+                default -> {
+                    // Pas de rotation.
+                }
+            }
+            String crop = filters.crop();
+            if (crop != null && !crop.isBlank()) {
+                String[] parts = crop.trim().split(":");
+                String x = parts.length > 2 ? parts[2] : "0";
+                String y = parts.length > 3 ? parts[3] : "0";
+                vf.add("crop=" + parts[0] + ":" + parts[1] + ":" + x + ":" + y);
+            }
+            if (filters.sharpen()) {
+                vf.add("unsharp=5:5:0.8:3:3:0.4");
+            }
+            if (filters.denoise()) {
+                vf.add("hqdn3d=4:3:6:4.5");
+            }
+            if (filters.stabilize()) {
+                vf.add("deshake");
+            }
+        }
+        if (resolution != null && !"auto".equals(resolution)) {
+            String[] wh = resolution.split("x");
+            vf.add("scale=" + wh[0] + ":" + wh[1]
+                    + ":force_original_aspect_ratio=decrease:force_divisible_by=2");
+        }
+        return vf;
     }
 
     // ---------- Découpe ----------
