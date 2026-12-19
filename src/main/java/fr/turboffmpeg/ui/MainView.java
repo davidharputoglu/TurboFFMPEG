@@ -219,8 +219,8 @@ public final class MainView extends BorderPane {
         }
         double width = getScene() == null ? 1120 : getScene().getWidth();
         boolean compact = width > 0 && width < 1080;
-        sidebar.setMinWidth(compact ? 190 : 220);
-        sidebar.setPrefWidth(compact ? 200 : 230);
+        sidebar.setMinWidth(compact ? 206 : 220);
+        sidebar.setPrefWidth(compact ? 216 : 230);
     }
 
     // ------------------------------------------------------------------
@@ -231,11 +231,11 @@ public final class MainView extends BorderPane {
         Label brand = new Label("TurboFFMPEG");
         brand.getStyleClass().add("brand");
         ImageView logo = new ImageView(AppIcon.image());
-        logo.setFitWidth(40);
-        logo.setFitHeight(40);
+        logo.setFitWidth(32);
+        logo.setFitHeight(32);
         logo.setPreserveRatio(true);
         logo.setSmooth(true);
-        HBox brandRow = new HBox(10, logo, brand);
+        HBox brandRow = new HBox(8, logo, brand);
         brandRow.setAlignment(Pos.CENTER_LEFT);
         Label sub = new Label(t("app.subtitle"));
         sub.getStyleClass().add("brand-sub");

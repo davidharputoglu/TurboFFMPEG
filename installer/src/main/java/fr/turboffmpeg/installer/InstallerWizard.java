@@ -275,8 +275,8 @@ final class InstallerWizard extends JFrame {
         JPanel footer = new JPanel(new BorderLayout());
         JLabel credit = new JLabel("TurboFFMPEG " + InstallCore.VERSION
                 + " - David HARPUTOGLU - kasparof57@gmail.com");
-        credit.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 0));
-        credit.setFont(credit.getFont().deriveFont(11f));
+        credit.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 12));
+        credit.setFont(credit.getFont().deriveFont(10f));
         credit.setForeground(new Color(100, 100, 100));
         JPanel footerButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
         footerButtons.add(backButton);

@@ -34,7 +34,7 @@
 }
 
 .brand {
-    -fx-font-size: 21px;
+    -fx-font-size: 19px;
     -fx-font-weight: bold;
     -fx-text-fill: -t-accent;
 }
