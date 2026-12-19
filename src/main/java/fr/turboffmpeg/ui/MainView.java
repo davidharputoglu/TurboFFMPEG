@@ -58,6 +58,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.stage.DirectoryChooser;
@@ -740,7 +741,18 @@ public final class MainView extends BorderPane {
                 convCrfLabel.setText(crfText((int) Math.round(b.doubleValue()))));
 
         convResolution = new ComboBox<>();
-        convResolution.getItems().setAll("auto", "3840x2160", "1920x1080", "1280x720", "854x480", "640x360");
+        convResolution.getItems().setAll(CommandBuilder.RESOLUTIONS);
+        convResolution.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String value) {
+                return CommandBuilder.resolutionLabel(value, t("convert.resolution.original"));
+            }
+
+            @Override
+            public String fromString(String text) {
+                return text;
+            }
+        });
         convResolution.setValue("auto");
         convFps = new ComboBox<>();
         convFps.getItems().setAll("auto", "24", "25", "30", "50", "60");

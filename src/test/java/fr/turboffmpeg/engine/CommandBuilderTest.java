@@ -30,6 +30,19 @@ class CommandBuilderTest {
     }
 
     @Test
+    void resolutionLabelsUseShortNames() {
+        assertEquals("auto", CommandBuilder.resolutionLabel("auto", "auto"));
+        assertEquals("1080p", CommandBuilder.resolutionLabel("1920x1080", "auto"));
+        assertEquals("720p", CommandBuilder.resolutionLabel("1280x720", "auto"));
+        assertEquals("480p", CommandBuilder.resolutionLabel("854x480", "auto"));
+        assertEquals("360p", CommandBuilder.resolutionLabel("640x360", "auto"));
+        assertEquals("240p", CommandBuilder.resolutionLabel("426x240", "auto"));
+        assertEquals("144p", CommandBuilder.resolutionLabel("256x144", "auto"));
+        assertEquals("2160p", CommandBuilder.resolutionLabel("3840x2160", "auto"));
+        assertEquals("Originale", CommandBuilder.resolutionLabel(null, "Originale"));
+    }
+
+    @Test
     void convertAudioOnlyDisablesVideoAndRequiresAudioCodec() {
         List<String> args = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
                 IN, Path.of("/media/sortie.mp3"), "mp3", "copy", "libmp3lame", 23, "auto", "auto", "192k", false));

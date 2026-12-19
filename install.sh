@@ -375,7 +375,7 @@ if [ -z "$VERSION" ]; then
 fi
 case "$VERSION" in
   ''|*[!0-9.]*)
-    die "Impossible de determiner la version a installer. Utilisez --version 0.1.1."
+    die "Impossible de determiner la version a installer. Utilisez --version 0.1.2."
     ;;
 esac
 
@@ -500,7 +500,7 @@ case "$MODE" in
     say "  cd \"$srcdir\""
     say "  mvn test"
     say "  ./build.sh"
-    say "Le jar unique est produit dans installer/target/turboffmpeg-installer-0.1.1.jar (adaptez le numero de version)."
+    say "Le jar unique est produit dans installer/target/turboffmpeg-installer-0.1.2.jar (adaptez le numero de version)."
     java_ok="no"
     if need java; then
       java_ver=$(java -version 2>&1 | head -n 1 || true)

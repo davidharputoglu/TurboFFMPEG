@@ -28,6 +28,22 @@ public final class CommandBuilder {
             "copy", "aac", "libmp3lame", "libopus", "libvorbis", "wmav2", "mp2", "flac",
             "pcm_s16le", "pcm_s16be");
 
+    /** Résolutions proposées à la conversion ("auto" = taille d'origine). */
+    public static final List<String> RESOLUTIONS = List.of(
+            "auto", "3840x2160", "1920x1080", "1280x720", "854x480", "640x360", "426x240", "256x144");
+
+    /** Libellé court d'une résolution : "1920x1080" donne "1080p", "auto" donne autoLabel. */
+    public static String resolutionLabel(String resolution, String autoLabel) {
+        if (resolution == null || resolution.isBlank() || "auto".equals(resolution.trim())) {
+            return autoLabel;
+        }
+        String[] wh = resolution.trim().split("x");
+        if (wh.length == 2 && wh[1].matches("\\d+")) {
+            return wh[1] + "p";
+        }
+        return resolution;
+    }
+
     /** Formats d'extraction audio de la page Audio. */
     public static final List<String> EXTRACT_FORMATS = List.of(
             "mp3", "wav", "flac", "aac", "opus", "ogg", "wma", "aiff");
@@ -401,8 +417,8 @@ public final class CommandBuilder {
                 vf.add("deshake");
             }
         }
-        if (resolution != null && !"auto".equals(resolution)) {
-            String[] wh = resolution.split("x");
+        if (resolution != null && !"auto".equals(resolution.trim())) {
+            String[] wh = resolution.trim().split("x");
             vf.add("scale=" + wh[0] + ":" + wh[1]
                     + ":force_original_aspect_ratio=decrease:force_divisible_by=2");
         }
