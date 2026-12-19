@@ -34,11 +34,11 @@ class AutoUpdaterTest {
 
     @Test
     void extractsChecksumFromSumsFile() {
-        String sums = "aaa111  turboffmpeg_0.1.7_amd64.deb\n"
-                + "bbb222  turboffmpeg-0.1.7-linux-x86_64.sh\n"
-                + "ccc333 *TurboFFMPEG-0.1.7-linux-aarch64.AppImage\n";
-        assertEquals("bbb222", AutoUpdater.checksumFor(sums, "turboffmpeg-0.1.7-linux-x86_64.sh"));
-        assertEquals("ccc333", AutoUpdater.checksumFor(sums, "TurboFFMPEG-0.1.7-linux-aarch64.AppImage"));
+        String sums = "aaa111  turboffmpeg_0.1.8_amd64.deb\n"
+                + "bbb222  turboffmpeg-0.1.8-linux-x86_64.sh\n"
+                + "ccc333 *TurboFFMPEG-0.1.8-linux-aarch64.AppImage\n";
+        assertEquals("bbb222", AutoUpdater.checksumFor(sums, "turboffmpeg-0.1.8-linux-x86_64.sh"));
+        assertEquals("ccc333", AutoUpdater.checksumFor(sums, "TurboFFMPEG-0.1.8-linux-aarch64.AppImage"));
         assertNull(AutoUpdater.checksumFor(sums, "absent.deb"));
         assertNull(AutoUpdater.checksumFor(null, "x"));
     }

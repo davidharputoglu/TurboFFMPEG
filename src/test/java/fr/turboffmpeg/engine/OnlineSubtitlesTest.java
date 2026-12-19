@@ -63,4 +63,36 @@ class OnlineSubtitlesTest {
         assertTrue(OnlineSubtitles.parseMySubsSubtitles("{\"data\":[{\"id\":1,\"urls\":{}}]}").isEmpty());
         assertTrue(OnlineSubtitles.parseOpenSubtitles("{\"data\":[{\"attributes\":{\"files\":[]}}]}").isEmpty());
     }
+
+    @Test
+    void parsesLibreSubsResults() {
+        String json = """
+                [{"id":"45853","url":"https://subs.afterstream.org/c/de140b52/id/45853?format=srt",
+                  "format":"srt","display":"French","language":"fr","media":"The Matrix",
+                  "isHearingImpaired":false,"source":"opensubtitles"}]
+                """;
+        List<OnlineSubtitles.Result> results = OnlineSubtitles.parseLibreSubs(json, "");
+        assertEquals(1, results.size());
+        OnlineSubtitles.Result r = results.get(0);
+        assertEquals("LibreSubs", r.source());
+        assertEquals("The Matrix", r.title());
+        assertEquals("fr", r.language());
+        assertEquals("https://subs.afterstream.org/c/de140b52/id/45853?format=srt", r.url());
+        assertTrue(r.label("fr").contains("Français"));
+        assertTrue(OnlineSubtitles.parseLibreSubs("{\"code\":400,\"message\":\"No subtitles found\"}", "").isEmpty());
+    }
+
+    @Test
+    void cleansQueryAndFindsEpisode() {
+        assertEquals("The Matrix", OnlineSubtitles.cleanQuery("The Matrix 1999 1080p BluRay x264"));
+        assertEquals("1917", OnlineSubtitles.cleanQuery("1917"));
+        assertEquals("Breaking Bad", OnlineSubtitles.cleanQuery("Breaking.Bad.S01E02.1080p".replace('.', ' ')));
+        int[] ep = OnlineSubtitles.parseEpisode("Breaking Bad S01E02 1080p");
+        assertEquals(1, ep[0]);
+        assertEquals(2, ep[1]);
+        ep = OnlineSubtitles.parseEpisode("Show 2x05");
+        assertEquals(2, ep[0]);
+        assertEquals(5, ep[1]);
+        assertEquals(null, OnlineSubtitles.parseEpisode("The Matrix"));
+    }
 }

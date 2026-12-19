@@ -2068,7 +2068,7 @@ public final class MainView extends BorderPane {
                     searchBtn.setDisable(false);
                     resultsBox.setDisable(true);
                     importBtn.setDisable(true);
-                    info.setError(f("subs.online.error", msg));
+                    info.setError(f("subs.online.searchError", msg));
                 });
             }
         }, "subtitles-search");

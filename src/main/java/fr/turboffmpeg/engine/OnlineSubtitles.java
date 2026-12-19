@@ -20,10 +20,16 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Recherche et telecharge des sous-titres depuis Internet.
- * OpenSubtitles est utilise si une cle API est renseignee, sinon MySubs (gratuit, sans cle).
+ * OpenSubtitles est utilise si une cle API est renseignee, sinon LibreSubs et MySubs (gratuits, sans cle).
+ * Toutes les requetes ont une limite de temps pour que l'interface ne reste jamais bloquee.
  */
 public final class OnlineSubtitles {
 
@@ -35,6 +41,15 @@ public final class OnlineSubtitles {
     private static final String UA = "TurboFFMPEG v" + Version.CURRENT;
     private static final String MYSUBS_API = "https://mysubs.org/api/v1";
     private static final String OS_API = "https://api.opensubtitles.com/api/v1";
+    private static final String LIBRESUBS_API = "https://subs.afterstream.org/search";
+    private static final String CINEMETA_API = "https://v3-cinemeta.strem.io/catalog/";
+
+    private static final long REQUEST_TIMEOUT_MS = 8_000;
+    private static final long MYSUBS_BUDGET_NS = 8_000_000_000L;
+    private static final Pattern EPISODE_SE = Pattern.compile("(?i)(?:^|[ ._\\-\\[]*)s(\\d{1,2})[ ._\\-]*e(\\d{1,3})(?:$|[ ._\\-\\]]*)");
+    private static final Pattern EPISODE_X = Pattern.compile("(?i)(?:^|[ ._\\-])(\\d{1,2})x(\\d{1,3})(?:$|[ ._\\-])");
+    private static final Pattern QUALITY_TOKEN = Pattern.compile(
+            "(?i)^(\\d{3,4}p|4k|8k|uhd|hdr|hdr10|dv|bluray|blu-ray|brrip|bdrip|webrip|web-dl|webdl|web|x264|x265|h264|h265|hevc|avc|aac|ac3|dts|hdrip|dvdrip|remux|multi|vff|truefrench|french|vf|vo|proper|repack)$");
 
     private static HttpClient client;
 
@@ -87,11 +102,12 @@ public final class OnlineSubtitles {
     }
 
     /**
-     * Cherche des sous-titres. Utilise OpenSubtitles si apiKey n'est pas vide, avec MySubs en secours.
+     * Cherche des sous-titres. Utilise OpenSubtitles si apiKey n'est pas vide, sinon LibreSubs et MySubs.
      * Ne renvoie jamais null.
      */
     public static List<Result> search(String apiKey, String query, String language) throws IOException {
-        String q = query == null ? "" : query.trim();
+        String raw = query == null ? "" : query.trim();
+        String q = cleanQuery(raw);
         String lang = language == null || language.isBlank() ? "en" : language.trim().toLowerCase(Locale.ROOT);
         if (q.isEmpty()) {
             return List.of();
@@ -104,10 +120,76 @@ public final class OnlineSubtitles {
                     return found;
                 }
             } catch (IOException | RuntimeException ignored) {
-                // On tente MySubs en secours.
+                // On tente les sources gratuites en secours.
             }
         }
-        return searchMySubs(q, lang);
+        List<Result> out = new ArrayList<>();
+        IOException lastError = null;
+        boolean anyOk = false;
+        try {
+            out.addAll(searchLibreSubs(raw, q, lang));
+            anyOk = true;
+        } catch (IOException | RuntimeException e) {
+            lastError = e instanceof IOException io ? io : new IOException(e.getMessage(), e);
+        }
+        try {
+            for (Result r : searchMySubs(q, lang)) {
+                if (out.size() >= 25) {
+                    break;
+                }
+                out.add(r);
+            }
+            anyOk = true;
+        } catch (IOException | RuntimeException e) {
+            lastError = e instanceof IOException io ? io : new IOException(e.getMessage(), e);
+        }
+        if (!anyOk && lastError != null) {
+            throw lastError;
+        }
+        return out.size() > 25 ? new ArrayList<>(out.subList(0, 25)) : out;
+    }
+
+    /** Enleve l'annee, les tags de qualite et le code episode pour garder un titre propre. */
+    static String cleanQuery(String query) {
+        if (query == null) {
+            return "";
+        }
+        String[] parts = query.trim().split("\\s+");
+        List<String> keep = new ArrayList<>();
+        for (int i = 0; i < parts.length; i++) {
+            String p = parts[i];
+            if (p.isEmpty()) {
+                continue;
+            }
+            if (EPISODE_SE.matcher(p).matches() || EPISODE_X.matcher(p).matches()) {
+                continue;
+            }
+            if (QUALITY_TOKEN.matcher(p).matches()) {
+                continue;
+            }
+            if (i > 0 && (parts.length > 1 || !keep.isEmpty()) && p.matches("(19|20)\\d{2}")) {
+                continue;
+            }
+            keep.add(p);
+        }
+        String out = String.join(" ", keep).trim();
+        return out.isEmpty() ? query.trim() : out;
+    }
+
+    /** Renvoie {saison, episode} si la requete contient S01E02 ou 1x02, sinon null. */
+    static int[] parseEpisode(String query) {
+        if (query == null) {
+            return null;
+        }
+        Matcher m = EPISODE_SE.matcher(query);
+        if (m.find()) {
+            return new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))};
+        }
+        m = EPISODE_X.matcher(" " + query + " ");
+        if (m.find()) {
+            return new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))};
+        }
+        return null;
     }
 
     private static List<Result> searchOpenSubtitles(String apiKey, String query, String language) throws IOException {
@@ -176,7 +258,103 @@ public final class OnlineSubtitles {
         return out;
     }
 
+    /**
+     * LibreSubs (miroir OpenSubtitles) : cherche avec l'identifiant IMDb trouve via Cinemeta.
+     * Pour une serie, la requete doit contenir S01E02 ou 1x02.
+     */
+    private static List<Result> searchLibreSubs(String rawQuery, String title, String language) throws IOException {
+        int[] se = parseEpisode(rawQuery);
+        String type = se != null ? "series" : "movie";
+        if (se == null && !title.equals(rawQuery) && parseEpisode(title) != null) {
+            se = parseEpisode(title);
+            type = "series";
+        }
+        if ("series".equals(type) && se == null) {
+            return List.of();
+        }
+        String imdb = lookupImdb(title, type);
+        if (imdb == null) {
+            return List.of();
+        }
+        String url = LIBRESUBS_API + "?id=" + encode(imdb)
+                + "&language=" + encode(language)
+                + "&format=srt";
+        if (se != null) {
+            url += "&season=" + se[0] + "&episode=" + se[1];
+        }
+        HttpResponse<String> response = sendGet(url, null);
+        if (response.statusCode() == 400 || response.statusCode() == 404) {
+            return List.of();
+        }
+        if (response.statusCode() != 200) {
+            throw new IOException("LibreSubs HTTP " + response.statusCode());
+        }
+        String ep = se != null ? String.format("S%02dE%02d", se[0], se[1]) : "";
+        return parseLibreSubs(response.body(), ep);
+    }
+
+    /** Cherche l'identifiant IMDb d'un film ou d'une serie via Cinemeta. */
+    private static String lookupImdb(String title, String type) throws IOException {
+        String url = CINEMETA_API + type + "/top/search=" + encode(title) + ".json";
+        HttpResponse<String> response = sendGet(url, null);
+        if (response.statusCode() != 200) {
+            return null;
+        }
+        try {
+            JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
+            JsonArray metas = root.has("metas") && root.get("metas").isJsonArray()
+                    ? root.getAsJsonArray("metas") : new JsonArray();
+            for (JsonElement el : metas) {
+                if (!el.isJsonObject()) {
+                    continue;
+                }
+                String id = getString(el.getAsJsonObject(), "id");
+                if (id.startsWith("tt") && id.length() > 2) {
+                    return id;
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // Reponse illisible : pas de resultat pour cette source.
+        }
+        return null;
+    }
+
+    /** Analyse la reponse JSON de LibreSubs (visible pour les tests). */
+    static List<Result> parseLibreSubs(String body, String episode) {
+        List<Result> out = new ArrayList<>();
+        JsonElement root;
+        try {
+            root = JsonParser.parseString(body);
+        } catch (RuntimeException e) {
+            return out;
+        }
+        if (root == null || !root.isJsonArray()) {
+            return out;
+        }
+        for (JsonElement el : root.getAsJsonArray()) {
+            if (!el.isJsonObject()) {
+                continue;
+            }
+            JsonObject item = el.getAsJsonObject();
+            String url = getString(item, "url");
+            if (url.isBlank()) {
+                continue;
+            }
+            if (url.startsWith("/")) {
+                url = "https://subs.afterstream.org" + url;
+            }
+            String title = getString(item, "media");
+            String lang = getString(item, "language");
+            String source = getString(item, "source");
+            String release = source.isBlank() ? "" : shorten(source, 80);
+            out.add(new Result("LibreSubs", title, null, episode == null ? "" : episode, lang,
+                    release, 0, false, 0, url));
+        }
+        return out;
+    }
+
     private static List<Result> searchMySubs(String query, String language) throws IOException {
+        long start = System.nanoTime();
         HttpResponse<String> response = sendGet(MYSUBS_API + "/search?q=" + encode(query), null);
         if (response.statusCode() != 200) {
             throw new IOException("MySubs HTTP " + response.statusCode());
@@ -188,6 +366,9 @@ public final class OnlineSubtitles {
         int tried = 0;
         for (JsonElement el : titles) {
             if (tried >= 6 || out.size() >= 25) {
+                break;
+            }
+            if (System.nanoTime() - start > MYSUBS_BUDGET_NS) {
                 break;
             }
             if (!el.isJsonObject()) {
@@ -302,86 +483,88 @@ public final class OnlineSubtitles {
     }
 
     private static byte[] downloadOpenSubtitles(long fileId, String apiKey) throws IOException {
+        String body = "{\"file_id\":" + fileId + ",\"sub_format\":\"srt\"}";
+        HttpRequest request = HttpRequest.newBuilder(URI.create(OS_API + "/download"))
+                .timeout(Duration.ofMillis(REQUEST_TIMEOUT_MS))
+                .header("Api-Key", apiKey)
+                .header("User-Agent", UA)
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                .build();
+        HttpResponse<String> response = send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() != 200 && response.statusCode() != 201) {
+            throw new IOException("OpenSubtitles HTTP " + response.statusCode());
+        }
+        JsonObject root;
         try {
-            String body = "{\"file_id\":" + fileId + ",\"sub_format\":\"srt\"}";
-            HttpRequest request = HttpRequest.newBuilder(URI.create(OS_API + "/download"))
-                    .timeout(Duration.ofSeconds(20))
-                    .header("Api-Key", apiKey)
-                    .header("User-Agent", UA)
-                    .header("Accept", "application/json")
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
-                    .build();
-            HttpResponse<String> response = client().send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (response.statusCode() != 200 && response.statusCode() != 201) {
-                throw new IOException("OpenSubtitles HTTP " + response.statusCode());
-            }
-            JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
-            String link = getString(root, "link");
-            if (link.isBlank()) {
-                throw new IOException("Lien de telechargement absent.");
-            }
-            return downloadDirect(link);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Telechargement interrompu.", e);
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
+            root = JsonParser.parseString(response.body()).getAsJsonObject();
+        } catch (RuntimeException e) {
             throw new IOException("Reponse OpenSubtitles illisible : " + e.getMessage(), e);
         }
+        String link = getString(root, "link");
+        if (link.isBlank()) {
+            throw new IOException("Lien de telechargement absent.");
+        }
+        return downloadDirect(link);
     }
 
     private static byte[] downloadDirect(String url) throws IOException {
         if (url == null || url.isBlank()) {
             throw new IOException("Lien de telechargement absent.");
         }
-        try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(30))
-                    .header("User-Agent", UA)
-                    .GET()
-                    .build();
-            HttpResponse<byte[]> response = client().send(request, HttpResponse.BodyHandlers.ofByteArray());
-            if (response.statusCode() != 200) {
-                throw new IOException("HTTP " + response.statusCode());
-            }
-            return response.body();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Telechargement interrompu.", e);
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("Telechargement impossible : " + e.getMessage(), e);
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofMillis(REQUEST_TIMEOUT_MS))
+                .header("User-Agent", UA)
+                .GET()
+                .build();
+        HttpResponse<byte[]> response = send(request, HttpResponse.BodyHandlers.ofByteArray());
+        if (response.statusCode() != 200) {
+            throw new IOException("HTTP " + response.statusCode());
         }
+        return response.body();
     }
 
     private static HttpResponse<String> sendGet(String url, String apiKey) throws IOException {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofMillis(REQUEST_TIMEOUT_MS))
+                .header("User-Agent", UA)
+                .header("Accept", "application/json")
+                .GET();
+        if (apiKey != null && !apiKey.isBlank()) {
+            b.header("Api-Key", apiKey.trim());
+        }
+        return send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Envoie une requete avec une limite de temps stricte (y compris la resolution DNS),
+     * pour que l'interface ne reste jamais bloquee sur "Recherche en cours".
+     */
+    private static <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler) throws IOException {
         try {
-            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(15))
-                    .header("User-Agent", UA)
-                    .header("Accept", "application/json")
-                    .GET();
-            if (apiKey != null && !apiKey.isBlank()) {
-                b.header("Api-Key", apiKey.trim());
-            }
-            return client().send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            return client().sendAsync(request, handler).get(REQUEST_TIMEOUT_MS + 1_000, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            throw new IOException("Delai depasse. Verifiez la connexion Internet.");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IOException("Recherche interrompue.", e);
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("Recherche impossible : " + e.getMessage(), e);
+            throw new IOException("Operation interrompue.", e);
+        } catch (ExecutionException e) {
+            Throwable c = e.getCause();
+            if (c instanceof IOException io) {
+                throw io;
+            }
+            String detail = c == null ? e.toString() : c.getClass().getSimpleName()
+                    + (c.getMessage() == null ? "" : " : " + c.getMessage());
+            throw new IOException(detail, c);
         }
     }
 
     private static synchronized HttpClient client() {
         if (client == null) {
             client = HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(10))
+                    .version(HttpClient.Version.HTTP_1_1)
+                    .connectTimeout(Duration.ofSeconds(5))
                     .followRedirects(HttpClient.Redirect.NORMAL)
                     .build();
         }
