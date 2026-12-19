@@ -9,12 +9,16 @@
 </p>
 
 <p align="center">
-  <a href="#english">English</a> · <a href="#français">Français</a> · <a href="#türkçe">Türkçe</a>
+  <a href="#english"><img src="src/main/resources/flags/en.png" alt="UK flag" width="20" height="15"> English</a> ·
+  <a href="#français"><img src="src/main/resources/flags/fr.png" alt="Drapeau français" width="20" height="15"> Français</a> ·
+  <a href="#türkçe"><img src="src/main/resources/flags/tr.png" alt="Türk bayrağı" width="20" height="15"> Türkçe</a>
 </p>
 
 ---
 
-## English
+<a id="english" name="english"></a>
+
+## <img src="src/main/resources/flags/en.png" alt="UK flag" width="28" height="21"> English
 
 > **Development version.** TurboFFMPEG is still in development. Some features may change. Current version: **0.1.1**.
 
@@ -256,7 +260,9 @@ Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
 
 ---
 
-## Français
+<a id="français" name="français"></a>
+
+## <img src="src/main/resources/flags/fr.png" alt="Drapeau français" width="28" height="21"> Français
 
 > **Version de développement.** TurboFFMPEG est encore en développement. Certaines fonctions peuvent changer. Version actuelle : **0.1.1**.
 
@@ -498,7 +504,9 @@ Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
 
 ---
 
-## Türkçe
+<a id="türkçe" name="türkçe"></a>
+
+## <img src="src/main/resources/flags/tr.png" alt="Türk bayrağı" width="28" height="21"> Türkçe
 
 > **Geliştirme sürümü.** TurboFFMPEG hâlâ geliştirme aşamasındadır. Bazı özellikler değişebilir. Güncel sürüm: **0.1.1**.
 
