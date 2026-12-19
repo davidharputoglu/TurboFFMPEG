@@ -1,5 +1,7 @@
 # TurboFFMPEG
 
+<img src="packaging/icons/turboffmpeg.png" alt="Logo TurboFFMPEG" width="96" height="96">
+
 Application graphique de bureau pour FFmpeg. Elle transforme les commandes FFmpeg en formulaires simples, avec suivi de progression et journal.
 
 ## Version
@@ -184,12 +186,13 @@ src/main/java/fr/turboffmpeg/
 src/main/resources/app.css, i18n/, flags/
 installer/                 installateur Java (Swing) : pom.xml, ffmpeg/, src/
 packaging/
-  icons/turboffmpeg.png    icône de l'application
+  icons/turboffmpeg.png    icône, logo et favicon de l'application
+  icons/turboffmpeg.ico    icône Windows multi-tailles (raccourcis et jpackage)
   linux/                   build-linux.sh, build-rpm.sh, rpm/turboffmpeg.spec, self-extract.sh.in
   windows/                 build-windows.bat, build-windows.ps1
   docker/                  Dockerfile, entrypoint.sh, docker-compose.yml, build-image.sh
   raspberry-pi/            build-pi.sh
-tools/                     GenerateFlags.java, GenerateIcon.java
+tools/                     GenerateFlags.java, GenerateIcon.java, GenerateIco.java
 dist/                      paquets construits et SHA256SUMS
 ```
 

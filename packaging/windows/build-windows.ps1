@@ -46,6 +46,7 @@ jpackage --type app-image `
     --main-class fr.turboffmpeg.Launcher `
     --add-modules java.desktop,java.logging,java.xml,jdk.unsupported,jdk.localedata `
     --java-options "-Dfile.encoding=UTF-8" `
+    --icon (Join-Path $Root "packaging\icons\turboffmpeg.ico") `
     --dest (Join-Path $Stage "jpackage")
 if ($LASTEXITCODE -ne 0) { throw "Echec de jpackage app-image." }
 
@@ -75,6 +76,7 @@ if ($hasWix) {
         --main-class fr.turboffmpeg.Launcher `
         --add-modules java.desktop,java.logging,java.xml,jdk.unsupported,jdk.localedata `
         --java-options "-Dfile.encoding=UTF-8" `
+        --icon (Join-Path $Root "packaging\icons\turboffmpeg.ico") `
         --win-dir-chooser `
         --win-shortcut `
         --win-menu `

@@ -4,12 +4,14 @@ import fr.turboffmpeg.config.AppConfig;
 import fr.turboffmpeg.i18n.I18n;
 import fr.turboffmpeg.theme.Theme;
 import fr.turboffmpeg.theme.ThemeManager;
+import fr.turboffmpeg.ui.AppIcon;
 import fr.turboffmpeg.ui.LegalLinks;
 import fr.turboffmpeg.ui.MainView;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonBar;
@@ -19,10 +21,12 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -39,6 +43,7 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) {
+        AppIcon.install();
         AppConfig config = AppConfig.load();
         I18n.setLanguage(config.language());
         ThemeManager themes = new ThemeManager(config);
@@ -115,6 +120,14 @@ public class App extends Application {
         Label brandLabel = new Label("TurboFFMPEG");
         brandLabel.getStyleClass().add("brand");
 
+        ImageView logo = new ImageView(AppIcon.image());
+        logo.setFitWidth(56);
+        logo.setFitHeight(56);
+        logo.setPreserveRatio(true);
+        logo.setSmooth(true);
+        HBox brandRow = new HBox(12, logo, brandLabel);
+        brandRow.setAlignment(Pos.CENTER_LEFT);
+
         Label copyrightLabel = new Label(t("about.copyright"));
         copyrightLabel.getStyleClass().add("hint");
 
@@ -134,7 +147,7 @@ public class App extends Application {
         CheckBox readBox = new CheckBox(t("firstrun.read"));
         readBox.setWrapText(true);
 
-        VBox box = new VBox(8, brandLabel, copyrightLabel, new Separator(),
+        VBox box = new VBox(8, brandRow, copyrightLabel, new Separator(),
                 warningLabel, licenseLink, ffmpegLabel, new Separator(), readBox);
         box.setPadding(new Insets(18, 26, 12, 26));
         dialog.getDialogPane().setContent(box);

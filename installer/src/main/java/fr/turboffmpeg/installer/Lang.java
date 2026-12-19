@@ -80,6 +80,21 @@ final class Lang {
     }
 
     /**
+     * Logo de l'application à la taille demandée, ou null si absent.
+     */
+    static ImageIcon appLogo(int size) {
+        URL url = Lang.class.getResource("/payload/turboffmpeg.png");
+        if (url == null) {
+            url = Lang.class.getResource("/turboffmpeg.png");
+        }
+        if (url == null) {
+            return null;
+        }
+        Image scaled = new ImageIcon(url).getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH);
+        return new ImageIcon(scaled);
+    }
+
+    /**
      * Drapeau de la langue (22x16 pixels), ou null si absent.
      */
     static ImageIcon flag(String code) {

@@ -230,6 +230,13 @@ public final class MainView extends BorderPane {
     private Node buildSidebar() {
         Label brand = new Label("TurboFFMPEG");
         brand.getStyleClass().add("brand");
+        ImageView logo = new ImageView(AppIcon.image());
+        logo.setFitWidth(40);
+        logo.setFitHeight(40);
+        logo.setPreserveRatio(true);
+        logo.setSmooth(true);
+        HBox brandRow = new HBox(10, logo, brand);
+        brandRow.setAlignment(Pos.CENTER_LEFT);
         Label sub = new Label(t("app.subtitle"));
         sub.getStyleClass().add("brand-sub");
 
@@ -272,7 +279,7 @@ public final class MainView extends BorderPane {
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        VBox box = new VBox(8, brand, sub, section, nav, spacer,
+        VBox box = new VBox(8, brandRow, sub, section, nav, spacer,
                 new Label(t("ffmpeg.label")), ffmpegStatus, settingsHint, settings, about);
         box.getStyleClass().add("sidebar");
         sidebar = box;
@@ -1434,6 +1441,15 @@ public final class MainView extends BorderPane {
         brandLabel.getStyleClass().add("brand");
         Label versionLabel = new Label("Version " + Version.CURRENT);
         versionLabel.getStyleClass().add("field-label");
+        ImageView logo = new ImageView(AppIcon.image());
+        logo.setFitWidth(52);
+        logo.setFitHeight(52);
+        logo.setPreserveRatio(true);
+        logo.setSmooth(true);
+        VBox brandBox = new VBox(2, brandLabel, versionLabel);
+        brandBox.setAlignment(Pos.CENTER_LEFT);
+        HBox brandRow = new HBox(12, logo, brandBox);
+        brandRow.setAlignment(Pos.CENTER_LEFT);
         Label authorLabel = new Label("David HARPUTOGLU");
         authorLabel.setStyle("-fx-font-weight: bold;");
         Label emailLabel = new Label("kasparof57@gmail.com");
@@ -1458,7 +1474,7 @@ public final class MainView extends BorderPane {
         sourceLink.getStyleClass().add("license-link");
         sourceLink.setOnAction(e -> LegalLinks.openSource());
 
-        VBox box = new VBox(6, brandLabel, versionLabel, new Separator(),
+        VBox box = new VBox(6, brandRow, new Separator(),
                 authorLabel, emailLabel, aiLabel, copyrightLabel, new Separator(),
                 warningLabel, licenseLink, ffmpegLabel, sourceLink);
         box.setPadding(new Insets(18, 26, 18, 26));

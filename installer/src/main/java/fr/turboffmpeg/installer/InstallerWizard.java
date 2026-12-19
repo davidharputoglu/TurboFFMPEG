@@ -18,20 +18,24 @@ import javax.swing.JProgressBar;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.ImageIcon;
 import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
+import java.awt.Color;
 import java.awt.ComponentOrientation;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Image;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -161,7 +165,7 @@ final class InstallerWizard extends JFrame {
         portableNote.setWrapStyleWord(true);
         portableNote.setBorder(BorderFactory.createEmptyBorder(4, 24, 0, 0));
         portableNote.setAlignmentX(Component.LEFT_ALIGNMENT);
-        portableNote.setForeground(new java.awt.Color(90, 90, 90));
+        portableNote.setForeground(new Color(90, 90, 90));
         modeCard.add(rbCustom);
         modeCard.add(customDesc);
         modeCard.add(Box.createVerticalStrut(6));
@@ -200,8 +204,8 @@ final class InstallerWizard extends JFrame {
                 cbFfmpeg, ffmpegInfo, javaInfo, cbLaunch}) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
         }
-        ffmpegInfo.setForeground(new java.awt.Color(90, 90, 90));
-        javaInfo.setForeground(new java.awt.Color(90, 90, 90));
+        ffmpegInfo.setForeground(new Color(90, 90, 90));
+        javaInfo.setForeground(new Color(90, 90, 90));
         optionsCard.add(folderLabel);
         optionsCard.add(Box.createVerticalStrut(6));
         optionsCard.add(folderRow);
@@ -249,16 +253,23 @@ final class InstallerWizard extends JFrame {
         cardPanel.add(doneCard, CARD_DONE);
 
         // En-tête
-        JPanel header = new JPanel();
-        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        JPanel header = new JPanel(new BorderLayout(12, 0));
         header.setBorder(BorderFactory.createEmptyBorder(18, 28, 14, 28));
-        header.setBackground(new java.awt.Color(20, 120, 110));
+        header.setBackground(new Color(20, 120, 110));
+        ImageIcon logo = Lang.appLogo(44);
+        if (logo != null) {
+            header.add(new JLabel(logo), BorderLayout.WEST);
+        }
+        JPanel headerText = new JPanel();
+        headerText.setOpaque(false);
+        headerText.setLayout(new BoxLayout(headerText, BoxLayout.Y_AXIS));
         headerTitle.setFont(headerTitle.getFont().deriveFont(Font.BOLD, 18f));
-        headerTitle.setForeground(java.awt.Color.WHITE);
-        headerSub.setForeground(new java.awt.Color(225, 245, 242));
-        header.add(headerTitle);
-        header.add(Box.createVerticalStrut(4));
-        header.add(headerSub);
+        headerTitle.setForeground(Color.WHITE);
+        headerSub.setForeground(new Color(225, 245, 242));
+        headerText.add(headerTitle);
+        headerText.add(Box.createVerticalStrut(4));
+        headerText.add(headerSub);
+        header.add(headerText, BorderLayout.CENTER);
 
         // Pied
         JPanel footer = new JPanel(new BorderLayout());
@@ -266,7 +277,7 @@ final class InstallerWizard extends JFrame {
                 + " - David HARPUTOGLU - kasparof57@gmail.com");
         credit.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 0));
         credit.setFont(credit.getFont().deriveFont(11f));
-        credit.setForeground(new java.awt.Color(100, 100, 100));
+        credit.setForeground(new Color(100, 100, 100));
         JPanel footerButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
         footerButtons.add(backButton);
         footerButtons.add(nextButton);
@@ -285,8 +296,21 @@ final class InstallerWizard extends JFrame {
         setSize(640, 470);
         setMinimumSize(new Dimension(600, 440));
         setLocationRelativeTo(null);
+        setIconImages(loadIconImages());
         updateTexts();
         showCard(CARD_LANG);
+    }
+
+    private static List<Image> loadIconImages() {
+        List<Image> images = new ArrayList<>();
+        URL url = InstallerWizard.class.getResource("/payload/turboffmpeg.png");
+        if (url != null) {
+            Image base = new ImageIcon(url).getImage();
+            for (int size : new int[]{16, 24, 32, 48, 64, 128, 256}) {
+                images.add(base.getScaledInstance(size, size, Image.SCALE_SMOOTH));
+            }
+        }
+        return images;
     }
 
     // ------------------------------------------------------------------

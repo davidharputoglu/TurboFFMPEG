@@ -48,6 +48,8 @@ class InstallCoreTest {
 
         assertTrue(result.ffmpegInstalled());
         assertTrue(Files.isRegularFile(target.resolve("app/turboffmpeg.jar")));
+        assertTrue(Files.isRegularFile(target.resolve("app/turboffmpeg.png")));
+        assertTrue(Files.isRegularFile(target.resolve("app/turboffmpeg.ico")));
         assertFalse(Files.exists(target.resolve("app/portable.txt")));
         assertTrue(Files.isExecutable(target.resolve("app/ffmpeg/ffmpeg")));
         assertTrue(Files.isExecutable(target.resolve("app/ffmpeg/ffprobe")));
@@ -71,6 +73,8 @@ class InstallCoreTest {
             String script = Files.readString(launcher);
             assertTrue(script.contains("app/turboffmpeg.jar"));
             assertTrue(Files.isRegularFile(home.resolve("Desktop/TurboFFMPEG.desktop")));
+            assertTrue(Files.readString(home.resolve("Desktop/TurboFFMPEG.desktop"))
+                    .contains("Icon=" + target.resolve("app/turboffmpeg.png")));
             if (!InstallCore.isMac()) {
                 assertTrue(Files.isRegularFile(home.resolve(".local/share/applications/turboffmpeg.desktop")));
             }
@@ -114,6 +118,8 @@ class InstallCoreTest {
     void installerResourcesContainLegalFilesAndMessages() throws Exception {
         assertTrue(InstallCoreTest.class.getResource("/payload/LICENSE") != null);
         assertTrue(InstallCoreTest.class.getResource("/payload/NOTICE") != null);
+        assertTrue(InstallCoreTest.class.getResource("/payload/turboffmpeg.png") != null);
+        assertTrue(InstallCoreTest.class.getResource("/payload/turboffmpeg.ico") != null);
         assertTrue(InstallCoreTest.class.getResource("/installer/messages_fr.properties") != null);
         assertTrue(InstallCoreTest.class.getResource("/installer/messages_en.properties") != null);
     }

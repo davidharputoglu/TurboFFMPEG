@@ -69,6 +69,7 @@ public final class InstallCore {
         log(logger, "Copie de l'application…", 25);
         Files.copy(payloadJar, appDir.resolve(APP_JAR_NAME), StandardCopyOption.REPLACE_EXISTING);
         copyLegalFiles(appDir);
+        copyIcons(appDir);
 
         log(logger, "Écriture des réglages…", 40);
         writeDistribution(appDir, options, portable);
@@ -132,6 +133,16 @@ public final class InstallCore {
 
     private static void copyLegalFiles(Path appDir) throws IOException {
         for (String name : List.of("LICENSE", "NOTICE")) {
+            try (InputStream in = InstallCore.class.getResourceAsStream("/payload/" + name)) {
+                if (in != null) {
+                    Files.copy(in, appDir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
+    }
+
+    private static void copyIcons(Path appDir) throws IOException {
+        for (String name : List.of("turboffmpeg.png", "turboffmpeg.ico")) {
             try (InputStream in = InstallCore.class.getResourceAsStream("/payload/" + name)) {
                 if (in != null) {
                     Files.copy(in, appDir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
@@ -227,6 +238,7 @@ public final class InstallCore {
             String ps = "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('" + psQuote(lnk.toString()) + "');"
                     + "$s.TargetPath='" + psQuote(launcher.toString()) + "';"
                     + "$s.WorkingDirectory='" + psQuote(target.toString()) + "';"
+                    + "$s.IconLocation='" + psQuote(target.resolve("app").resolve("turboffmpeg.ico").toString()) + ",0';"
                     + "$s.Save()";
             try {
                 Process p = new ProcessBuilder("powershell.exe", "-NoProfile", "-Command", ps)
@@ -250,6 +262,7 @@ public final class InstallCore {
                     + "Comment=Interface graphique pour FFmpeg\n"
                     + "Exec=\"" + launcher + "\"\n"
                     + "Path=" + target + "\n"
+                    + "Icon=" + target.resolve("app").resolve("turboffmpeg.png") + "\n"
                     + "Terminal=false\n"
                     + "Categories=AudioVideo;\n";
             Path entry = desktop.resolve("TurboFFMPEG.desktop");
@@ -267,6 +280,7 @@ public final class InstallCore {
                 + "Comment=Interface graphique pour FFmpeg\n"
                 + "Exec=\"" + launcher + "\"\n"
                 + "Path=" + target + "\n"
+                + "Icon=" + target.resolve("app").resolve("turboffmpeg.png") + "\n"
                 + "Terminal=false\n"
                 + "Categories=AudioVideo;\n";
         writeText(apps.resolve("turboffmpeg.desktop"), content);
