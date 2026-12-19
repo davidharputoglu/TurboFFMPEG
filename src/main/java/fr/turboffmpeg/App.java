@@ -19,6 +19,10 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -51,15 +55,42 @@ public class App extends Application {
 
         MainView view = new MainView(config, themes);
 
-        Scene scene = new Scene(view, 1120, 780);
+        double width = parseDimension(config.get("window.width", "1120"), 1120, 980);
+        double height = parseDimension(config.get("window.height", "780"), 780, 700);
+        Scene scene = new Scene(view, width, height);
         String css = App.class.getResource("/app.css").toExternalForm();
         scene.getStylesheets().add(css);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.O, KeyCombination.CONTROL_DOWN),
+                view::openFileForCurrentPage);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.ENTER, KeyCombination.CONTROL_DOWN),
+                view::runCurrentPage);
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                view.cancelCurrentTask();
+            }
+        });
 
         stage.setTitle("TurboFFMPEG " + Version.CURRENT);
         stage.setMinWidth(980);
         stage.setMinHeight(700);
         stage.setScene(scene);
+        stage.setOnCloseRequest(e -> {
+            if (!stage.isMaximized() && !stage.isIconified() && scene.getWidth() > 0 && scene.getHeight() > 0) {
+                config.set("window.width", String.valueOf(Math.round(scene.getWidth())));
+                config.set("window.height", String.valueOf(Math.round(scene.getHeight())));
+                config.save();
+            }
+        });
         stage.show();
+    }
+
+    private static double parseDimension(String value, double fallback, double minimum) {
+        try {
+            double v = Double.parseDouble(value == null ? "" : value.trim());
+            return Math.max(minimum, Math.min(v, 5000));
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     private boolean showFirstRunNotice(AppConfig config, ThemeManager themes) {

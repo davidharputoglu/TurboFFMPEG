@@ -16,12 +16,14 @@ import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
@@ -33,11 +35,13 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -45,9 +49,11 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 
+import java.awt.Desktop;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -88,14 +94,28 @@ public final class MainView extends BorderPane {
     private final Label pageTitle = new Label();
     private final Label pageSubtitle = new Label();
     private final StackPane contentHolder = new StackPane();
+    private VBox sidebar;
 
     // Bas de fenêtre
     private final ProgressBar progressBar = new ProgressBar(0);
+    private final Label progressPercent = new Label("");
     private final Label progressText = new Label(t("status.ready"));
+    private final Label plannedOutput = new Label("");
+    private HBox plannedOutputRow;
+    private final Button openOutputButton = new Button();
     private final Button runButton = new Button(t("bottom.run"));
     private final Button cancelButton = new Button(t("bottom.cancel"));
     private final TextArea logArea = new TextArea();
     private volatile FfmpegTask currentTask;
+    private Path lastOutput;
+    private TextField activeOutput;
+    private Button convBrowseButton;
+    private Button trimBrowseButton;
+    private Button extractBrowseButton;
+    private Button normBrowseButton;
+    private Button replaceBrowseButton;
+    private Button subBrowseButton;
+    private Button lastBrowseButton;
     private volatile boolean running;
     private volatile boolean cancelRequested;
 
@@ -111,7 +131,7 @@ public final class MainView extends BorderPane {
     private ComboBox<String> convFps;
     private ComboBox<String> convBitrate;
     private CheckBox convSubs;
-    private Label convInfo;
+    private MessageBar convInfo;
     private String convLastSuggestion = "";
 
     // Couper
@@ -120,7 +140,7 @@ public final class MainView extends BorderPane {
     private TextField trimStart;
     private TextField trimDuration;
     private CheckBox trimCopy;
-    private Label trimInfo;
+    private MessageBar trimInfo;
     private String trimLastSuggestion = "";
 
     // Audio
@@ -141,7 +161,7 @@ public final class MainView extends BorderPane {
     private TextField replaceAudio;
     private TextField replaceOutput;
     private String replaceLastSuggestion = "";
-    private Label audioInfo;
+    private MessageBar audioInfo;
 
     // Sous-titres
     private ComboBox<String> subMode;
@@ -153,7 +173,7 @@ public final class MainView extends BorderPane {
     private ComboBox<String> subLanguage;
     private TextField subTitle;
     private ComboBox<String> subStream;
-    private Label subInfo;
+    private MessageBar subInfo;
     private String subLastSuggestion = "";
 
     private static final int AUDIO_EXTRACT = 0;
@@ -185,6 +205,22 @@ public final class MainView extends BorderPane {
         } else {
             progressText.setText(f("status.detected", binaries.ffmpeg()));
         }
+        sceneProperty().addListener((obs, oldScene, scene) -> {
+            if (scene != null) {
+                scene.widthProperty().addListener((o, a, b) -> updateResponsiveLayout());
+                updateResponsiveLayout();
+            }
+        });
+    }
+
+    private void updateResponsiveLayout() {
+        if (sidebar == null) {
+            return;
+        }
+        double width = getScene() == null ? 1120 : getScene().getWidth();
+        boolean compact = width > 0 && width < 1080;
+        sidebar.setMinWidth(compact ? 190 : 220);
+        sidebar.setPrefWidth(compact ? 200 : 230);
     }
 
     // ------------------------------------------------------------------
@@ -198,11 +234,11 @@ public final class MainView extends BorderPane {
         sub.getStyleClass().add("brand-sub");
 
         ToggleGroup group = new ToggleGroup();
-        VBox nav = new VBox(4,
-                navButton(t("nav.convert"), Page.CONVERT, group),
-                navButton(t("nav.trim"), Page.TRIM, group),
-                navButton(t("nav.audio"), Page.AUDIO, group),
-                navButton(t("nav.subs"), Page.SUBS, group));
+        VBox nav = new VBox(6,
+                navButton(t("nav.convert"), Icons.CONVERT, Page.CONVERT, group),
+                navButton(t("nav.trim"), Icons.TRIM, Page.TRIM, group),
+                navButton(t("nav.audio"), Icons.AUDIO, Page.AUDIO, group),
+                navButton(t("nav.subs"), Icons.SUBS, Page.SUBS, group));
 
         Label section = new Label(t("nav.section"));
         section.getStyleClass().add("nav-section");
@@ -218,25 +254,37 @@ public final class MainView extends BorderPane {
         Button settings = new Button(t("ffmpeg.settings"));
         settings.getStyleClass().add("ghost");
         settings.setMaxWidth(Double.MAX_VALUE);
+        settings.setAlignment(Pos.CENTER_LEFT);
+        settings.setContentDisplay(ContentDisplay.LEFT);
+        settings.setGraphicTextGap(10);
+        settings.setGraphic(Icons.icon(Icons.SETTINGS, 16));
         settings.setOnAction(e -> openSettingsDialog());
 
         Button about = new Button(t("about.title"));
         about.getStyleClass().add("ghost");
         about.setMaxWidth(Double.MAX_VALUE);
+        about.setAlignment(Pos.CENTER_LEFT);
+        about.setContentDisplay(ContentDisplay.LEFT);
+        about.setGraphicTextGap(10);
+        about.setGraphic(Icons.icon(Icons.ABOUT, 16));
         about.setOnAction(e -> openAboutDialog());
 
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        VBox box = new VBox(6, brand, sub, section, nav, spacer,
+        VBox box = new VBox(8, brand, sub, section, nav, spacer,
                 new Label(t("ffmpeg.label")), ffmpegStatus, settingsHint, settings, about);
         box.getStyleClass().add("sidebar");
+        sidebar = box;
         return box;
     }
 
-    private ToggleButton navButton(String text, Page page, ToggleGroup group) {
+    private ToggleButton navButton(String text, String iconPath, Page page, ToggleGroup group) {
         ToggleButton b = new ToggleButton(text);
         b.getStyleClass().add("nav-button");
+        b.setGraphic(Icons.icon(iconPath, 18));
+        b.setContentDisplay(ContentDisplay.LEFT);
+        b.setAlignment(Pos.CENTER_LEFT);
         b.setToggleGroup(group);
         b.setMaxWidth(Double.MAX_VALUE);
         b.setOnAction(e -> {
@@ -260,38 +308,39 @@ public final class MainView extends BorderPane {
         Label themeLabel = new Label(t("top.theme"));
         themeLabel.getStyleClass().add("field-label");
         ComboBox<Theme> themeBox = new ComboBox<>();
-        themeBox.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Theme th) {
-                return th == null ? "" : th.name();
-            }
-
-            @Override
-            public Theme fromString(String s) {
-                return null;
-            }
-        });
+        themeBox.setCellFactory(lv -> themeCell());
+        themeBox.setButtonCell(themeCell());
         themeBox.getItems().setAll(themes.all());
         themeBox.setValue(currentTheme == null ? themes.byId(config.get("theme", "principal")) : currentTheme);
 
-        Button newTheme = new Button(t("top.new"));
-        newTheme.getStyleClass().add("ghost");
+        Button newTheme = iconButton(Icons.PLUS, t("top.new"));
         newTheme.setOnAction(e -> openThemeDialog());
 
-        Button deleteTheme = new Button(t("top.delete"));
-        deleteTheme.getStyleClass().add("ghost");
+        Button deleteTheme = iconButton(Icons.TRASH, t("top.delete"));
+        Runnable refreshDelete = () -> {
+            Theme th = themeBox.getValue();
+            deleteTheme.setDisable(th == null || th.builtin());
+        };
+        themeBox.valueProperty().addListener((o, a, b) -> refreshDelete.run());
+        refreshDelete.run();
         deleteTheme.setOnAction(e -> {
             Theme th = themeBox.getValue();
             if (th == null || th.builtin()) {
                 return;
             }
-            themes.deleteCustom(th.id());
-            themeBox.getItems().setAll(themes.all());
-            Theme fallback = themes.byId("principal");
-            themeBox.setValue(fallback);
-            config.set("theme", fallback.id());
-            config.save();
-            applyTheme(fallback);
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle(t("top.delete"));
+            confirm.setHeaderText(null);
+            confirm.setContentText(t("theme.delete.confirm"));
+            confirm.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
+                themes.deleteCustom(th.id());
+                themeBox.getItems().setAll(themes.all());
+                Theme fallback = themes.byId("principal");
+                themeBox.setValue(fallback);
+                config.set("theme", fallback.id());
+                config.save();
+                applyTheme(fallback);
+            });
         });
 
         themeBox.setOnAction(e -> {
@@ -303,28 +352,75 @@ public final class MainView extends BorderPane {
             }
         });
 
-        HBox bar = new HBox(10, titles, spacer, themeLabel, themeBox, newTheme, deleteTheme);
+        HBox bar = new HBox(8, titles, spacer, themeLabel, themeBox, newTheme, deleteTheme);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("topbar");
         return bar;
     }
 
+    private ListCell<Theme> themeCell() {
+        return new ListCell<>() {
+            private final Circle dot = new Circle(5);
+
+            @Override
+            protected void updateItem(Theme th, boolean empty) {
+                super.updateItem(th, empty);
+                if (empty || th == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                setText(th.name());
+                dot.setFill(Color.web(th.accent()));
+                setGraphic(dot);
+                setGraphicTextGap(8);
+            }
+        };
+    }
+
+    private Button iconButton(String iconPath, String tooltip) {
+        Button b = new Button();
+        b.getStyleClass().addAll("ghost", "icon-button");
+        b.setGraphic(Icons.icon(iconPath, 16));
+        b.setTooltip(new Tooltip(tooltip));
+        return b;
+    }
+
     private Node buildCenter() {
-        ScrollPane scroll = new ScrollPane(contentHolder);
+        contentHolder.setMaxWidth(1060);
+        contentHolder.setAlignment(Pos.TOP_LEFT);
+        StackPane wrapper = new StackPane(contentHolder);
+        wrapper.setAlignment(Pos.TOP_CENTER);
+        ScrollPane scroll = new ScrollPane(wrapper);
         scroll.setFitToWidth(true);
         scroll.setFitToHeight(false);
-        scroll.setPadding(new Insets(20, 20, 20, 20));
-        contentHolder.setAlignment(Pos.TOP_LEFT);
         return scroll;
     }
 
     private Node buildBottomBar() {
-        progressBar.setPrefWidth(280);
-        progressBar.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(progressBar, Priority.ALWAYS);
+        progressBar.setPrefWidth(190);
+        progressBar.setMaxWidth(190);
+        progressPercent.getStyleClass().add("progress-percent");
         progressText.getStyleClass().add("field-label");
+        progressText.setMaxWidth(260);
 
+        plannedOutput.getStyleClass().add("planned-output");
+        plannedOutput.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(plannedOutput, Priority.ALWAYS);
+        plannedOutputRow = new HBox(6, Icons.icon(Icons.FOLDER, 13), plannedOutput);
+        plannedOutputRow.setAlignment(Pos.CENTER_LEFT);
+        show(plannedOutputRow, false);
+
+        openOutputButton.setText(t("status.openFolder"));
+        openOutputButton.setGraphic(Icons.icon(Icons.FOLDER, 15));
+        openOutputButton.getStyleClass().add("ghost");
+        openOutputButton.setVisible(false);
+        openOutputButton.setManaged(false);
+        openOutputButton.setOnAction(e -> openOutputFolder());
+
+        runButton.setGraphic(Icons.icon(Icons.PLAY, 15));
         runButton.getStyleClass().add("primary");
+        cancelButton.setGraphic(Icons.icon(Icons.CANCEL, 15));
         cancelButton.getStyleClass().add("danger");
         cancelButton.setDisable(true);
 
@@ -341,20 +437,48 @@ public final class MainView extends BorderPane {
         logPane.getStyleClass().add("log-pane");
 
         runButton.setOnAction(e -> runCurrentPage());
-        cancelButton.setOnAction(e -> {
-            cancelRequested = true;
-            FfmpegTask task = currentTask;
-            if (task != null) {
-                task.cancel();
-            }
-        });
+        cancelButton.setOnAction(e -> cancelCurrentTask());
 
-        HBox row = new HBox(10, progressBar, progressText, runButton, cancelButton, clearLog);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox row = new HBox(10, progressBar, progressPercent, progressText, spacer,
+                openOutputButton, runButton, cancelButton, clearLog);
         row.setAlignment(Pos.CENTER_LEFT);
 
-        VBox box = new VBox(8, logPane, row);
+        VBox box = new VBox(8, logPane, plannedOutputRow, row);
         box.getStyleClass().add("bottom-bar");
         return box;
+    }
+
+    public void cancelCurrentTask() {
+        if (!running) {
+            return;
+        }
+        cancelRequested = true;
+        FfmpegTask task = currentTask;
+        if (task != null) {
+            task.cancel();
+        }
+    }
+
+    private void openOutputFolder() {
+        Path dir = lastOutput == null ? null : lastOutput.getParent();
+        if (dir == null) {
+            return;
+        }
+        try {
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+                Desktop.getDesktop().open(dir.toFile());
+                return;
+            }
+        } catch (Exception ignored) {
+            // Affichage du chemin ci-dessous.
+        }
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(t("about.title"));
+        alert.setHeaderText(null);
+        alert.setContentText(dir.toString());
+        alert.showAndWait();
     }
 
     // ------------------------------------------------------------------
@@ -384,6 +508,24 @@ public final class MainView extends BorderPane {
                 pageSubtitle.setText(t("page.subs.subtitle"));
                 contentHolder.getChildren().setAll(buildSubtitlesPage());
             }
+        }
+        refreshPlannedOutput();
+    }
+
+    public void openFileForCurrentPage() {
+        Button target = null;
+        switch (currentPage) {
+            case CONVERT -> target = convBrowseButton;
+            case TRIM -> target = trimBrowseButton;
+            case AUDIO -> {
+                int mode = audioMode == null ? 0 : audioMode.getSelectionModel().getSelectedIndex();
+                target = mode == AUDIO_EXTRACT ? extractBrowseButton
+                        : mode == AUDIO_NORMALIZE ? normBrowseButton : replaceBrowseButton;
+            }
+            case SUBS -> target = subBrowseButton;
+        }
+        if (target != null) {
+            target.fire();
         }
     }
 
@@ -416,7 +558,7 @@ public final class MainView extends BorderPane {
         convCrf.setBlockIncrement(1);
         convCrf.setPrefWidth(220);
         convCrfLabel = new Label(crfText(23));
-        convCrfLabel.getStyleClass().add("hint");
+        convCrfLabel.getStyleClass().add("value-badge");
         convCrf.valueProperty().addListener((o, a, b) ->
                 convCrfLabel.setText(crfText((int) Math.round(b.doubleValue()))));
 
@@ -430,19 +572,19 @@ public final class MainView extends BorderPane {
         convBitrate.getItems().setAll("128k", "192k", "256k", "320k");
         convBitrate.setValue("192k");
         convSubs = new CheckBox(t("convert.subs.copy"));
-        convInfo = new Label(t("common.info.chooseFile"));
-        convInfo.getStyleClass().add("info-chip");
-        convInfo.setWrapText(true);
-        convInfo.setMaxWidth(Double.MAX_VALUE);
+        convInfo = new MessageBar();
+        convInfo.setMessage(t("common.info.chooseFile"), "info");
 
         HBox inputRow = fileRow(convInput, t("common.browse"), false, file -> {
             probeAsync(file.toPath(), info -> Platform.runLater(() -> {
-                convInfo.setText(describe(info));
+                convInfo.setMediaInfo(info, null);
                 updateConvSuggestion();
-            }), err -> Platform.runLater(() -> convInfo.setText(f("common.analysisError", err))));
+            }), err -> Platform.runLater(() -> convInfo.setError(f("common.analysisError", err))));
             updateConvSuggestion();
         });
+        convBrowseButton = lastBrowseButton;
         HBox outputRow = fileRow(convOutput, t("common.saveAs"), true, file -> convOutput.setText(file.getAbsolutePath()));
+        trackOutput(convOutput);
         convContainer.setOnAction(e -> {
             onContainerChanged();
             updateConvSuggestion();
@@ -450,11 +592,19 @@ public final class MainView extends BorderPane {
 
         GridPane grid = formGrid();
         int r = 0;
-        addRow(grid, r++, t("common.source"), inputRow);
-        addRow(grid, r++, t("common.output"), outputRow);
         addRow(grid, r++, t("convert.format"), convContainer);
         addRow(grid, r++, t("convert.vcodec"), convVideoCodec);
-        addRow(grid, r++, t("convert.quality"), new HBox(10, convCrf, convCrfLabel));
+        Region crfSpacer = new Region();
+        HBox.setHgrow(crfSpacer, Priority.ALWAYS);
+        Label crfBest = new Label(t("crf.best"));
+        Label crfSmaller = new Label(t("crf.smaller"));
+        crfBest.getStyleClass().add("slider-scale");
+        crfSmaller.getStyleClass().add("slider-scale");
+        HBox crfScale = new HBox(crfBest, crfSpacer, crfSmaller);
+        crfScale.setPrefWidth(220);
+        crfScale.setMaxWidth(220);
+        VBox crfBlock = new VBox(4, new HBox(10, convCrf, convCrfLabel), crfScale);
+        addRow(grid, r++, t("convert.quality"), crfBlock);
         addRow(grid, r++, t("convert.resolution"), convResolution);
         addRow(grid, r++, t("convert.fps"), convFps);
         addRow(grid, r++, t("convert.acodec"), convAudioCodec);
@@ -465,7 +615,9 @@ public final class MainView extends BorderPane {
         hint.getStyleClass().add("hint");
         hint.setWrapText(true);
 
-        return new VBox(14, card(t("convert.title"), grid, convInfo, hint));
+        VBox fileCard = card(t("convert.card.file"), inputRow, outputRow, convInfo);
+        VBox settingsCard = card(t("settings.title"), grid, hint);
+        return new VBox(16, fileCard, settingsCard);
     }
 
     private void onContainerChanged() {
@@ -513,22 +665,22 @@ public final class MainView extends BorderPane {
         trimDuration.setPromptText(t("trim.prompt.duration"));
         trimCopy = new CheckBox(t("trim.copy"));
         trimCopy.setSelected(true);
-        trimInfo = new Label(t("common.info.chooseFile"));
-        trimInfo.getStyleClass().add("info-chip");
-        trimInfo.setWrapText(true);
-        trimInfo.setMaxWidth(Double.MAX_VALUE);
+        trimInfo = new MessageBar();
+        trimInfo.setMessage(t("common.info.chooseFile"), "info");
 
         HBox inputRow = fileRow(trimInput, t("common.browse"), false, file -> {
             probeAsync(file.toPath(), info -> Platform.runLater(() -> {
-                trimInfo.setText(describe(info));
+                trimInfo.setMediaInfo(info, null);
                 if (trimDuration.getText().isBlank() && info.durationSeconds() > 0) {
                     trimDuration.setPromptText(f("trim.prompt.total", info.durationText()));
                 }
                 updateTrimSuggestion();
-            }), err -> Platform.runLater(() -> trimInfo.setText(f("common.analysisError", err))));
+            }), err -> Platform.runLater(() -> trimInfo.setError(f("common.analysisError", err))));
             updateTrimSuggestion();
         });
+        trimBrowseButton = lastBrowseButton;
         HBox outputRow = fileRow(trimOutput, t("common.saveAs"), true, file -> trimOutput.setText(file.getAbsolutePath()));
+        trackOutput(trimOutput);
 
         GridPane grid = formGrid();
         int r = 0;
@@ -575,11 +727,13 @@ public final class MainView extends BorderPane {
         extractFormat.getItems().setAll("mp3", "wav", "flac", "aac", "opus");
         extractFormat.setValue("mp3");
         extractFormat.setOnAction(e -> updateExtractSuggestion());
+        HBox extractInputRow = fileRow(extractInput, t("common.browse"), false, file -> {
+            probeAsync(file.toPath(), null, null);
+            updateExtractSuggestion();
+        });
+        extractBrowseButton = lastBrowseButton;
         extractBox = new VBox(10,
-                row(t("common.source"), fileRow(extractInput, t("common.browse"), false, file -> {
-                    probeAsync(file.toPath(), null, null);
-                    updateExtractSuggestion();
-                })),
+                row(t("common.source"), extractInputRow),
                 row(t("audio.format"), extractFormat),
                 row(t("common.output"), fileRow(extractOutput, t("common.saveAs"), true,
                         file -> extractOutput.setText(file.getAbsolutePath()))));
@@ -592,11 +746,23 @@ public final class MainView extends BorderPane {
         lufsSlider = new Slider(-23, -10, -16);
         lufsSlider.setPrefWidth(220);
         lufsLabel = new Label(lufsText(-16));
-        lufsLabel.getStyleClass().add("hint");
+        lufsLabel.getStyleClass().add("value-badge");
         lufsSlider.valueProperty().addListener((o, a, b) -> lufsLabel.setText(lufsText(b.doubleValue())));
+        Region lufsSpacer = new Region();
+        HBox.setHgrow(lufsSpacer, Priority.ALWAYS);
+        Label lufsLower = new Label(t("lufs.lower"));
+        Label lufsHigher = new Label(t("lufs.higher"));
+        lufsLower.getStyleClass().add("slider-scale");
+        lufsHigher.getStyleClass().add("slider-scale");
+        HBox lufsScale = new HBox(lufsLower, lufsSpacer, lufsHigher);
+        lufsScale.setPrefWidth(220);
+        lufsScale.setMaxWidth(220);
+        VBox lufsBlock = new VBox(4, new HBox(10, lufsSlider, lufsLabel), lufsScale);
+        HBox normInputRow = fileRow(normInput, t("common.browse"), false, file -> updateNormSuggestion());
+        normBrowseButton = lastBrowseButton;
         normalizeBox = new VBox(10,
-                row(t("common.source"), fileRow(normInput, t("common.browse"), false, file -> updateNormSuggestion())),
-                row(t("audio.target"), new HBox(10, lufsSlider, lufsLabel)),
+                row(t("common.source"), normInputRow),
+                row(t("audio.target"), lufsBlock),
                 row(t("common.output"), fileRow(normOutput, t("common.saveAs"), true,
                         file -> normOutput.setText(file.getAbsolutePath()))));
 
@@ -607,17 +773,17 @@ public final class MainView extends BorderPane {
         replaceAudio.setPromptText(t("audio.prompt.replaceAudio"));
         replaceOutput = new TextField();
         replaceOutput.setPromptText(t("audio.prompt.replaceOutput"));
+        HBox replaceVideoRow = fileRow(replaceVideo, t("common.chooseVideo"), false, file -> updateReplaceSuggestion());
+        replaceBrowseButton = lastBrowseButton;
         replaceBox = new VBox(10,
-                row(t("audio.video"), fileRow(replaceVideo, t("common.chooseVideo"), false, file -> updateReplaceSuggestion())),
+                row(t("audio.video"), replaceVideoRow),
                 row(t("audio.newAudio"), fileRow(replaceAudio, t("common.chooseAudio"), false, file -> {
                 })),
                 row(t("common.output"), fileRow(replaceOutput, t("common.saveAs"), true,
                         file -> replaceOutput.setText(file.getAbsolutePath()))));
 
-        audioInfo = new Label(t("audio.info.idle"));
-        audioInfo.getStyleClass().add("info-chip");
-        audioInfo.setWrapText(true);
-        audioInfo.setMaxWidth(Double.MAX_VALUE);
+        audioInfo = new MessageBar();
+        audioInfo.setMessage(t("audio.info.idle"), "info");
 
         VBox modeBox = new VBox(10, row(t("audio.action"), audioMode), extractBox, normalizeBox, replaceBox, audioInfo);
         audioMode.setOnAction(e -> onAudioModeChanged());
@@ -632,12 +798,16 @@ public final class MainView extends BorderPane {
         show(normalizeBox, mode == AUDIO_NORMALIZE);
         show(replaceBox, mode == AUDIO_REPLACE);
         if (mode == AUDIO_REPLACE) {
-            audioInfo.setText(t("audio.info.replace"));
+            audioInfo.setMessage(t("audio.info.replace"), "info");
+            activeOutput = replaceOutput;
         } else if (mode == AUDIO_NORMALIZE) {
-            audioInfo.setText(t("audio.info.normalize"));
+            audioInfo.setMessage(t("audio.info.normalize"), "info");
+            activeOutput = normOutput;
         } else {
-            audioInfo.setText(t("audio.info.extract"));
+            audioInfo.setMessage(t("audio.info.extract"), "info");
+            activeOutput = extractOutput;
         }
+        refreshPlannedOutput();
     }
 
     private void updateExtractSuggestion() {
@@ -682,14 +852,12 @@ public final class MainView extends BorderPane {
         subTitle.setPromptText(t("subs.prompt.title"));
         subStream = new ComboBox<>();
         subStream.setPromptText(t("subs.streamPrompt"));
-        subInfo = new Label(t("common.info.chooseVideo"));
-        subInfo.getStyleClass().add("info-chip");
-        subInfo.setWrapText(true);
-        subInfo.setMaxWidth(Double.MAX_VALUE);
+        subInfo = new MessageBar();
+        subInfo.setMessage(t("common.info.chooseVideo"), "info");
 
         HBox videoRow = fileRow(subVideo, t("common.chooseVideo"), false, file -> {
             probeAsync(file.toPath(), info -> Platform.runLater(() -> {
-                subInfo.setText(describe(info));
+                subInfo.setMediaInfo(info, null);
                 subStream.getItems().clear();
                 int n = 0;
                 for (MediaInfo.Stream s : info.subtitles()) {
@@ -702,15 +870,16 @@ public final class MainView extends BorderPane {
                 if (!subStream.getItems().isEmpty()) {
                     subStream.getSelectionModel().selectLast();
                 } else if (subMode.getSelectionModel().getSelectedIndex() == SUBS_EXTRACT) {
-                    subInfo.setText(describe(info) + " | " + t("subs.noStreams"));
+                    subInfo.setMediaInfo(info, t("subs.noStreams"));
                 }
                 updateSubSuggestion();
             }), err -> Platform.runLater(() -> {
-                subInfo.setText(f("common.analysisError", err));
+                subInfo.setError(f("common.analysisError", err));
                 updateSubSuggestion();
             }));
             updateSubSuggestion();
         });
+        subBrowseButton = lastBrowseButton;
         HBox outputRow = fileRow(subOutput, t("common.saveAs"), true, file -> subOutput.setText(file.getAbsolutePath()));
         HBox subFileRow = fileRow(subFile, t("subs.choose"), false, file -> subFile.setText(file.getAbsolutePath()));
 
@@ -752,9 +921,11 @@ public final class MainView extends BorderPane {
         } else {
             subOutput.setPromptText(t("subs.prompt.output"));
         }
+        activeOutput = subOutput;
         if (mode == SUBS_REMOVE && subVideo != null && subVideo.getText() != null && !subVideo.getText().isBlank()) {
             updateSubSuggestion();
         }
+        refreshPlannedOutput();
     }
 
     private void updateSubSuggestion() {
@@ -782,7 +953,7 @@ public final class MainView extends BorderPane {
     // Exécution
     // ------------------------------------------------------------------
 
-    private void runCurrentPage() {
+    public void runCurrentPage() {
         if (running) {
             return;
         }
@@ -956,9 +1127,14 @@ public final class MainView extends BorderPane {
         running = true;
         cancelRequested = false;
         currentTask = null;
+        lastOutput = output;
         runButton.setDisable(true);
         cancelButton.setDisable(false);
+        openOutputButton.setVisible(false);
+        openOutputButton.setManaged(false);
         progressBar.setProgress(0);
+        progressPercent.setText("0%");
+        progressText.getStyleClass().removeAll("status-ok", "status-err");
         progressText.setText(t("status.starting"));
         logArea.clear();
 
@@ -993,6 +1169,9 @@ public final class MainView extends BorderPane {
                     running = false;
                     runButton.setDisable(false);
                     cancelButton.setDisable(true);
+                    progressPercent.setText("");
+                    openOutputButton.setVisible(false);
+                    openOutputButton.setManaged(false);
                     setStatus(f("status.error", e.getMessage()), true);
                 });
             }
@@ -1007,10 +1186,13 @@ public final class MainView extends BorderPane {
             String time = formatDuration(outMicros / 1_000_000.0);
             Platform.runLater(() -> {
                 if (fraction >= 0) {
+                    long pct = Math.round(fraction * 100);
                     progressBar.setProgress(fraction);
-                    progressText.setText(f("status.running", Math.round(fraction * 100), time));
+                    progressPercent.setText(pct + "%");
+                    progressText.setText(f("status.running", pct, time));
                 } else {
                     progressBar.setProgress(ProgressBar.INDETERMINATE_PROGRESS);
+                    progressPercent.setText("");
                     progressText.setText(f("status.runningUnknown", time));
                 }
             });
@@ -1027,18 +1209,29 @@ public final class MainView extends BorderPane {
         currentTask = null;
         runButton.setDisable(false);
         cancelButton.setDisable(true);
+        lastOutput = output;
         progressBar.setProgress(ProgressBar.INDETERMINATE_PROGRESS);
+        progressText.getStyleClass().removeAll("status-ok", "status-err");
+        openOutputButton.setVisible(false);
+        openOutputButton.setManaged(false);
         if (result.cancelled()) {
             progressBar.setProgress(0);
+            progressPercent.setText("0%");
             progressText.setText(t("status.cancelled"));
             appendLog(t("status.taskCancelled"));
         } else if (result.success()) {
             progressBar.setProgress(1);
+            progressPercent.setText("100%");
             progressText.setText(f("status.done", output.getFileName()));
+            progressText.getStyleClass().add("status-ok");
+            openOutputButton.setVisible(true);
+            openOutputButton.setManaged(true);
             appendLog(f("status.done", output));
         } else {
             progressBar.setProgress(0);
+            progressPercent.setText("0%");
             progressText.setText(f("status.failed", result.exitCode()));
+            progressText.getStyleClass().add("status-err");
             appendLog(f("status.failed", result.exitCode()));
             if (result.errorSummary() != null && !result.errorSummary().isBlank()) {
                 appendLog(result.errorSummary());
@@ -1053,6 +1246,9 @@ public final class MainView extends BorderPane {
     private void setStatus(String message, boolean error) {
         progressText.setText(message);
         progressBar.setProgress(0);
+        progressPercent.setText("");
+        openOutputButton.setVisible(false);
+        openOutputButton.setManaged(false);
         progressText.getStyleClass().removeAll("status-ok", "status-err");
         progressText.getStyleClass().add(error ? "status-err" : "status-ok");
         appendLog(message);
@@ -1108,7 +1304,33 @@ public final class MainView extends BorderPane {
         g.add(text, 1, r++);
         g.add(label(t("theme.dialog.accent")), 0, r);
         g.add(accent, 1, r++);
-        dialog.getDialogPane().setContent(g);
+        Label previewTitle = label(t("theme.dialog.preview"));
+        VBox previewCard = new VBox(8);
+        previewCard.getStyleClass().add("theme-preview-card");
+        Label pvBrand = new Label("TurboFFMPEG");
+        pvBrand.getStyleClass().add("brand");
+        Label pvText = new Label(t("theme.dialog.header"));
+        pvText.getStyleClass().add("hint");
+        pvText.setWrapText(true);
+        Button pvPrimary = new Button(t("bottom.run"));
+        pvPrimary.getStyleClass().add("primary");
+        pvPrimary.setMouseTransparent(true);
+        Button pvGhost = new Button(t("about.title"));
+        pvGhost.getStyleClass().add("ghost");
+        pvGhost.setMouseTransparent(true);
+        previewCard.getChildren().addAll(pvBrand, pvText, new HBox(8, pvPrimary, pvGhost));
+        VBox preview = new VBox(8, previewTitle, previewCard);
+        preview.getStyleClass().add("theme-preview");
+
+        Runnable updatePreview = () -> preview.setStyle(themeFromPickers(name.getText(), bg, surface, text, accent).rootStyle());
+        bg.valueProperty().addListener((o, a, b) -> updatePreview.run());
+        surface.valueProperty().addListener((o, a, b) -> updatePreview.run());
+        text.valueProperty().addListener((o, a, b) -> updatePreview.run());
+        accent.valueProperty().addListener((o, a, b) -> updatePreview.run());
+        updatePreview.run();
+
+        VBox content = new VBox(4, g, preview);
+        dialog.getDialogPane().setContent(content);
 
         Node okButton = dialog.getDialogPane().lookupButton(okType);
         okButton.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
@@ -1122,17 +1344,7 @@ public final class MainView extends BorderPane {
             if (bt != okType) {
                 return null;
             }
-            String bgHex = toHex(bg.getValue());
-            String surfaceHex = toHex(surface.getValue());
-            String textHex = toHex(text.getValue());
-            String accentHex = toHex(accent.getValue());
-            boolean darkBg = luminance(bg.getValue()) < 0.45;
-            String surfaceAlt = toHex(mix(surface.getValue(), darkBg ? Color.WHITE : Color.BLACK, 0.08));
-            String border = toHex(mix(surface.getValue(), text.getValue(), 0.18));
-            String muted = toHex(mix(text.getValue(), bg.getValue(), 0.45));
-            String accentText = luminance(accent.getValue()) > 0.6 ? "#111827" : "#FFFFFF";
-            return new Theme("", name.getText().trim(), false, bgHex, surfaceHex, surfaceAlt, border,
-                    textHex, muted, accentHex, accentText, "#DC2626", "#16A34A");
+            return themeFromPickers(name.getText(), bg, surface, text, accent);
         });
 
         dialog.showAndWait().ifPresent(th -> {
@@ -1284,6 +1496,7 @@ public final class MainView extends BorderPane {
 
     private void refreshSidebarFfmpeg() {
         setLeft(buildSidebar());
+        updateResponsiveLayout();
         if (binaries == null) {
             setStatus(t("status.notFound"), true);
         } else {
@@ -1294,6 +1507,47 @@ public final class MainView extends BorderPane {
     // ------------------------------------------------------------------
     // Analyse et aide
     // ------------------------------------------------------------------
+
+    private static final class MessageBar extends FlowPane {
+        MessageBar() {
+            super(8, 8);
+            setMaxWidth(Double.MAX_VALUE);
+            setAlignment(Pos.CENTER_LEFT);
+        }
+
+        void setMessage(String text, String kind) {
+            Label l = new Label(text);
+            l.setWrapText(true);
+            l.setMaxWidth(660);
+            String iconPath = "error".equals(kind) ? Icons.WARNING
+                    : "ok".equals(kind) ? Icons.CHECK : Icons.INFO;
+            l.setGraphic(Icons.icon(iconPath, 14));
+            l.getStyleClass().addAll("info-chip", "msg-" + kind);
+            getChildren().setAll(l);
+        }
+
+        void setError(String text) {
+            setMessage(text, "error");
+        }
+
+        void setMediaInfo(MediaInfo info, String extra) {
+            getChildren().clear();
+            for (String part : describe(info).split(" \\| ")) {
+                if (!part.isBlank()) {
+                    addChip(part);
+                }
+            }
+            if (extra != null && !extra.isBlank()) {
+                addChip(extra);
+            }
+        }
+
+        private void addChip(String text) {
+            Label l = new Label(text);
+            l.getStyleClass().add("info-chip");
+            getChildren().add(l);
+        }
+    }
 
     private void probeAsync(Path file, Consumer<MediaInfo> onOk, Consumer<String> onError) {
         probePool.submit(() -> {
@@ -1311,7 +1565,25 @@ public final class MainView extends BorderPane {
         });
     }
 
-    private String describe(MediaInfo info) {
+    private void trackOutput(TextField field) {
+        activeOutput = field;
+        if (field != null) {
+            field.textProperty().addListener((o, a, b) -> refreshPlannedOutput());
+        }
+        refreshPlannedOutput();
+    }
+
+    private void refreshPlannedOutput() {
+        if (plannedOutput == null || plannedOutputRow == null) {
+            return;
+        }
+        String text = activeOutput == null || activeOutput.getText() == null ? "" : activeOutput.getText().trim();
+        plannedOutput.setText(text);
+        plannedOutput.setTooltip(text.isBlank() ? null : new Tooltip(text));
+        show(plannedOutputRow, !text.isBlank());
+    }
+
+    private static String describe(MediaInfo info) {
         StringBuilder sb = new StringBuilder();
         sb.append(f("info.duration", info.durationText()));
         MediaInfo.Stream v = info.firstVideo().orElse(null);
@@ -1336,9 +1608,29 @@ public final class MainView extends BorderPane {
         return sb.toString();
     }
 
+    private Theme themeFromPickers(String name, ColorPicker bg, ColorPicker surface, ColorPicker text, ColorPicker accent) {
+        String bgHex = toHex(bg.getValue());
+        String surfaceHex = toHex(surface.getValue());
+        String textHex = toHex(text.getValue());
+        String accentHex = toHex(accent.getValue());
+        boolean darkBg = luminance(bg.getValue()) < 0.45;
+        String surfaceAlt = toHex(mix(surface.getValue(), darkBg ? Color.WHITE : Color.BLACK, 0.08));
+        String border = toHex(mix(surface.getValue(), text.getValue(), 0.18));
+        String muted = toHex(mix(text.getValue(), bg.getValue(), 0.45));
+        String accentText = luminance(accent.getValue()) > 0.6 ? "#111827" : "#FFFFFF";
+        String themeName = name == null || name.isBlank() ? t("theme.defaultName") : name.trim();
+        return new Theme("", themeName, false, bgHex, surfaceHex, surfaceAlt, border,
+                textHex, muted, accentHex, accentText, "#DC2626", "#16A34A");
+    }
+
     private HBox fileRow(TextField field, String buttonText, boolean saveDialog, Consumer<File> onChosen) {
         Button browse = new Button(buttonText);
         browse.getStyleClass().add("ghost");
+        browse.setGraphic(Icons.icon(saveDialog ? Icons.SAVE : Icons.FILE, 15));
+        browse.setAlignment(Pos.CENTER_LEFT);
+        browse.setContentDisplay(ContentDisplay.LEFT);
+        browse.setGraphicTextGap(8);
+        lastBrowseButton = browse;
         browse.setOnAction(e -> {
             FileChooser chooser = new FileChooser();
             chooser.setTitle(saveDialog ? t("chooser.save") : t("chooser.open"));
@@ -1414,7 +1706,7 @@ public final class MainView extends BorderPane {
     private VBox card(String title, Node... children) {
         Label titleLabel = new Label(title);
         titleLabel.getStyleClass().add("section-title");
-        VBox box = new VBox(12);
+        VBox box = new VBox(14);
         box.getStyleClass().add("card");
         box.getChildren().add(titleLabel);
         box.getChildren().addAll(children);
