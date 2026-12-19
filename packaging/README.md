@@ -8,8 +8,7 @@ La version reste 0.1 (fichier `VERSION` à la racine).
 
 Construit dans `dist/` :
 
-- `turboffmpeg-0.1.jar` : application complète (Java 21 requis).
-- `turboffmpeg-installer-0.1.jar` : installateur Java (personnalisé ou portable, 19 langues).
+- `turboffmpeg-0.1.jar` : jar unique (application + installateur, personnalisé ou portable, 19 langues, Java 21 requis).
 - `turboffmpeg-0.1-linux-<arch>.tar.gz` : version portable avec runtime Java inclus (pas besoin de Java).
 - `turboffmpeg_0.1_<arch>.deb` : paquet Debian/Ubuntu (amd64 ou arm64).
 - `TurboFFMPEG-0.1-linux-<arch>.AppImage` : image unique pour toutes les distributions (télécharge `appimagetool` si absent).
@@ -34,8 +33,7 @@ Le spec utilisé est `packaging/linux/rpm/turboffmpeg.spec` (installe dans `/opt
 
 À lancer sur Windows (PowerShell 5+, JDK 21, Maven). Produit dans `dist\` :
 
-- `turboffmpeg-0.1.jar` : application (Java 21 requis).
-- `turboffmpeg-installer-0.1.jar` : installateur Java (personnalisé ou portable, 19 langues).
+- `turboffmpeg-0.1-windows-x64.jar` : jar unique (application + installateur, personnalisé ou portable, 19 langues, Java 21 requis).
 - `TurboFFMPEG-0.1-windows-x64-portable.zip` : application avec runtime Java inclus, sans installation. Le fichier `app\portable.txt` garde les réglages dans le dossier.
 - `TurboFFMPEG-0.1-windows-x64-setup.exe` : installateur classique (choix du dossier, raccourci bureau, menu Démarrer), avec runtime Java inclus. Demande le **WiX Toolset v3** (`candle.exe` et `light.exe` dans le PATH) : https://github.com/wixtoolset/wix3/releases ou `winget install WiXToolset.WiXToolset`. Sans WiX, le `.exe` est sauté avec un message.
 - `turboffmpeg-0.1-source.zip` et `SHA256SUMS`.
@@ -73,7 +71,7 @@ L'image démarre `Xvfb`, `fluxbox`, `x11vnc` et l'application. Voir `Dockerfile`
 
 Le fichier `.github/workflows/build.yml` construit tout sur les machines GitHub :
 
-- `linux-x64` (ubuntu-24.04) : `packaging/linux/build-linux.sh` avec `rpm` installé → `.deb`, `.rpm`, `.AppImage`, `.sh`, `.tar.gz`, `.jar`, installateur Java, sources.
+- `linux-x64` (ubuntu-24.04) : `packaging/linux/build-linux.sh` avec `rpm` installé → `.deb`, `.rpm`, `.AppImage`, `.sh`, `.tar.gz`, jar unique, sources.
 - `linux-arm64` (ubuntu-24.04-arm) : `packaging/raspberry-pi/build-pi.sh` → paquets ARM64.
 - `windows-x64` (windows-latest) : WiX installé si besoin, puis `packaging/windows/build-windows.ps1` → `.exe`, `.zip` portable, `.jar`.
 - `docker` : construit l'image et la pousse sur `ghcr.io/<proprietaire>/turboffmpeg:0.1` et `:latest`.

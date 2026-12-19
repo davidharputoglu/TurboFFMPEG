@@ -111,9 +111,9 @@ class InstallCoreTest {
     }
 
     @Test
-    void installerResourcesContainPayloadAndMessages() throws Exception {
-        assertTrue(InstallCoreTest.class.getResource("/payload/turboffmpeg.jar") != null,
-                "l'installateur doit contenir l'application");
+    void installerResourcesContainLegalFilesAndMessages() throws Exception {
+        assertTrue(InstallCoreTest.class.getResource("/payload/LICENSE") != null);
+        assertTrue(InstallCoreTest.class.getResource("/payload/NOTICE") != null);
         assertTrue(InstallCoreTest.class.getResource("/installer/messages_fr.properties") != null);
         assertTrue(InstallCoreTest.class.getResource("/installer/messages_en.properties") != null);
     }

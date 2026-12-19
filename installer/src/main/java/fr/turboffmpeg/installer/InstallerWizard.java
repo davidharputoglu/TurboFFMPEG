@@ -575,11 +575,11 @@ final class InstallerWizard extends JFrame {
         worker = new SwingWorker<>() {
             @Override
             protected InstallCore.Result doInBackground() throws Exception {
-                Path temp = Files.createTempDirectory("turboffmpeg-install");
                 publish(Lang.t("inst.step.extract"));
-                Path payload = extractResource("/payload/turboffmpeg.jar", temp.resolve("payload").resolve("turboffmpeg.jar"));
+                Path payload = selfArchive();
                 Path ffmpegDir = null;
                 if (options.installBundledFfmpeg()) {
+                    Path temp = Files.createTempDirectory("turboffmpeg-install");
                     ffmpegDir = temp.resolve("ffmpeg");
                     Files.createDirectories(ffmpegDir);
                     for (String name : List.of("ffmpeg", "ffmpeg.exe", "ffprobe", "ffprobe.exe")) {
@@ -636,6 +636,24 @@ final class InstallerWizard extends JFrame {
             }
         };
         worker.execute();
+    }
+
+    private Path selfArchive() throws IOException {
+        try {
+            var codeSource = InstallerWizard.class.getProtectionDomain().getCodeSource();
+            if (codeSource == null || codeSource.getLocation() == null) {
+                throw new IOException(Lang.t("inst.err.payload"));
+            }
+            Path archive = Path.of(codeSource.getLocation().toURI());
+            if (!Files.isRegularFile(archive)) {
+                throw new IOException(Lang.t("inst.err.payload"));
+            }
+            return archive;
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException(Lang.t("inst.err.payload"), e);
+        }
     }
 
     private Path extractResource(String resource, Path destination) throws IOException {

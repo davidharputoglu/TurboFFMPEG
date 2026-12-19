@@ -9,7 +9,7 @@
     <!-- Version figée sur 0.1 jusqu'à nouvel ordre explicite de l'auteur. -->
     <version>0.1</version>
     <name>TurboFFMPEG Installer</name>
-    <description>Installateur Java de TurboFFMPEG (installation personnalisée ou version portable)</description>
+    <description>Jar unique TurboFFMPEG : application et installateur (installation personnalisée ou version portable)</description>
     <url>https://github.com/davidharputoglu/TurboFFMPEG</url>
 
     <licenses>
@@ -60,7 +60,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
             </plugin>
-            <!-- Intègre l'application dans l'installateur, ainsi que le FFmpeg fourni s'il existe. -->
+            <!-- Copie les fichiers legaux et le FFmpeg fourni s'il existe. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-antrun-plugin</artifactId>
@@ -75,6 +75,24 @@
                         <configuration>
                             <target>
                                 <mkdir dir="${project.build.outputDirectory}/payload"/>
+                                <delete file="${project.build.outputDirectory}/payload/turboffmpeg.jar"/>
+                                <copy file="${project.basedir}/../LICENSE" tofile="${project.build.outputDirectory}/payload/LICENSE"/>
+                                <copy file="${project.basedir}/../NOTICE" tofile="${project.build.outputDirectory}/payload/NOTICE"/>
+                                <copy todir="${project.build.outputDirectory}/payload/ffmpeg" failonerror="false">
+                                    <fileset dir="${project.basedir}/ffmpeg" includes="*" excludes="README.txt"/>
+                                </copy>
+                            </target>
+                        </configuration>
+                    </execution>
+                    <!-- Fusionne l'application (JavaFX inclus) et l'installateur dans un seul jar. -->
+                    <execution>
+                        <id>merge-app</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
                                 <fail message="Archive application introuvable : ${app.jar}. Lancez d'abord mvn package à la racine.">
                                     <condition>
                                         <not>
@@ -82,12 +100,7 @@
                                         </not>
                                     </condition>
                                 </fail>
-                                <copy file="${app.jar}" tofile="${project.build.outputDirectory}/payload/turboffmpeg.jar"/>
-                                <copy file="${project.basedir}/../LICENSE" tofile="${project.build.outputDirectory}/payload/LICENSE"/>
-                                <copy file="${project.basedir}/../NOTICE" tofile="${project.build.outputDirectory}/payload/NOTICE"/>
-                                <copy todir="${project.build.outputDirectory}/payload/ffmpeg" failonerror="false">
-                                    <fileset dir="${project.basedir}/ffmpeg" includes="*" excludes="README.txt"/>
-                                </copy>
+                                <unzip src="${app.jar}" dest="${project.build.outputDirectory}" overwrite="true"/>
                             </target>
                         </configuration>
                     </execution>
@@ -100,7 +113,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>fr.turboffmpeg.installer.InstallerMain</mainClass>
+                            <mainClass>fr.turboffmpeg.installer.Bootstrap</mainClass>
                         </manifest>
                     </archive>
                 </configuration>

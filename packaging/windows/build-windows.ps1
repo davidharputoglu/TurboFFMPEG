@@ -1,6 +1,5 @@
 # Construit tous les paquets Windows :
-#   - jar portable (Java 21 requis)
-#   - installateur Java (installation personnalisee ou version portable)
+#   - jar unique (application + installateur, Java 21 requis)
 #   - version portable autonome (runtime Java inclus) en .zip
 #   - installateur .exe (si WiX Toolset est installe)
 #   - archive des sources et sommes SHA256
@@ -25,12 +24,11 @@ Write-Host "[1/6] Construction de l'application"
 mvn -q clean package
 if ($LASTEXITCODE -ne 0) { throw "Echec de mvn package." }
 
-Write-Host "[2/6] Construction de l'installateur Java"
+Write-Host "[2/6] Construction du jar unique (application + installateur)"
 mvn -q -f installer\pom.xml clean package
-if ($LASTEXITCODE -ne 0) { throw "Echec de la construction de l'installateur." }
+if ($LASTEXITCODE -ne 0) { throw "Echec de la construction du jar unique." }
 
-Copy-Item "target\turboffmpeg-$Version-app.jar" (Join-Path $Dist "turboffmpeg-$Version-windows-$Arch.jar") -Force
-Copy-Item "installer\target\turboffmpeg-installer-$Version.jar" (Join-Path $Dist "turboffmpeg-installer-$Version-windows-$Arch.jar") -Force
+Copy-Item "installer\target\turboffmpeg-installer-$Version.jar" (Join-Path $Dist "turboffmpeg-$Version-windows-$Arch.jar") -Force
 
 Write-Host "[3/6] Image applicative jpackage (runtime Java inclus)"
 $Stage = Join-Path $Root ".packaging-staging"

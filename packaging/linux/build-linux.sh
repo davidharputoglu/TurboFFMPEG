@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Construit tous les paquets Linux : jar, installateur Java, image applicative,
+# Construit tous les paquets Linux : jar unique (application + installateur), image applicative,
 # .deb, .rpm (si rpmbuild est present), .AppImage, .tar.gz portable, .sh autonome,
 # archives sources et sommes SHA256.
 # Usage : packaging/linux/build-linux.sh
@@ -41,7 +41,7 @@ fi
 echo "[1/8] Construction de l'application"
 mvn -q clean package $JAVAFX_VERSION
 
-echo "[2/8] Construction de l'installateur Java"
+echo "[2/8] Construction du jar unique (application + installateur)"
 mvn -q -f installer/pom.xml clean package
 
 echo "[3/8] Image applicative jpackage"
@@ -64,8 +64,7 @@ JAR_SUFFIX=""
 if [ "$ARCH" != "x86_64" ]; then
   JAR_SUFFIX="-linux-${ARCH}"
 fi
-cp "target/turboffmpeg-${VERSION}-app.jar" "$DIST/turboffmpeg-${VERSION}${JAR_SUFFIX}.jar"
-cp "installer/target/turboffmpeg-installer-${VERSION}.jar" "$DIST/turboffmpeg-installer-${VERSION}${JAR_SUFFIX}.jar"
+cp "installer/target/turboffmpeg-installer-${VERSION}.jar" "$DIST/turboffmpeg-${VERSION}${JAR_SUFFIX}.jar"
 
 echo "[4/8] Paquet portable .tar.gz"
 PORT_ROOT="$STAGE/portable"

@@ -46,10 +46,8 @@ Le dossier `dist/` contient les fichiers construits pour la version 0.1 (Linux x
 | Linux x64 | `TurboFFMPEG-0.1-linux-x86_64.AppImage` | Construit |
 | Linux x64 | `turboffmpeg-0.1-linux-x86_64.sh` (autonome) | Construit |
 | Linux x64 | `turboffmpeg-0.1-linux-x86_64.tar.gz` (portable) | Construit |
-| Linux x64 | `turboffmpeg-0.1.jar` (nécessite Java 21) | Construit |
-| Tous (Java) | `turboffmpeg-installer-0.1.jar` | Construit |
-| Windows x64 | `turboffmpeg-0.1-windows-x64.jar` | Construit (Java 21 requis) |
-| Windows x64 | `turboffmpeg-installer-0.1-windows-x64.jar` | Construit (Java 21 requis) |
+| Linux x64 | `turboffmpeg-0.1.jar` (application + installateur, Java 21 requis) | Construit |
+| Windows x64 | `turboffmpeg-0.1-windows-x64.jar` (application + installateur, Java 21 requis) | Construit |
 | Windows x64 | installation `.exe` + portable `.zip` sans Java | Script prêt (`packaging/windows/build-windows.ps1`), à lancer sur Windows avec JDK 21 et WiX |
 | Linux ARM64 / Raspberry Pi 3 (64 bits) | `.deb` arm64, `.tar.gz`, `.sh` | Script prêt (`packaging/raspberry-pi/build-pi.sh`), à lancer sur la machine ARM64 |
 | Linux RPM | `.rpm` | Spec et script prêts (`packaging/linux/build-rpm.sh`), à lancer sur une machine avec `rpmbuild` |
@@ -62,9 +60,9 @@ Chaque fichier de `dist/` a sa somme SHA256 dans `dist/SHA256SUMS`.
 
 Le workflow [.github/workflows/build.yml](.github/workflows/build.yml) construit ces fichiers sur les machines GitHub à chaque envoi sur `main` :
 
-- **Linux x64** : `.deb`, `.rpm`, `.AppImage`, `.sh`, `.tar.gz`, `.jar`, installateur Java, archives sources.
-- **Linux ARM64** (Raspberry Pi 64 bits) : `.deb`, `.AppImage`, `.sh`, `.tar.gz`, `.jar`, installateur Java.
-- **Windows x64** : `.exe` d'installation, `.zip` portable sans Java, `.jar`.
+- **Linux x64** : `.deb`, `.rpm`, `.AppImage`, `.sh`, `.tar.gz`, jar unique, archives sources.
+- **Linux ARM64** (Raspberry Pi 64 bits) : `.deb`, `.AppImage`, `.sh`, `.tar.gz`, jar unique.
+- **Windows x64** : `.exe` d'installation, `.zip` portable sans Java, jar unique.
 - **Docker** : image poussée sur `ghcr.io/davidharputoglu/turboffmpeg:0.1` et `:latest`.
 
 Les fichiers sont téléchargeables dans l'onglet **Actions** (artefacts de l'exécution). Pour créer une **Release GitHub** avec tous les fichiers, envoyer un tag `v0.1` :
@@ -113,8 +111,7 @@ Décompresser le fichier, puis lancer `bin/TurboFFMPEG`. Les réglages restent d
 
 ### Windows
 
-- Fichier `turboffmpeg-0.1-windows-x64.jar` : lancer avec `java -jar turboffmpeg-0.1-windows-x64.jar` (Java 21).
-- `turboffmpeg-installer-0.1-windows-x64.jar` : installateur Java (installation personnalisée ou version portable, choix de la langue).
+- Fichier `turboffmpeg-0.1-windows-x64.jar` : jar unique (application + installateur, Java 21). Lancé seul, il ouvre l'installateur (installation personnalisée ou version portable, choix de la langue).
 - Pour l'installation `.exe` et le `.zip` portable **sans Java**, builder sur Windows : `packaging\windows\build-windows.bat`. Le `.exe` demande le JDK 21 et le WiX Toolset (gratuit). Voir [packaging/README.md](packaging/README.md).
 
 ### Docker (Portainer, Compose et dérivés)
@@ -141,7 +138,7 @@ build.bat         # Windows
 packaging/linux/build-linux.sh   # tous les paquets Linux
 ```
 
-Produit notamment `target/turboffmpeg-0.1-app.jar` (application complète, JavaFX inclus, pour le système courant) et `installer/target/turboffmpeg-installer-0.1.jar`.
+Produit notamment le jar unique `installer/target/turboffmpeg-installer-0.1.jar` (application + installateur, JavaFX inclus, pour le système courant). `target/turboffmpeg-0.1-app.jar` reste l'archive interne de l'application, utilisée pour jpackage et Docker.
 
 L'archive de l'application contient les fichiers JavaFX du système où elle est construite. Pour Windows, construisez sur Windows ou utilisez `-Djavafx.platform=win` pour l'archive `.jar` seule.
 

@@ -1,9 +1,9 @@
 name: Construire les paquets
 
 # Construit les fichiers d'installation sur les machines GitHub :
-#   - Linux x64 : .deb, .rpm, .AppImage, .sh autonome, .tar.gz portable, .jar, installateur Java, sources
-#   - Windows x64 : .exe d'installation, .zip portable sans Java, .jar
-#   - Linux ARM64 (Raspberry Pi 3/4/5 64 bits) : .deb, .tar.gz, .sh, .jar
+#   - Linux x64 : .deb, .rpm, .AppImage, .sh autonome, .tar.gz portable, jar unique, sources
+#   - Windows x64 : .exe d'installation, .zip portable sans Java, jar unique
+#   - Linux ARM64 (Raspberry Pi 3/4/5 64 bits) : .deb, .tar.gz, .sh, jar unique
 #   - Docker : image poussee sur GitHub Container Registry (ghcr.io)
 # Les fichiers sont attaches a chaque execution comme artefacts.
 # Sur main, une Release GitHub v<VERSION> est creee si elle n'existe pas encore ;
@@ -222,7 +222,8 @@ jobs:
             echo "Développé avec l'aide d'une intelligence artificielle (IA)."
             echo "Licence : GNU AGPL-3.0."
             echo ""
-            echo "Fichiers : Linux x64 et ARM64 (.deb, .rpm, .AppImage, .sh, .tar.gz, .jar), Windows x64 (.exe, portable .zip, .jar), archives sources, SHA256SUMS."
+            echo "Fichiers : Linux x64 et ARM64 (.deb, .rpm, .AppImage, .sh, .tar.gz, jar unique), Windows x64 (.exe, portable .zip, jar unique), archives sources, SHA256SUMS."
+            echo "Le jar unique contient l'application et l'installateur (mode personnalise ou portable, Java 21 requis)."
             echo "Image Docker : ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/turboffmpeg:${VERSION}"
           } > ../NOTES.md
 
@@ -239,6 +240,12 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "La Release $TAG existe deja : mise a jour des fichiers."
             gh release upload "$TAG" release/* --clobber
+            # Retire les anciens fichiers qui ne sont plus construits (ex. anciens jars installateur).
+            for old in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
+              if [ ! -f "release/$old" ]; then
+                gh release delete-asset "$TAG" "$old" -y >/dev/null 2>&1 || true
+              fi
+            done
             gh release edit "$TAG" --title "TurboFFMPEG ${TAG#v}" --notes-file NOTES.md
           else
             gh release create "$TAG" release/* --target "$GITHUB_SHA" --title "TurboFFMPEG ${TAG#v}" --notes-file NOTES.md
