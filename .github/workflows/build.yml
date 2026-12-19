@@ -6,7 +6,8 @@ name: Construire les paquets
 #   - Linux ARM64 (Raspberry Pi 3/4/5 64 bits) : .deb, .tar.gz, .sh, .jar
 #   - Docker : image poussee sur GitHub Container Registry (ghcr.io)
 # Les fichiers sont attaches a chaque execution comme artefacts.
-# Un tag v* (ex. v0.1) cree aussi une Release GitHub avec tous les fichiers.
+# Sur main, une Release GitHub v<VERSION> est creee si elle n'existe pas encore ;
+# un tag v* cree aussi une Release avec tous les fichiers.
 
 on:
   push:
@@ -184,8 +185,8 @@ jobs:
           docker push "${IMAGE}:latest"
 
   release:
-    name: Release GitHub (tag v*)
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Release GitHub
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     needs: [linux-x64, linux-arm64, windows-x64, docker]
     steps:
@@ -225,5 +226,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          gh release create "$TAG" release/* --title "TurboFFMPEG ${TAG#v}" --notes-file NOTES.md
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${VERSION}"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "La Release $TAG existe deja : rien a faire."
+            exit 0
+          fi
+          gh release create "$TAG" release/* --target "$GITHUB_SHA" --title "TurboFFMPEG ${TAG#v}" --notes-file NOTES.md
