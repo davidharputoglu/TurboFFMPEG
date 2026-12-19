@@ -911,7 +911,10 @@ public final class MainView extends BorderPane {
         crfScale.setPrefWidth(220);
         crfScale.setMaxWidth(220);
         VBox crfBlock = new VBox(4, new HBox(10, convCrf, convCrfLabel), crfScale);
-        addRow(grid, r++, t("convert.quality"), crfBlock);
+        String crfTip = t("convert.quality.tip");
+        addRow(grid, r++, t("convert.quality"), crfBlock, crfTip);
+        convCrf.setTooltip(new Tooltip(crfTip));
+        convCrfLabel.setTooltip(new Tooltip(crfTip));
         addRow(grid, r++, t("convert.targetSize"), targetBox);
         addRow(grid, r++, t("convert.resolution"), resolutionRow);
         addRow(grid, r++, t("convert.fps"), convFps);
@@ -1941,7 +1944,8 @@ public final class MainView extends BorderPane {
         addRow(grid, r++, t("convert.format"), batchContainer);
         addRow(grid, r++, t("convert.vcodec"), batchVideoCodec);
         VBox crfBlock = new VBox(4, new HBox(10, batchCrf, batchCrfLabel));
-        addRow(grid, r++, t("convert.quality"), crfBlock);
+        addRow(grid, r++, t("convert.quality"), crfBlock, t("convert.quality.tip"));
+        batchCrf.setTooltip(new Tooltip(t("convert.quality.tip")));
         addRow(grid, r++, t("convert.acodec"), batchAudioCodec);
         addRow(grid, r++, t("batch.folder"), folderBox);
         grid.add(batchHardware, 0, r++, 2, 1);
@@ -3361,10 +3365,20 @@ public final class MainView extends BorderPane {
     }
 
     private void addRow(GridPane grid, int rowIndex, String labelText, Node control) {
+        addRow(grid, rowIndex, labelText, control, null);
+    }
+
+    private void addRow(GridPane grid, int rowIndex, String labelText, Node control, String tooltipText) {
         Label l = new Label(labelText);
         l.getStyleClass().add("field-label");
         l.setMinWidth(190);
         l.setPrefWidth(190);
+        if (tooltipText != null && !tooltipText.isBlank()) {
+            Tooltip tip = new Tooltip(tooltipText);
+            tip.setWrapText(true);
+            tip.setMaxWidth(420);
+            l.setTooltip(tip);
+        }
         GridPane.setHgrow(control, Priority.ALWAYS);
         if (control instanceof Region reg) {
             reg.setMaxWidth(Double.MAX_VALUE);
