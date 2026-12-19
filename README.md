@@ -65,7 +65,7 @@
 - **Themes**: the main theme is turquoise; other built-in themes and custom themes are available.
 - **19 languages**: English, French, Portuguese, Spanish, Italian, Arabic, Turkish, Azerbaijani, Kazakh, Uzbek, Turkmen, Kyrgyz, Tatar, Bashkir, Uyghur, Crimean Tatar, Karakalpak, Chuvash and Sakha. Arabic and Uyghur are right-to-left.
 - **Web server mode**: use the application from a browser (Docker and Raspberry Pi) with `--web` or `WEB=1` in Docker.
-- **Updates**: the application checks for a newer release and shows a download link.
+- **Silent automatic updates**: the application checks for a newer release at startup. On AppImage, `.sh` and portable Linux installs, the update is downloaded, verified (SHA256) and installed without any dialog; it is active at the next start. Other packages show the download dialog. This can be turned off in Settings.
 
 ### Requirements
 
@@ -312,7 +312,7 @@ Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
 - **Thèmes** : le thème principal est turquoise ; autres thèmes fournis et thèmes personnalisés.
 - **19 langues** : français, anglais, portugais, espagnol, italien, arabe, turc, azéri, kazakh, ouzbek, turkmène, kirghize, tatar, bachkir, ouïghour, tatar de Crimée, karakalpak, tchouvache et sakha. L’arabe et l’ouïghour s’affichent de droite à gauche.
 - **Mode serveur web** : utiliser l’application depuis un navigateur (Docker et Raspberry Pi) avec `--web` ou `WEB=1` dans Docker.
-- **Mises à jour** : l’application vérifie la dernière version et affiche un lien de téléchargement.
+- **Mises à jour automatiques silencieuses** : l’application vérifie la dernière version au démarrage. Pour les AppImage, les installations `.sh` et les versions portables Linux, la mise à jour est téléchargée, vérifiée (SHA256) et installée sans dialogue ; elle est active au démarrage suivant. Les autres paquets affichent le dialogue de téléchargement. Ce choix se coupe dans les réglages.
 
 ### Prérequis
 
@@ -559,7 +559,7 @@ Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
 - **Temalar** : ana tema turkuazdır; diğer hazır temalar ve özel temalar da vardır.
 - **19 dil** : İngilizce, Fransızca, Portekizce, İspanyolca, İtalyanca, Arapça, Türkçe, Azerice, Kazakça, Özbekçe, Türkmence, Kırgızca, Tatarca, Başkurtça, Uygurca, Kırım Tatarcası, Karakalpakça, Çuvaşça ve Saha Türkçesi. Arapça ve Uygurca sağdan sola görüntülenir.
 - **Web sunucu modu** : uygulamayı tarayıcıdan kullanma (Docker ve Raspberry Pi) için `--web` veya Docker içinde `WEB=1`.
-- **Güncellemeler** : uygulama en son sürümü denetler ve indirme bağlantısı gösterir.
+- **Sessiz otomatik güncellemeler** : uygulama başlangıçta en son sürümü denetler. AppImage, `.sh` ve taşınabilir Linux kurulumlarında güncelleme iletişim kutusu olmadan indirilir, doğrulanır (SHA256) ve kurulur; sonraki başlatmada etkin olur. Diğer paketler indirme iletişim kutusunu gösterir. Bu seçenek ayarlardan kapatılabilir.
 
 ### Gereksinimler
 

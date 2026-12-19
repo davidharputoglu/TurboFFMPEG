@@ -9,6 +9,15 @@ public final class Launcher {
     }
 
     public static void main(String[] args) {
+        // Applique une mise à jour silencieuse preparee au demarrage precedent.
+        // Si une nouvelle instance a ete lancee, le processus courant s'arrete.
+        try {
+            if (fr.turboffmpeg.engine.AutoUpdater.applyPendingUpdate()) {
+                return;
+            }
+        } catch (RuntimeException e) {
+            System.err.println("Mise a jour : " + e.getMessage());
+        }
         if (args != null) {
             for (int i = 0; i < args.length; i++) {
                 if ("--web".equals(args[i])) {

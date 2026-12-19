@@ -119,6 +119,7 @@ public final class MainView extends BorderPane {
     private final Label queueLabel = new Label("");
     private final Deque<QueuedJob> pendingJobs = new ArrayDeque<>();
     private boolean sameOutputFolder = true;
+    private boolean autoUpdate = true;
     private Path defaultOutputDir;
     private final Label plannedOutput = new Label("");
     private HBox plannedOutputRow;
@@ -256,6 +257,7 @@ public final class MainView extends BorderPane {
         this.presets = new PresetStore(config.dir());
         SoundPlayer.setEnabled(!"false".equalsIgnoreCase(config.get("sound.enabled", "true")));
         sameOutputFolder = !"false".equalsIgnoreCase(config.get("output.sameFolder", "true"));
+        autoUpdate = !"false".equalsIgnoreCase(config.get("update.auto", "true"));
         String configuredOutDir = config.get("output.dir", "");
         if (configuredOutDir != null && !configuredOutDir.isBlank()) {
             try {
@@ -2249,6 +2251,9 @@ public final class MainView extends BorderPane {
         CheckBox soundBox = new CheckBox(t("settings.sounds"));
         soundBox.setSelected(SoundPlayer.isEnabled());
 
+        CheckBox autoUpdateBox = new CheckBox(t("settings.autoUpdate"));
+        autoUpdateBox.setSelected(autoUpdate);
+
         CheckBox sameFolderBox = new CheckBox(t("settings.sameFolder"));
         sameFolderBox.setSelected(sameOutputFolder);
         TextField outDirField = new TextField(config.get("output.dir", ""));
@@ -2294,6 +2299,7 @@ public final class MainView extends BorderPane {
                 langBox,
                 label(t("settings.languageNote")),
                 soundBox,
+                autoUpdateBox,
                 sameFolderBox,
                 outDirRow,
                 label(f("settings.mode", modeText)));
@@ -2310,6 +2316,8 @@ public final class MainView extends BorderPane {
             }
             SoundPlayer.setEnabled(soundBox.isSelected());
             config.set("sound.enabled", String.valueOf(soundBox.isSelected()));
+            autoUpdate = autoUpdateBox.isSelected();
+            config.set("update.auto", String.valueOf(autoUpdate));
             sameOutputFolder = sameFolderBox.isSelected();
             config.set("output.sameFolder", String.valueOf(sameOutputFolder));
             String outDirText = outDirField.getText() == null ? "" : outDirField.getText().trim();
@@ -2618,7 +2626,11 @@ public final class MainView extends BorderPane {
             final boolean error = failed;
             Platform.runLater(() -> {
                 if (found != null && UpdateChecker.isNewer(Version.CURRENT, found.tag())) {
-                    showUpdateDialog(found);
+                    if (autoUpdate && !userInitiated) {
+                        startSilentUpdate(found);
+                    } else {
+                        showUpdateDialog(found);
+                    }
                 } else if (userInitiated) {
                     if (error || found == null) {
                         setStatus(t("update.error"), true);
@@ -2628,6 +2640,40 @@ public final class MainView extends BorderPane {
                 }
             });
         }, "update-check");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /**
+     * Mise a jour silencieuse : telechargement en arriere-plan, verification SHA256,
+     * puis installation immediate (AppImage) ou au prochain demarrage (.sh / portable).
+     * Aucun dialogue n'est affiche ; un simple message apparait dans la barre d'etat.
+     */
+    private void startSilentUpdate(UpdateChecker.Release release) {
+        Thread t = new Thread(() -> {
+            try {
+                String version = fr.turboffmpeg.engine.AutoUpdater.normalizeVersion(release.tag());
+                fr.turboffmpeg.engine.AutoUpdater.Plan plan =
+                        fr.turboffmpeg.engine.AutoUpdater.planFor(version, config);
+                if (plan == null) {
+                    Platform.runLater(() -> showUpdateDialog(release));
+                    return;
+                }
+                fr.turboffmpeg.engine.AutoUpdater.PrepareResult result =
+                        fr.turboffmpeg.engine.AutoUpdater.prepare(plan, version, config);
+                String message = f(result == fr.turboffmpeg.engine.AutoUpdater.PrepareResult.INSTALLED_NOW
+                        ? "update.readyRestart" : "update.readyNextStart", version);
+                Platform.runLater(() -> {
+                    if (running) {
+                        appendLog(message);
+                    } else {
+                        setStatus(message, false);
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showUpdateDialog(release));
+            }
+        }, "update-silent");
         t.setDaemon(true);
         t.start();
     }
