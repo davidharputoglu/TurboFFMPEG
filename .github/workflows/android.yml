@@ -46,10 +46,11 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-latest
+          tag_name: android-0.2.3
           name: TurboFFMPEG Android 0.2.3 — APK
           prerelease: false
           make_latest: false
+          overwrite_files: true
           body: |
             APK Android de développement (signé avec la clé de debug).
             Version basée sur TurboFFMPEG 0.2.3. Voir docs/ANDROID.md.
