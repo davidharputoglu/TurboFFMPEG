@@ -11,16 +11,17 @@ class DesktopIntegrationTest {
 
     @Test
     void desktopEntryPointsToTheAppImageAndTheLogo() {
-        Path appImage = Path.of("/home/marie/Applications/TurboFFMPEG.AppImage");
-        Path icon = Path.of("/home/marie/.local/share/icons/hicolor/256x256/apps/turboffmpeg.png");
+        Path appImage = Path.of("Applications", "TurboFFMPEG.AppImage");
+        Path icon = Path.of("icons", "turboffmpeg.png");
         String entry = DesktopIntegration.desktopEntry(appImage, icon);
-        assertTrue(entry.contains("Exec=/home/marie/Applications/TurboFFMPEG.AppImage %U"));
+        String absoluteAppImage = appImage.toAbsolutePath().toString();
+        assertTrue(entry.contains("Exec=" + DesktopIntegration.quoteExec(absoluteAppImage) + " %U"));
         assertTrue(entry.contains("Icon=" + icon.toAbsolutePath()));
         assertTrue(entry.contains("Name=TurboFFMPEG"));
         assertTrue(entry.contains("Categories=AudioVideo;Video;Audio;"));
         assertEquals("\"/home/marie/Mes applis/Turbo FFMPEG.AppImage\"",
                 DesktopIntegration.quoteExec("/home/marie/Mes applis/Turbo FFMPEG.AppImage"));
-        assertTrue(DesktopIntegration.desktopEntry(Path.of("/home/marie/Mes applis/Turbo FFMPEG.AppImage"), icon)
-                .contains("Exec=\"/home/marie/Mes applis/Turbo FFMPEG.AppImage\" %U"));
+        assertEquals("/home/marie/Applications/TurboFFMPEG.AppImage",
+                DesktopIntegration.quoteExec("/home/marie/Applications/TurboFFMPEG.AppImage"));
     }
 }

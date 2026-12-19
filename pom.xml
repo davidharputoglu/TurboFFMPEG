@@ -6,8 +6,8 @@
 
     <groupId>fr.turboffmpeg</groupId>
     <artifactId>turboffmpeg</artifactId>
-    <!-- Version figée sur 0.1.3 jusqu'à nouvel ordre explicite de l'auteur. -->
-    <version>0.1.3</version>
+    <!-- Version figée sur 0.1.4 jusqu'à nouvel ordre explicite de l'auteur. -->
+    <version>0.1.4</version>
     <name>TurboFFMPEG</name>
     <description>Interface graphique moderne pour FFmpeg</description>
     <url>https://github.com/davidharputoglu/TurboFFMPEG</url>
@@ -106,7 +106,7 @@
                     <mainClass>fr.turboffmpeg.App</mainClass>
                 </configuration>
             </plugin>
-            <!-- Construit l'archive complète de l'application : target/turboffmpeg-0.1.3-app.jar -->
+            <!-- Construit l'archive complète de l'application : target/turboffmpeg-0.1.4-app.jar -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>

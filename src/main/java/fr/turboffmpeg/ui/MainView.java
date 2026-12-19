@@ -2927,7 +2927,11 @@ public final class MainView extends BorderPane {
 
         Button checkUpdates = new Button(t("update.check"));
         checkUpdates.getStyleClass().add("ghost");
-        checkUpdates.setOnAction(e -> checkForUpdates(true));
+        checkUpdates.setOnAction(e -> {
+            // Ferme À propos pour que le résultat (ou la mise à jour) soit visible dans la fenêtre principale.
+            dialog.close();
+            Platform.runLater(() -> checkForUpdates(true));
+        });
 
         VBox box = new VBox(6, brandRow, new Separator(),
                 authorLabel, emailLabel, aiLabel, copyrightLabel, new Separator(),
@@ -3140,8 +3144,8 @@ public final class MainView extends BorderPane {
     }
 
     private void checkForUpdates(boolean userInitiated) {
-        if (binaries == null && !userInitiated) {
-            // Pas bloquant : la vérification reste possible depuis À propos.
+        if (userInitiated) {
+            setStatus(t("update.checking"), false, false);
         }
         Thread t = new Thread(() -> {
             UpdateChecker.Release release = null;
@@ -3155,7 +3159,7 @@ public final class MainView extends BorderPane {
             final boolean error = failed;
             Platform.runLater(() -> {
                 if (found != null && UpdateChecker.isNewer(Version.CURRENT, found.tag())) {
-                    if (autoUpdate && !userInitiated) {
+                    if (autoUpdate) {
                         startSilentUpdate(found);
                     } else {
                         showUpdateDialog(found);
