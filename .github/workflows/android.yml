@@ -47,8 +47,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: TurboFFMPEG Android (dernière version)
-          prerelease: true
+          name: TurboFFMPEG Android 0.2.3 — APK
+          prerelease: false
+          make_latest: false
           body: |
             APK Android de développement (signé avec la clé de debug).
             Version basée sur TurboFFMPEG 0.2.3. Voir docs/ANDROID.md.
