@@ -176,6 +176,22 @@ class CommandBuilderTest {
 
         List<String> remove = CommandBuilder.removeSubtitles(IN, OUT);
         assertTrue(remove.contains("-sn"));
+
+        // Plusieurs fichiers de sous-titres ajoutes en une fois.
+        List<String> multi = CommandBuilder.addSubtitles(IN, List.of(
+                new CommandBuilder.SubtitleInput(subs, "fra", "Francais"),
+                new CommandBuilder.SubtitleInput(Path.of("/media/english.srt"), "eng", "English")),
+                OUT, 1, false, false);
+        assertTrue(multi.contains("1:s:0"));
+        assertTrue(multi.contains("2:s:0"));
+        assertEquals("srt", multi.get(multi.indexOf("-c:s") + 1));
+        assertTrue(multi.contains("language=fra"));
+        assertTrue(multi.contains("language=eng"));
+        assertTrue(multi.contains("title=Francais"));
+        assertTrue(multi.contains("title=English"));
+        // Index des metadonnees decale par la piste de sous-titres deja presente.
+        assertTrue(multi.contains("-metadata:s:s:1"));
+        assertTrue(multi.contains("-metadata:s:s:2"));
     }
 
     @Test

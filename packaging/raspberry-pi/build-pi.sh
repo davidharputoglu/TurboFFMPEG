@@ -20,7 +20,7 @@ case "$ARCH" in
     echo "Solutions :"
     echo "  1. Installer un Raspberry Pi OS 64 bits (compatible Raspberry Pi 3) puis relancer ce script."
     echo "  2. Construire un .deb arm64 sur une machine arm64 (ou via Docker) et l'installer avec :"
-    echo "       sudo apt install ./turboffmpeg_0.1.8_arm64.deb"
+    echo "       sudo apt install ./turboffmpeg_0.1.9_arm64.deb"
     echo "  3. Utiliser l'image Docker (packaging/docker) sur une machine plus puissante."
     exit 1
     ;;

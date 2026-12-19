@@ -130,14 +130,69 @@ public final class AppConfig {
         }
     }
 
-    public void save() {
+    /**
+     * Enregistre les réglages. Écrit d'abord un fichier temporaire puis le renomme,
+     * pour ne jamais laisser un fichier de réglages à moitié écrit.
+     * @return true si l'enregistrement a réussi.
+     */
+    public boolean save() {
         try {
             Files.createDirectories(dir);
-            try (Writer w = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) {
+            Path target = file();
+            Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
+            try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
                 props.store(w, "TurboFFMPEG");
             }
+            try {
+                Files.move(tmp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException atomicFailed) {
+                Files.move(tmp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private Path openSubtitlesKeyFile() {
+        return dir.resolve("opensubtitles.key");
+    }
+
+    /** Clé API OpenSubtitles : config.properties, puis fichier de secours opensubtitles.key. */
+    public String openSubtitlesKey() {
+        String key = get("opensubtitles.apiKey", "");
+        if (key != null && !key.isBlank()) {
+            return key.trim();
+        }
+        Path backup = openSubtitlesKeyFile();
+        if (Files.isRegularFile(backup)) {
+            try {
+                return Files.readString(backup, StandardCharsets.UTF_8).trim();
+            } catch (IOException ignored) {
+                // Fichier de secours illisible.
+            }
+        }
+        return "";
+    }
+
+    /**
+     * Enregistre la clé API OpenSubtitles dans les réglages et dans un fichier de secours,
+     * pour qu'elle soit conservée même si le fichier de réglages est réécrit ou perdu.
+     */
+    public void setOpenSubtitlesKey(String key) {
+        String k = key == null ? "" : key.trim();
+        set("opensubtitles.apiKey", k);
+        Path backup = openSubtitlesKeyFile();
+        try {
+            if (k.isEmpty()) {
+                Files.deleteIfExists(backup);
+            } else {
+                Files.createDirectories(dir);
+                Files.writeString(backup, k, StandardCharsets.UTF_8);
+            }
         } catch (IOException ignored) {
-            // On ne bloque pas l'utilisateur si l'enregistrement échoue.
+            // Le fichier de secours est un plus : la valeur reste dans config.properties.
         }
     }
 

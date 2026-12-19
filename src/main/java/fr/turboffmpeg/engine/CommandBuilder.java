@@ -647,17 +647,35 @@ public final class CommandBuilder {
 
     // ---------- Sous-titres ----------
 
+    /** Un fichier de sous-titres à ajouter, avec sa langue et son titre de piste. */
+    public record SubtitleInput(Path file, String language, String title) {
+    }
+
     /**
      * mode : "embed" (piste intégrée), "burn" (incrusté dans l'image), "extract", "remove".
      */
     public static List<String> addSubtitles(Path video, Path subtitles, Path output, String language,
                                             String title, boolean burn, boolean mp4Output) {
+        return addSubtitles(video, List.of(new SubtitleInput(subtitles, language, title)), output, 0, burn, mp4Output);
+    }
+
+    /**
+     * Ajoute un nombre illimité de fichiers de sous-titres au choix.
+     * existingSubtitleCount : nombre de pistes de sous-titres déjà présentes dans la vidéo source
+     * (pour numéroter correctement les titres de piste).
+     */
+    public static List<String> addSubtitles(Path video, List<SubtitleInput> subtitles, Path output,
+                                            int existingSubtitleCount, boolean burn, boolean mp4Output) {
+        if (subtitles == null || subtitles.isEmpty()) {
+            throw new IllegalArgumentException("Aucun sous-titre à ajouter.");
+        }
         List<String> a = new ArrayList<>();
         if (burn) {
+            Path subtitlesFile = subtitles.get(0).file();
             a.add("-i");
             a.add(video.toString());
             a.add("-vf");
-            a.add("subtitles=" + escapeFilterPath(subtitles));
+            a.add("subtitles=" + escapeFilterPath(subtitlesFile));
             a.add("-c:v");
             a.add("libx264");
             a.add("-crf");
@@ -671,30 +689,38 @@ public final class CommandBuilder {
         }
         a.add("-i");
         a.add(video.toString());
-        a.add("-i");
-        a.add(subtitles.toString());
+        for (SubtitleInput sub : subtitles) {
+            a.add("-i");
+            a.add(sub.file().toString());
+        }
         a.add("-map");
         a.add("0:v?");
         a.add("-map");
         a.add("0:a?");
         a.add("-map");
         a.add("0:s?");
-        a.add("-map");
-        a.add("1:s:0");
+        for (int i = 0; i < subtitles.size(); i++) {
+            a.add("-map");
+            a.add((i + 1) + ":s:0");
+        }
         a.add("-c:v");
         a.add("copy");
         a.add("-c:a");
         a.add("copy");
         a.add("-c:s");
         a.add(mp4Output ? "mov_text" : "srt");
-        int subtitleIndex = 0;
-        if (language != null && !language.isBlank()) {
-            a.add("-metadata:s:s:" + subtitleIndex);
-            a.add("language=" + language.trim());
-        }
-        if (title != null && !title.isBlank()) {
-            a.add("-metadata:s:s:" + subtitleIndex);
-            a.add("title=" + title.trim());
+        int base = Math.max(0, existingSubtitleCount);
+        for (int i = 0; i < subtitles.size(); i++) {
+            SubtitleInput sub = subtitles.get(i);
+            int subtitleIndex = base + i;
+            if (sub.language() != null && !sub.language().isBlank()) {
+                a.add("-metadata:s:s:" + subtitleIndex);
+                a.add("language=" + sub.language().trim());
+            }
+            if (sub.title() != null && !sub.title().isBlank()) {
+                a.add("-metadata:s:s:" + subtitleIndex);
+                a.add("title=" + sub.title().trim());
+            }
         }
         a.add(output.toString());
         return a;

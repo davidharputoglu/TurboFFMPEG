@@ -263,7 +263,12 @@ public final class MainView extends BorderPane {
     private VBox subStreamBox;
     private TextField subVideo;
     private TextField subOutput;
-    private TextField subFile;
+    private ListView<SubtitleEntry> subFilesList;
+    private final ObservableList<SubtitleEntry> subEntries = FXCollections.observableArrayList();
+    private Button subAddFilesButton;
+    private Button subRemoveFilesButton;
+    private boolean subEntryUpdating;
+    private int subExistingCount;
     private ComboBox<String> subLanguage;
     private TextField subTitle;
     private ComboBox<String> subStream;
@@ -287,6 +292,31 @@ public final class MainView extends BorderPane {
     private static final int SUBS_BURN = 1;
     private static final int SUBS_EXTRACT = 2;
     private static final int SUBS_REMOVE = 3;
+
+    /** Un fichier de sous-titres ajouté manuellement (nombre illimité). */
+    private static final class SubtitleEntry {
+        final Path file;
+        String language;
+        String title;
+
+        SubtitleEntry(Path file, String language, String title) {
+            this.file = file;
+            this.language = language == null ? "" : language;
+            this.title = title == null ? "" : title;
+        }
+
+        String display() {
+            String name = file.getFileName() == null ? file.toString() : file.getFileName().toString();
+            StringBuilder sb = new StringBuilder(name);
+            if (language != null && !language.isBlank()) {
+                sb.append(" [").append(language).append("]");
+            }
+            if (title != null && !title.isBlank()) {
+                sb.append(" · ").append(title);
+            }
+            return sb.toString();
+        }
+    }
 
     public MainView(AppConfig config, ThemeManager themes) {
         this.config = config;
@@ -1816,8 +1846,6 @@ public final class MainView extends BorderPane {
         subVideo.setPromptText(t("subs.prompt.video"));
         subOutput = new TextField();
         subOutput.setPromptText(t("subs.prompt.output"));
-        subFile = new TextField();
-        subFile.setPromptText(t("subs.prompt.file"));
         subLanguage = new ComboBox<>();
         subLanguage.getItems().setAll("", "fra", "eng", "spa", "deu", "ita", "por", "nld", "ara", "jpn", "tur");
         subLanguage.setValue("fra");
@@ -1832,10 +1860,60 @@ public final class MainView extends BorderPane {
         HBox videoRow = fileRow(subVideo, t("common.chooseVideo"), false, file -> setSubVideoInput(file.toPath()));
         subBrowseButton = lastBrowseButton;
         HBox outputRow = fileRow(subOutput, t("common.saveAs"), true, file -> subOutput.setText(file.getAbsolutePath()));
-        HBox subFileRow = fileRow(subFile, t("subs.choose"), false, file -> subFile.setText(file.getAbsolutePath()));
+
+        subFilesList = new ListView<>(subEntries);
+        subFilesList.setPrefHeight(96);
+        Label subFilesPlaceholder = new Label(t("subs.prompt.file"));
+        subFilesPlaceholder.getStyleClass().add("hint");
+        subFilesPlaceholder.setWrapText(true);
+        subFilesList.setPlaceholder(subFilesPlaceholder);
+        subFilesList.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(SubtitleEntry entry, boolean empty) {
+                super.updateItem(entry, empty);
+                setText(empty || entry == null ? null : entry.display());
+            }
+        });
+        subAddFilesButton = new Button(t("subs.addFiles"));
+        subAddFilesButton.getStyleClass().add("ghost");
+        subAddFilesButton.setOnAction(e -> chooseSubtitleFiles());
+        subRemoveFilesButton = new Button(t("subs.removeFile"));
+        subRemoveFilesButton.getStyleClass().add("ghost");
+        subRemoveFilesButton.setDisable(true);
+        subRemoveFilesButton.setOnAction(e -> {
+            int idx = subFilesList.getSelectionModel().getSelectedIndex();
+            if (idx >= 0 && idx < subEntries.size()) {
+                subEntries.remove(idx);
+                if (!subEntries.isEmpty()) {
+                    subFilesList.getSelectionModel().select(Math.min(idx, subEntries.size() - 1));
+                } else {
+                    syncSubEntryFields();
+                }
+            }
+        });
+        HBox subFilesButtons = new HBox(8, subAddFilesButton, subRemoveFilesButton);
+        subFilesButtons.setAlignment(Pos.CENTER_LEFT);
+        subFilesList.getSelectionModel().selectedItemProperty().addListener((o, old, sel) -> syncSubEntryFields());
+        subLanguage.valueProperty().addListener((o, a, b) -> {
+            if (!subEntryUpdating) {
+                updateSelectedSubEntry();
+            }
+        });
+        subLanguage.getEditor().textProperty().addListener((o, a, b) -> {
+            if (!subEntryUpdating) {
+                updateSelectedSubEntry();
+            }
+        });
+        subTitle.textProperty().addListener((o, a, b) -> {
+            if (!subEntryUpdating) {
+                updateSelectedSubEntry();
+            }
+        });
 
         subFileBox = new VBox(10,
-                row(t("subs.file"), subFileRow),
+                label(t("subs.file")),
+                subFilesList,
+                subFilesButtons,
                 row(t("subs.lang"), subLanguage),
                 row(t("subs.trackTitle"), subTitle));
         subStreamBox = new VBox(10, row(t("subs.stream"), subStream));
@@ -1886,7 +1964,7 @@ public final class MainView extends BorderPane {
         HBox onlineButtons = new HBox(8, onlineSearchButton, onlineImportButton);
         onlineButtons.setAlignment(Pos.CENTER_LEFT);
         onlineInfo = new MessageBar();
-        onlineInfo.setMessage(t("settings.opensubtitles.hint"), "info");
+        onlineInfo.setMessage(onlineInfoText(), "info");
         onlineBox = new VBox(10,
                 label(t("subs.online.title")),
                 row(t("subs.online.query"), onlineQuery),
@@ -1924,10 +2002,12 @@ public final class MainView extends BorderPane {
         subVideo.setText(file.toString());
         setOnlineQueryFromVideo(file);
         updateSubSuggestion();
+        subExistingCount = 0;
         probeAsync(file, info -> Platform.runLater(() -> {
             if (subInfo == null) {
                 return;
             }
+            subExistingCount = info.subtitles().size();
             subInfo.setMediaInfo(info, null);
             subStream.getItems().clear();
             int n = 0;
@@ -1954,9 +2034,16 @@ public final class MainView extends BorderPane {
 
     private void onSubModeChanged() {
         int mode = subMode.getSelectionModel().getSelectedIndex();
+        if (mode == SUBS_BURN && subEntries.size() > 1) {
+            subEntries.setAll(subEntries.get(0));
+            if (subFilesList != null) {
+                subFilesList.getSelectionModel().select(0);
+            }
+        }
         show(subFileBox, mode == SUBS_ADD || mode == SUBS_BURN);
         show(onlineBox, mode == SUBS_ADD || mode == SUBS_BURN);
         show(subStreamBox, mode == SUBS_EXTRACT);
+        updateSubFileControls();
         if (mode == SUBS_EXTRACT) {
             subOutput.setPromptText(t("subs.prompt.outputExtract"));
         } else if (mode == SUBS_REMOVE) {
@@ -2016,7 +2103,7 @@ public final class MainView extends BorderPane {
             onlineImportButton.setDisable(true);
         }
         if (onlineInfo != null) {
-            onlineInfo.setMessage(t("settings.opensubtitles.hint"), "info");
+            onlineInfo.setMessage(onlineInfoText(), "info");
         }
     }
 
@@ -2030,7 +2117,7 @@ public final class MainView extends BorderPane {
             return;
         }
         String lang = onlineLanguage == null ? null : onlineLanguage.getValue();
-        String key = config.get("opensubtitles.apiKey", "");
+        String key = config.openSubtitlesKey();
         ComboBox<OnlineSubtitles.Result> resultsBox = onlineResults;
         Button searchBtn = onlineSearchButton;
         Button importBtn = onlineImportButton;
@@ -2111,7 +2198,7 @@ public final class MainView extends BorderPane {
             dir = video.toAbsolutePath().getParent();
         }
         Path destination = dir.resolve(base + "." + safeLang + ".srt");
-        String key = config.get("opensubtitles.apiKey", "");
+        String key = config.openSubtitlesKey();
         Button searchBtn = onlineSearchButton;
         Button importBtn = onlineImportButton;
         MessageBar info = onlineInfo;
@@ -2128,20 +2215,10 @@ public final class MainView extends BorderPane {
                     }
                     searchBtn.setDisable(false);
                     importBtn.setDisable(false);
-                    if (subFile != null) {
-                        subFile.setText(destination.toString());
-                    }
-                    if (subLanguage != null) {
-                        String iso = iso3(finalSafeLang);
-                        if (iso != null) {
-                            subLanguage.setValue(iso);
-                        } else {
-                            subLanguage.setValue(finalSafeLang);
-                        }
-                    }
-                    if (subTitle != null && (subTitle.getText() == null || subTitle.getText().isBlank())) {
-                        subTitle.setText(result.title() + (result.year() != null ? " (" + result.year() + ")" : ""));
-                    }
+                    String iso = iso3(finalSafeLang);
+                    String entryLang = iso == null ? finalSafeLang : iso;
+                    String entryTitle = result.title() + (result.year() != null ? " (" + result.year() + ")" : "");
+                    addSubtitleEntry(destination, entryLang, entryTitle);
                     updateSubSuggestion();
                     String done = f("subs.online.imported", destination.getFileName().toString());
                     info.setMessage(done, "ok");
@@ -2193,6 +2270,149 @@ public final class MainView extends BorderPane {
             case "uk" -> "ukr";
             default -> null;
         };
+    }
+
+    private String onlineInfoText() {
+        return config.openSubtitlesKey().isBlank()
+                ? t("settings.opensubtitles.hint") : t("settings.opensubtitles.saved");
+    }
+
+    /** Ouvre un selecteur pour ajouter un ou plusieurs fichiers de sous-titres (sans limite). */
+    private void chooseSubtitleFiles() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(t("subs.choose"));
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                "Sous-titres", "*.srt", "*.ass", "*.ssa", "*.vtt", "*.sub"));
+        javafx.stage.Window owner = getScene() == null ? null : getScene().getWindow();
+        List<File> files = chooser.showOpenMultipleDialog(owner);
+        if (files == null || files.isEmpty()) {
+            return;
+        }
+        for (File f : files) {
+            addSubtitleEntry(f.toPath(), guessSubLanguage(f.getName()), "");
+        }
+    }
+
+    /** Ajoute un fichier de sous-titres a la liste (sans limite). En mode Bruler, seul le premier est garde. */
+    private void addSubtitleEntry(Path file, String language, String title) {
+        if (file == null || subFilesList == null) {
+            return;
+        }
+        SubtitleEntry entry = new SubtitleEntry(file.toAbsolutePath().normalize(),
+                language == null ? "" : language.trim(), title == null ? "" : title.trim());
+        int mode = subMode == null ? -1 : subMode.getSelectionModel().getSelectedIndex();
+        if (mode == SUBS_BURN && !subEntries.isEmpty()) {
+            subEntries.set(0, entry);
+            subFilesList.getSelectionModel().select(0);
+        } else {
+            subEntries.add(entry);
+            subFilesList.getSelectionModel().select(entry);
+        }
+        syncSubEntryFields();
+    }
+
+    private void syncSubEntryFields() {
+        SubtitleEntry sel = subFilesList == null ? null : subFilesList.getSelectionModel().getSelectedItem();
+        if (subLanguage != null && subTitle != null) {
+            subEntryUpdating = true;
+            try {
+                String lang = sel == null ? "" : (sel.language == null ? "" : sel.language);
+                subLanguage.setValue(lang);
+                subLanguage.getEditor().setText(lang);
+                subTitle.setText(sel == null ? "" : (sel.title == null ? "" : sel.title));
+            } finally {
+                subEntryUpdating = false;
+            }
+        }
+        updateSubFileControls();
+    }
+
+    private void updateSelectedSubEntry() {
+        if (subFilesList == null) {
+            return;
+        }
+        SubtitleEntry sel = subFilesList.getSelectionModel().getSelectedItem();
+        if (sel == null) {
+            return;
+        }
+        String lang = subLanguage.getEditor().getText();
+        if ((lang == null || lang.isBlank()) && subLanguage.getValue() != null) {
+            lang = subLanguage.getValue();
+        }
+        sel.language = lang == null ? "" : lang.trim();
+        sel.title = subTitle.getText() == null ? "" : subTitle.getText().trim();
+        subFilesList.refresh();
+        updateSubFileControls();
+    }
+
+    private void updateSubFileControls() {
+        if (subFilesList == null) {
+            return;
+        }
+        boolean hasSel = subFilesList.getSelectionModel().getSelectedItem() != null;
+        boolean burn = subMode != null && subMode.getSelectionModel().getSelectedIndex() == SUBS_BURN;
+        if (subAddFilesButton != null) {
+            subAddFilesButton.setDisable(burn && subEntries.size() >= 1);
+        }
+        if (subRemoveFilesButton != null) {
+            subRemoveFilesButton.setDisable(!hasSel);
+        }
+        if (subLanguage != null) {
+            subLanguage.setDisable(!hasSel);
+        }
+        if (subTitle != null) {
+            subTitle.setDisable(!hasSel);
+        }
+    }
+
+    private String defaultSubLanguage() {
+        String ui = I18n.current() == null ? "fr" : I18n.current().toLowerCase(Locale.ROOT);
+        String iso = iso3(ui);
+        return iso == null ? "eng" : iso;
+    }
+
+    /** Devine la langue depuis le nom du fichier (ex. film.fr.srt, film.english.srt). */
+    private String guessSubLanguage(String fileName) {
+        String lower = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
+        String[][] map = {
+                {"fra", "fr", "french", "francais", "vf", "vff", "truefrench"},
+                {"eng", "en", "english"},
+                {"spa", "es", "spanish", "espanol"},
+                {"deu", "de", "german"},
+                {"ita", "it", "italian"},
+                {"por", "pt", "portuguese"},
+                {"nld", "nl", "dutch"},
+                {"ara", "ar", "arabic"},
+                {"tur", "tr", "turkish"},
+                {"jpn", "ja", "japanese"},
+                {"chi", "zh", "chinese"},
+                {"kor", "ko", "korean"},
+                {"rus", "ru", "russian"},
+                {"pol", "pl", "polish"},
+                {"swe", "sv", "swedish"},
+                {"dan", "da", "danish"},
+                {"fin", "fi", "finnish"},
+                {"nor", "no", "norwegian"},
+                {"cze", "cs", "czech"},
+                {"hun", "hu", "hungarian"},
+                {"rum", "ro", "romanian"},
+                {"gre", "el", "greek"},
+                {"heb", "he", "hebrew"},
+                {"hin", "hi", "hindi"},
+                {"ind", "id", "indonesian"},
+                {"ukr", "uk", "ukrainian"}
+        };
+        String[] tokens = lower.replaceAll("[^a-z0-9]+", " ").trim().split("\\s+");
+        for (String[] row : map) {
+            for (int k = 1; k < row.length; k++) {
+                for (String tok : tokens) {
+                    if (tok.equals(row[k])) {
+                        return row[0];
+                    }
+                }
+            }
+        }
+        return defaultSubLanguage();
     }
 
     // ---------- Page Traitement par lots ----------
@@ -2681,19 +2901,30 @@ public final class MainView extends BorderPane {
             return;
         }
         if (mode == SUBS_ADD || mode == SUBS_BURN) {
-            Path subs = filePath(subFile.getText(), t("subs.file"));
-            if (subs == null) {
-                return;
-            }
-            if (!CommandBuilder.isTextSubtitle(subs.getFileName().toString())) {
-                setStatus(t("error.subsType"), true);
+            if (subEntries.isEmpty()) {
+                setStatus(f("error.needInput", t("subs.file")), true);
                 return;
             }
             boolean burn = mode == SUBS_BURN;
+            List<CommandBuilder.SubtitleInput> inputs = new ArrayList<>();
+            int max = burn ? 1 : subEntries.size();
+            for (int i = 0; i < max; i++) {
+                SubtitleEntry entry = subEntries.get(i);
+                if (!Files.isRegularFile(entry.file)) {
+                    setStatus(f("error.notFound", entry.file), true);
+                    return;
+                }
+                String fileName = entry.file.getFileName() == null ? "" : entry.file.getFileName().toString();
+                if (!CommandBuilder.isTextSubtitle(fileName)) {
+                    setStatus(t("error.subsType"), true);
+                    return;
+                }
+                inputs.add(new CommandBuilder.SubtitleInput(entry.file, entry.language, entry.title));
+            }
             boolean mp4 = output.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp4");
-            String lang = subLanguage.getEditor().getText();
-            String title = subTitle.getText();
-            startJob(video, output, () -> CommandBuilder.addSubtitles(video, subs, output, lang, title, burn, mp4));
+            int existing = subExistingCount;
+            List<CommandBuilder.SubtitleInput> commandInputs = List.copyOf(inputs);
+            startJob(video, output, () -> CommandBuilder.addSubtitles(video, commandInputs, output, existing, burn, mp4));
         } else if (mode == SUBS_EXTRACT) {
             int index = subStream.getSelectionModel().getSelectedIndex();
             if (index < 0) {
@@ -3143,7 +3374,7 @@ public final class MainView extends BorderPane {
     }
 
     private void openSettingsDialog() {
-        Dialog<Void> dialog = new Dialog<>();
+        Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle(t("settings.title"));
         dialog.setHeaderText(t("settings.ffmpeg.header"));
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
@@ -3213,7 +3444,7 @@ public final class MainView extends BorderPane {
         });
         HBox outDirRow = new HBox(8, outDirField, chooseOutDir);
         HBox.setHgrow(outDirField, Priority.ALWAYS);
-        TextField openSubtitlesKeyField = new TextField(config.get("opensubtitles.apiKey", ""));
+        TextField openSubtitlesKeyField = new TextField(config.openSubtitlesKey());
         openSubtitlesKeyField.setPromptText(t("settings.opensubtitles"));
         openSubtitlesKeyField.setPrefWidth(360);
 
@@ -3237,8 +3468,8 @@ public final class MainView extends BorderPane {
         box.setPadding(new Insets(14));
         dialog.getDialogPane().setContent(box);
 
-        dialog.showAndWait();
-        if (dialog.getResult() != null) {
+        java.util.Optional<ButtonType> result = dialog.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
             String path = pathField.getText() == null ? "" : pathField.getText().trim();
             config.set("ffmpeg.path", path);
             String language = langBox.getValue();
@@ -3269,9 +3500,14 @@ public final class MainView extends BorderPane {
                 }
             }
             config.set("output.dir", defaultOutputDir == null ? "" : defaultOutputDir.toString());
-            config.set("opensubtitles.apiKey", openSubtitlesKeyField.getText() == null
-                    ? "" : openSubtitlesKeyField.getText().trim());
-            config.save();
+            config.setOpenSubtitlesKey(openSubtitlesKeyField.getText());
+            boolean saved = config.save();
+            if (onlineInfo != null) {
+                onlineInfo.setMessage(onlineInfoText(), "info");
+            }
+            if (!saved) {
+                setStatus(t("settings.saveError"), true);
+            }
             binaries = FfmpegLocator.locate(path);
             refreshSidebarFfmpeg();
             updateConvSuggestion();
@@ -3502,13 +3738,11 @@ public final class MainView extends BorderPane {
             }
             case SUBS -> {
                 Path video = null;
-                Path sub = null;
+                List<Path> subFiles = new ArrayList<>();
                 for (Path p : paths) {
                     String name = p.getFileName() == null ? "" : p.getFileName().toString();
                     if (CommandBuilder.isTextSubtitle(name)) {
-                        if (sub == null) {
-                            sub = p;
-                        }
+                        subFiles.add(p);
                     } else if (video == null) {
                         video = p;
                     }
@@ -3516,8 +3750,9 @@ public final class MainView extends BorderPane {
                 if (video != null) {
                     setSubVideoInput(video);
                 }
-                if (sub != null && subFile != null) {
-                    subFile.setText(sub.toString());
+                for (Path s : subFiles) {
+                    String name = s.getFileName() == null ? "" : s.getFileName().toString();
+                    addSubtitleEntry(s, guessSubLanguage(name), "");
                 }
             }
             case BATCH -> addBatchFiles(files);
