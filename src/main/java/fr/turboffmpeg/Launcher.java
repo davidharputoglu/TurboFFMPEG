@@ -18,6 +18,12 @@ public final class Launcher {
         } catch (RuntimeException e) {
             System.err.println("Mise a jour : " + e.getMessage());
         }
+        // AppImage : cree le raccourci de menu avec le logo (sans effet pour les autres paquets).
+        try {
+            DesktopIntegration.installAppImageShortcut();
+        } catch (RuntimeException e) {
+            System.err.println("Raccourci bureau : " + e.getMessage());
+        }
         if (args != null) {
             for (int i = 0; i < args.length; i++) {
                 if ("--web".equals(args[i])) {

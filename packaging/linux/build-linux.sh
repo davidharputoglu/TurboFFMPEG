@@ -148,16 +148,22 @@ exec "$HERE/bin/TurboFFMPEG" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
 cp packaging/icons/turboffmpeg.png "$APPDIR/turboffmpeg.png"
+ln -sf turboffmpeg.png "$APPDIR/.DirIcon"
+mkdir -p "$APPDIR/usr/share/icons/hicolor/256x256/apps" "$APPDIR/usr/share/applications"
+cp packaging/icons/turboffmpeg.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/turboffmpeg.png"
 cat > "$APPDIR/turboffmpeg.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=TurboFFMPEG
 Comment=Interface graphique pour FFmpeg
-Exec=TurboFFMPEG
+Exec=AppRun
 Icon=turboffmpeg
 Terminal=false
 Categories=AudioVideo;Video;Audio;
+StartupWMClass=TurboFFMPEG
+StartupNotify=true
 EOF
+cp "$APPDIR/turboffmpeg.desktop" "$APPDIR/usr/share/applications/turboffmpeg.desktop"
 cp README.md NOTICE LICENSE "$APPDIR/"
 # AppImage
 TOOL="${APPIMAGETOOL:-/tmp/appimagetool-${ARCH}.AppImage}"
