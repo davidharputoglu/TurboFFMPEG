@@ -197,6 +197,7 @@ public final class MainView extends BorderPane {
     private ComboBox<String> convAudioCodec;
     private Slider convCrf;
     private Label convCrfLabel;
+    private ComboBox<String> convDevice;
     private ComboBox<String> convResolution;
     private HBox convUpscaleBox;
     private TextField convUpscaleField;
@@ -836,8 +837,28 @@ public final class MainView extends BorderPane {
             updateConvSuggestion();
         });
 
+        // Appareil cible : remplit les reglages avec un profil pret a l'emploi.
+        convDevice = new ComboBox<>();
+        convDevice.getItems().setAll("none", "android", "androidAudio", "iphone", "windows", "mac", "tv",
+                "youtube", "mp3", "flac");
+        convDevice.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String value) {
+                return value == null ? "" : t("device." + value);
+            }
+
+            @Override
+            public String fromString(String text) {
+                return text;
+            }
+        });
+        convDevice.setValue("none");
+        convDevice.setMaxWidth(Double.MAX_VALUE);
+        convDevice.setOnAction(e -> applyDeviceProfile());
+
         GridPane grid = formGrid();
         int r = 0;
+        addRow(grid, r++, t("convert.device"), convDevice);
         addRow(grid, r++, t("convert.format"), convContainer);
         addRow(grid, r++, t("convert.vcodec"), convVideoCodec);
         Region crfSpacer = new Region();
@@ -993,6 +1014,9 @@ public final class MainView extends BorderPane {
         if (p == null || convContainer == null) {
             return;
         }
+        if (convDevice != null) {
+            convDevice.setValue("none");
+        }
         convContainer.setValue(p.container());
         convVideoCodec.setValue(p.videoCodec());
         convAudioCodec.setValue(p.audioCodec());
@@ -1067,6 +1091,41 @@ public final class MainView extends BorderPane {
         String value = convResolution.getValue();
         show(convUpscaleBox, "upscale".equals(value));
         show(convCustomBox, "custom".equals(value));
+    }
+
+    /** Remplit les reglages de conversion selon l'appareil choisi. */
+    private void applyDeviceProfile() {
+        if (convDevice == null || convContainer == null || convResolution == null) {
+            return;
+        }
+        String device = convDevice.getValue();
+        if (device == null || "none".equals(device)) {
+            return;
+        }
+        String container = switch (device) {
+            case "android", "iphone", "windows", "tv", "youtube" -> "mp4";
+            case "mac" -> "mov";
+            case "androidAudio" -> "m4a";
+            case "mp3" -> "mp3";
+            case "flac" -> "flac";
+            default -> null;
+        };
+        if (container == null) {
+            return;
+        }
+        convContainer.setValue(container);
+        onContainerChanged();
+        boolean video = !CommandBuilder.isAudioContainer(container);
+        if (video) {
+            convCrf.setValue(23);
+            convFps.setValue("auto");
+            convResolution.setValue("1920x1080");
+            convBitrate.setValue("192k");
+        } else if (!"flac".equals(container)) {
+            convBitrate.setValue("192k");
+        }
+        syncUpscaleBox();
+        updateConvSuggestion();
     }
 
     /** Resolution a passer a ffmpeg, ou null si le facteur d'agrandissement est invalide. */
