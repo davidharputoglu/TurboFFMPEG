@@ -205,8 +205,8 @@ jobs:
       - name: Verifier la presence de tous les fichiers
         run: |
           ls -la release
-          for f in *.deb *.rpm *.AppImage *.sh *.tar.gz *.exe *.zip; do
-            ls release/$f >/dev/null 2>&1 || { echo "Fichier manquant : $f"; exit 1; }
+          for pat in 'release/*.deb' 'release/*.rpm' 'release/*.AppImage' 'release/*.sh' 'release/*.tar.gz' 'release/*.exe' 'release/*.zip'; do
+            compgen -G "$pat" >/dev/null || { echo "Fichier manquant : $pat"; exit 1; }
           done
 
       - name: Sommes SHA256 et notes
@@ -225,16 +225,6 @@ jobs:
             echo "Fichiers : Linux x64 et ARM64 (.deb, .rpm, .AppImage, .sh, .tar.gz, .jar), Windows x64 (.exe, portable .zip, .jar), archives sources, SHA256SUMS."
             echo "Image Docker : ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/turboffmpeg:${VERSION}"
           } > ../NOTES.md
-
-      - name: Publier la liste des fichiers (si echec)
-        if: failure()
-        run: |
-          ls -la release > release-listing.txt || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f release-listing.txt || true
-          git commit -m "ci: liste des fichiers de Release [skip ci]" || true
-          git push origin HEAD:main || true
 
       - name: Creer la Release avec les fichiers
         env:

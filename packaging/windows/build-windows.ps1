@@ -51,7 +51,7 @@ jpackage --type app-image `
 if ($LASTEXITCODE -ne 0) { throw "Echec de jpackage app-image." }
 
 $App = Join-Path $Stage "jpackage\TurboFFMPEG"
-$Portable = Join-Path $Dist "TurboFFMPEG-$Version-windows-$Arch-portable"
+$Portable = Join-Path $Stage "TurboFFMPEG-$Version-windows-$Arch-portable"
 if (Test-Path $Portable) { Remove-Item -Recurse -Force $Portable }
 Copy-Item -Recurse $App $Portable
 # Marqueur de mode portable : reglages, themes et chemin FFmpeg dans le dossier.
