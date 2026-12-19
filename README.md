@@ -43,7 +43,7 @@
 
 ## <img src="src/main/resources/flags/en.png" alt="UK flag" width="28" height="21"> English
 
-> **Development version.** TurboFFMPEG is still in development. Some features may change. Current version: **0.2.2**.
+> **Development version.** TurboFFMPEG is still in development. Some features may change. Current version: **0.2.3**.
 
 ### Features
 
@@ -137,7 +137,7 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/in
 irm https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.ps1 | iex
 ```
 
-This downloads `TurboFFMPEG-0.2.2-windows-x64-setup.exe` from the latest release and starts the setup wizard. For the portable version without installation:
+This downloads `TurboFFMPEG-0.2.3-windows-x64-setup.exe` from the latest release and starts the setup wizard. For the portable version without installation:
 
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.ps1))) -Portable
@@ -149,28 +149,28 @@ All files are available on the [Releases](https://github.com/davidharputoglu/Tur
 
 | System | File | Installation |
 | --- | --- | --- |
-| Debian, Ubuntu, Mint (x64) | `turboffmpeg_0.2.2_amd64.deb` | `sudo apt install ./turboffmpeg_0.2.2_amd64.deb` then `turboffmpeg` |
-| Debian, Ubuntu, Raspberry Pi OS 64-bit (ARM64) | `turboffmpeg_0.2.2_arm64.deb` | `sudo apt install ./turboffmpeg_0.2.2_arm64.deb` then `turboffmpeg` |
-| Fedora, RHEL (x64) | `turboffmpeg-0.2.2-1.x86_64.rpm` | `sudo dnf install ./turboffmpeg-0.2.2-1.x86_64.rpm` then `turboffmpeg` |
-| Fedora, RHEL (ARM64) | `turboffmpeg-0.2.2-1.aarch64.rpm` | `sudo dnf install ./turboffmpeg-0.2.2-1.aarch64.rpm` then `turboffmpeg` |
-| Any Linux (x86_64) | `TurboFFMPEG-0.2.2-linux-x86_64.AppImage` | `chmod +x TurboFFMPEG-0.2.2-linux-x86_64.AppImage` then run it |
-| Any Linux (ARM64) | `TurboFFMPEG-0.2.2-linux-aarch64.AppImage` | `chmod +x TurboFFMPEG-0.2.2-linux-aarch64.AppImage` then run it |
-| Any Linux (x86_64) | `turboffmpeg-0.2.2-linux-x86_64.sh` | `./turboffmpeg-0.2.2-linux-x86_64.sh` |
-| Any Linux (ARM64) | `turboffmpeg-0.2.2-linux-aarch64.sh` | `./turboffmpeg-0.2.2-linux-aarch64.sh` |
-| Any Linux (x86_64) | `turboffmpeg-0.2.2-linux-x86_64.tar.gz` | Extract, then run `bin/TurboFFMPEG` |
-| Any Linux (ARM64) | `turboffmpeg-0.2.2-linux-aarch64.tar.gz` | Extract, then run `bin/TurboFFMPEG` |
-| All systems | `turboffmpeg-0.2.2.jar` | `java -jar turboffmpeg-0.2.2.jar` (Java 21) |
-| Windows x64 | `TurboFFMPEG-0.2.2-windows-x64-setup.exe` | Run the setup wizard |
-| Windows x64 | `TurboFFMPEG-0.2.2-windows-x64-portable.zip` | Extract, then run `TurboFFMPEG.exe` |
-| Windows x64 | `turboffmpeg-0.2.2-windows-x64.jar` | `java -jar turboffmpeg-0.2.2-windows-x64.jar` (Java 21) |
-| Docker | `ghcr.io/davidharputoglu/turboffmpeg:0.2.2` | See Docker below |
-| Source | `turboffmpeg-0.2.2-source.tar.gz` / `.zip` | See Build from source below |
+| Debian, Ubuntu, Mint (x64) | `turboffmpeg_0.2.3_amd64.deb` | `sudo apt install ./turboffmpeg_0.2.3_amd64.deb` then `turboffmpeg` |
+| Debian, Ubuntu, Raspberry Pi OS 64-bit (ARM64) | `turboffmpeg_0.2.3_arm64.deb` | `sudo apt install ./turboffmpeg_0.2.3_arm64.deb` then `turboffmpeg` |
+| Fedora, RHEL (x64) | `turboffmpeg-0.2.3-1.x86_64.rpm` | `sudo dnf install ./turboffmpeg-0.2.3-1.x86_64.rpm` then `turboffmpeg` |
+| Fedora, RHEL (ARM64) | `turboffmpeg-0.2.3-1.aarch64.rpm` | `sudo dnf install ./turboffmpeg-0.2.3-1.aarch64.rpm` then `turboffmpeg` |
+| Any Linux (x86_64) | `TurboFFMPEG-0.2.3-linux-x86_64.AppImage` | `chmod +x TurboFFMPEG-0.2.3-linux-x86_64.AppImage` then run it |
+| Any Linux (ARM64) | `TurboFFMPEG-0.2.3-linux-aarch64.AppImage` | `chmod +x TurboFFMPEG-0.2.3-linux-aarch64.AppImage` then run it |
+| Any Linux (x86_64) | `turboffmpeg-0.2.3-linux-x86_64.sh` | `./turboffmpeg-0.2.3-linux-x86_64.sh` |
+| Any Linux (ARM64) | `turboffmpeg-0.2.3-linux-aarch64.sh` | `./turboffmpeg-0.2.3-linux-aarch64.sh` |
+| Any Linux (x86_64) | `turboffmpeg-0.2.3-linux-x86_64.tar.gz` | Extract, then run `bin/TurboFFMPEG` |
+| Any Linux (ARM64) | `turboffmpeg-0.2.3-linux-aarch64.tar.gz` | Extract, then run `bin/TurboFFMPEG` |
+| All systems | `turboffmpeg-0.2.3.jar` | `java -jar turboffmpeg-0.2.3.jar` (Java 21) |
+| Windows x64 | `TurboFFMPEG-0.2.3-windows-x64-setup.exe` | Run the setup wizard |
+| Windows x64 | `TurboFFMPEG-0.2.3-windows-x64-portable.zip` | Extract, then run `TurboFFMPEG.exe` |
+| Windows x64 | `turboffmpeg-0.2.3-windows-x64.jar` | `java -jar turboffmpeg-0.2.3-windows-x64.jar` (Java 21) |
+| Docker | `ghcr.io/davidharputoglu/turboffmpeg:0.2.3` | See Docker below |
+| Source | `turboffmpeg-0.2.3-source.tar.gz` / `.zip` | See Build from source below |
 
 #### Debian / Ubuntu
 
 ```sh
-curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg_0.2.2_amd64.deb
-sudo apt install ./turboffmpeg_0.2.2_amd64.deb
+curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg_0.2.3_amd64.deb
+sudo apt install ./turboffmpeg_0.2.3_amd64.deb
 turboffmpeg
 ```
 
@@ -179,16 +179,16 @@ The package installs the application in `/opt/turboffmpeg`, the `turboffmpeg` co
 #### Fedora / RHEL
 
 ```sh
-sudo dnf install https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.2-1.x86_64.rpm
+sudo dnf install https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.3-1.x86_64.rpm
 turboffmpeg
 ```
 
 #### AppImage
 
 ```sh
-curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/TurboFFMPEG-0.2.2-linux-x86_64.AppImage
-chmod +x TurboFFMPEG-0.2.2-linux-x86_64.AppImage
-./TurboFFMPEG-0.2.2-linux-x86_64.AppImage
+curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/TurboFFMPEG-0.2.3-linux-x86_64.AppImage
+chmod +x TurboFFMPEG-0.2.3-linux-x86_64.AppImage
+./TurboFFMPEG-0.2.3-linux-x86_64.AppImage
 ```
 
 #### Standalone `.sh` package
@@ -196,23 +196,23 @@ chmod +x TurboFFMPEG-0.2.2-linux-x86_64.AppImage
 No administrator rights are needed. The application is installed in `~/.local/share/TurboFFMPEG` and the launcher in `~/.local/bin/turboffmpeg`.
 
 ```sh
-curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.2-linux-x86_64.sh
-chmod +x turboffmpeg-0.2.2-linux-x86_64.sh
-./turboffmpeg-0.2.2-linux-x86_64.sh
+curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.3-linux-x86_64.sh
+chmod +x turboffmpeg-0.2.3-linux-x86_64.sh
+./turboffmpeg-0.2.3-linux-x86_64.sh
 
 # Portable version in a folder
-./turboffmpeg-0.2.2-linux-x86_64.sh --portable /path/to/usb/TurboFFMPEG
+./turboffmpeg-0.2.3-linux-x86_64.sh --portable /path/to/usb/TurboFFMPEG
 
 # Other options
-./turboffmpeg-0.2.2-linux-x86_64.sh --help
-./turboffmpeg-0.2.2-linux-x86_64.sh --uninstall
+./turboffmpeg-0.2.3-linux-x86_64.sh --help
+./turboffmpeg-0.2.3-linux-x86_64.sh --uninstall
 ```
 
 #### Portable `.tar.gz` archive
 
 ```sh
-tar -xzf turboffmpeg-0.2.2-linux-x86_64.tar.gz
-./turboffmpeg-0.2.2-linux-x86_64/bin/TurboFFMPEG
+tar -xzf turboffmpeg-0.2.3-linux-x86_64.tar.gz
+./turboffmpeg-0.2.3-linux-x86_64/bin/TurboFFMPEG
 ```
 
 Settings stay in the `lib/app/data` folder of the archive.
@@ -220,22 +220,22 @@ Settings stay in the `lib/app/data` folder of the archive.
 #### Java `.jar`
 
 ```sh
-java -jar turboffmpeg-0.2.2.jar
+java -jar turboffmpeg-0.2.3.jar
 ```
 
 The single jar contains the application and the installer (custom or portable installation, 19 languages). Java 21 is required.
 
 #### Windows
 
-- **Installer**: run `TurboFFMPEG-0.2.2-windows-x64-setup.exe` and follow the wizard (install folder, desktop shortcut, Start menu).
-- **Portable**: extract `TurboFFMPEG-0.2.2-windows-x64-portable.zip` and run `TurboFFMPEG.exe`. Settings stay in the folder.
-- **Java jar**: `java -jar turboffmpeg-0.2.2-windows-x64.jar` opens the installer (Java 21 required).
+- **Installer**: run `TurboFFMPEG-0.2.3-windows-x64-setup.exe` and follow the wizard (install folder, desktop shortcut, Start menu).
+- **Portable**: extract `TurboFFMPEG-0.2.3-windows-x64-portable.zip` and run `TurboFFMPEG.exe`. Settings stay in the folder.
+- **Java jar**: `java -jar turboffmpeg-0.2.3-windows-x64.jar` opens the installer (Java 21 required).
 
 #### Raspberry Pi and ARM64
 
 The `install.sh` script detects Raspberry Pi OS (Debian family) and the architecture. On 64-bit systems it offers the `.deb` arm64, the AppImage arm64 or the source code; on 32-bit systems it offers the source code and explains the solutions.
 
-- **64-bit system** (Raspberry Pi 3, 4, 5 with Raspberry Pi OS 64-bit, or an ARM64 server): use `turboffmpeg_0.2.2_arm64.deb`, the ARM64 `.sh` package, the ARM64 AppImage, or the one-command install (it selects the `arm64` / `aarch64` files automatically).
+- **64-bit system** (Raspberry Pi 3, 4, 5 with Raspberry Pi OS 64-bit, or an ARM64 server): use `turboffmpeg_0.2.3_arm64.deb`, the ARM64 `.sh` package, the ARM64 AppImage, or the one-command install (it selects the `arm64` / `aarch64` files automatically).
 - **32-bit system** (Raspberry Pi 2, or Raspberry Pi 3 with Raspberry Pi OS 32-bit): JavaFX has no official desktop package for 32-bit ARM. Install Raspberry Pi OS 64-bit (compatible with the Raspberry Pi 3), or run the Docker image (web mode) on another machine. The script offers the source code for these systems.
 
 #### Docker (VNC or web mode)
@@ -243,7 +243,7 @@ The `install.sh` script detects Raspberry Pi OS (Debian family) and the architec
 ```sh
 docker run -d --name turboffmpeg -p 5900:5900 \
   -v turboffmpeg-config:/home/turbo/.turboffmpeg \
-  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.2
+  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.3
 ```
 
 The image starts a virtual screen (Xvfb), a VNC server on port 5900 and the application. Connect a VNC client to `localhost:5900`. Options: `VNC_PASSWORD`, `SCREEN`, `VNC=0` with a host X11 socket.
@@ -253,10 +253,10 @@ Web mode (browser only, no VNC):
 ```sh
 docker run -d --name turboffmpeg -p 8080:8080 -e WEB=1 \
   -v turboffmpeg-config:/home/turbo/.turboffmpeg \
-  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.2
+  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.3
 ```
 
-Then open `http://localhost:8080`. Change the port with `-e WEB_PORT=9000` (and adapt `-p`). From the command line: `java -jar turboffmpeg-0.2.2.jar --web --port 8080`. A `docker-compose.yml` file is provided in `packaging/docker/` for Portainer.
+Then open `http://localhost:8080`. Change the port with `-e WEB_PORT=9000` (and adapt `-p`). From the command line: `java -jar turboffmpeg-0.2.3.jar --web --port 8080`. A `docker-compose.yml` file is provided in `packaging/docker/` for Portainer.
 
 ### Build from source
 
@@ -290,7 +290,7 @@ Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
 
 ## <img src="src/main/resources/flags/fr.png" alt="Drapeau français" width="28" height="21"> Français
 
-> **Version de développement.** TurboFFMPEG est encore en développement. Certaines fonctions peuvent changer. Version actuelle : **0.2.2**.
+> **Version de développement.** TurboFFMPEG est encore en développement. Certaines fonctions peuvent changer. Version actuelle : **0.2.3**.
 
 ### Fonctions
 
@@ -384,7 +384,7 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/in
 irm https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.ps1 | iex
 ```
 
-Cette commande télécharge `TurboFFMPEG-0.2.2-windows-x64-setup.exe` depuis la dernière release et lance l’assistant d’installation. Pour la version portable sans installation :
+Cette commande télécharge `TurboFFMPEG-0.2.3-windows-x64-setup.exe` depuis la dernière release et lance l’assistant d’installation. Pour la version portable sans installation :
 
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.ps1))) -Portable
@@ -396,28 +396,28 @@ Tous les fichiers sont disponibles sur la page [Releases](https://github.com/dav
 
 | Système | Fichier | Installation |
 | --- | --- | --- |
-| Debian, Ubuntu, Mint (x64) | `turboffmpeg_0.2.2_amd64.deb` | `sudo apt install ./turboffmpeg_0.2.2_amd64.deb` puis `turboffmpeg` |
-| Debian, Ubuntu, Raspberry Pi OS 64 bits (ARM64) | `turboffmpeg_0.2.2_arm64.deb` | `sudo apt install ./turboffmpeg_0.2.2_arm64.deb` puis `turboffmpeg` |
-| Fedora, RHEL (x64) | `turboffmpeg-0.2.2-1.x86_64.rpm` | `sudo dnf install ./turboffmpeg-0.2.2-1.x86_64.rpm` puis `turboffmpeg` |
-| Fedora, RHEL (ARM64) | `turboffmpeg-0.2.2-1.aarch64.rpm` | `sudo dnf install ./turboffmpeg-0.2.2-1.aarch64.rpm` puis `turboffmpeg` |
-| Tout Linux (x86_64) | `TurboFFMPEG-0.2.2-linux-x86_64.AppImage` | `chmod +x TurboFFMPEG-0.2.2-linux-x86_64.AppImage` puis le lancer |
-| Tout Linux (ARM64) | `TurboFFMPEG-0.2.2-linux-aarch64.AppImage` | `chmod +x TurboFFMPEG-0.2.2-linux-aarch64.AppImage` puis le lancer |
-| Tout Linux (x86_64) | `turboffmpeg-0.2.2-linux-x86_64.sh` | `./turboffmpeg-0.2.2-linux-x86_64.sh` |
-| Tout Linux (ARM64) | `turboffmpeg-0.2.2-linux-aarch64.sh` | `./turboffmpeg-0.2.2-linux-aarch64.sh` |
-| Tout Linux (x86_64) | `turboffmpeg-0.2.2-linux-x86_64.tar.gz` | Décompresser, puis lancer `bin/TurboFFMPEG` |
-| Tout Linux (ARM64) | `turboffmpeg-0.2.2-linux-aarch64.tar.gz` | Décompresser, puis lancer `bin/TurboFFMPEG` |
-| Tous systèmes | `turboffmpeg-0.2.2.jar` | `java -jar turboffmpeg-0.2.2.jar` (Java 21) |
-| Windows x64 | `TurboFFMPEG-0.2.2-windows-x64-setup.exe` | Lancer l’assistant d’installation |
-| Windows x64 | `TurboFFMPEG-0.2.2-windows-x64-portable.zip` | Décompresser, puis lancer `TurboFFMPEG.exe` |
-| Windows x64 | `turboffmpeg-0.2.2-windows-x64.jar` | `java -jar turboffmpeg-0.2.2-windows-x64.jar` (Java 21) |
-| Docker | `ghcr.io/davidharputoglu/turboffmpeg:0.2.2` | Voir Docker ci-dessous |
-| Source | `turboffmpeg-0.2.2-source.tar.gz` / `.zip` | Voir Construire ci-dessous |
+| Debian, Ubuntu, Mint (x64) | `turboffmpeg_0.2.3_amd64.deb` | `sudo apt install ./turboffmpeg_0.2.3_amd64.deb` puis `turboffmpeg` |
+| Debian, Ubuntu, Raspberry Pi OS 64 bits (ARM64) | `turboffmpeg_0.2.3_arm64.deb` | `sudo apt install ./turboffmpeg_0.2.3_arm64.deb` puis `turboffmpeg` |
+| Fedora, RHEL (x64) | `turboffmpeg-0.2.3-1.x86_64.rpm` | `sudo dnf install ./turboffmpeg-0.2.3-1.x86_64.rpm` puis `turboffmpeg` |
+| Fedora, RHEL (ARM64) | `turboffmpeg-0.2.3-1.aarch64.rpm` | `sudo dnf install ./turboffmpeg-0.2.3-1.aarch64.rpm` puis `turboffmpeg` |
+| Tout Linux (x86_64) | `TurboFFMPEG-0.2.3-linux-x86_64.AppImage` | `chmod +x TurboFFMPEG-0.2.3-linux-x86_64.AppImage` puis le lancer |
+| Tout Linux (ARM64) | `TurboFFMPEG-0.2.3-linux-aarch64.AppImage` | `chmod +x TurboFFMPEG-0.2.3-linux-aarch64.AppImage` puis le lancer |
+| Tout Linux (x86_64) | `turboffmpeg-0.2.3-linux-x86_64.sh` | `./turboffmpeg-0.2.3-linux-x86_64.sh` |
+| Tout Linux (ARM64) | `turboffmpeg-0.2.3-linux-aarch64.sh` | `./turboffmpeg-0.2.3-linux-aarch64.sh` |
+| Tout Linux (x86_64) | `turboffmpeg-0.2.3-linux-x86_64.tar.gz` | Décompresser, puis lancer `bin/TurboFFMPEG` |
+| Tout Linux (ARM64) | `turboffmpeg-0.2.3-linux-aarch64.tar.gz` | Décompresser, puis lancer `bin/TurboFFMPEG` |
+| Tous systèmes | `turboffmpeg-0.2.3.jar` | `java -jar turboffmpeg-0.2.3.jar` (Java 21) |
+| Windows x64 | `TurboFFMPEG-0.2.3-windows-x64-setup.exe` | Lancer l’assistant d’installation |
+| Windows x64 | `TurboFFMPEG-0.2.3-windows-x64-portable.zip` | Décompresser, puis lancer `TurboFFMPEG.exe` |
+| Windows x64 | `turboffmpeg-0.2.3-windows-x64.jar` | `java -jar turboffmpeg-0.2.3-windows-x64.jar` (Java 21) |
+| Docker | `ghcr.io/davidharputoglu/turboffmpeg:0.2.3` | Voir Docker ci-dessous |
+| Source | `turboffmpeg-0.2.3-source.tar.gz` / `.zip` | Voir Construire ci-dessous |
 
 #### Debian / Ubuntu
 
 ```sh
-curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg_0.2.2_amd64.deb
-sudo apt install ./turboffmpeg_0.2.2_amd64.deb
+curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg_0.2.3_amd64.deb
+sudo apt install ./turboffmpeg_0.2.3_amd64.deb
 turboffmpeg
 ```
 
@@ -426,16 +426,16 @@ Le paquet installe l’application dans `/opt/turboffmpeg`, la commande `turboff
 #### Fedora / RHEL
 
 ```sh
-sudo dnf install https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.2-1.x86_64.rpm
+sudo dnf install https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.3-1.x86_64.rpm
 turboffmpeg
 ```
 
 #### AppImage
 
 ```sh
-curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/TurboFFMPEG-0.2.2-linux-x86_64.AppImage
-chmod +x TurboFFMPEG-0.2.2-linux-x86_64.AppImage
-./TurboFFMPEG-0.2.2-linux-x86_64.AppImage
+curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/TurboFFMPEG-0.2.3-linux-x86_64.AppImage
+chmod +x TurboFFMPEG-0.2.3-linux-x86_64.AppImage
+./TurboFFMPEG-0.2.3-linux-x86_64.AppImage
 ```
 
 #### Paquet autonome `.sh`
@@ -443,23 +443,23 @@ chmod +x TurboFFMPEG-0.2.2-linux-x86_64.AppImage
 Aucun droit administrateur n’est nécessaire. L’application est installée dans `~/.local/share/TurboFFMPEG` et le lanceur dans `~/.local/bin/turboffmpeg`.
 
 ```sh
-curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.2-linux-x86_64.sh
-chmod +x turboffmpeg-0.2.2-linux-x86_64.sh
-./turboffmpeg-0.2.2-linux-x86_64.sh
+curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.3-linux-x86_64.sh
+chmod +x turboffmpeg-0.2.3-linux-x86_64.sh
+./turboffmpeg-0.2.3-linux-x86_64.sh
 
 # Version portable dans un dossier
-./turboffmpeg-0.2.2-linux-x86_64.sh --portable /chemin/clé-usb/TurboFFMPEG
+./turboffmpeg-0.2.3-linux-x86_64.sh --portable /chemin/clé-usb/TurboFFMPEG
 
 # Autres options
-./turboffmpeg-0.2.2-linux-x86_64.sh --help
-./turboffmpeg-0.2.2-linux-x86_64.sh --uninstall
+./turboffmpeg-0.2.3-linux-x86_64.sh --help
+./turboffmpeg-0.2.3-linux-x86_64.sh --uninstall
 ```
 
 #### Archive portable `.tar.gz`
 
 ```sh
-tar -xzf turboffmpeg-0.2.2-linux-x86_64.tar.gz
-./turboffmpeg-0.2.2-linux-x86_64/bin/TurboFFMPEG
+tar -xzf turboffmpeg-0.2.3-linux-x86_64.tar.gz
+./turboffmpeg-0.2.3-linux-x86_64/bin/TurboFFMPEG
 ```
 
 Les réglages restent dans le dossier `lib/app/data` de l’archive.
@@ -467,22 +467,22 @@ Les réglages restent dans le dossier `lib/app/data` de l’archive.
 #### Java `.jar`
 
 ```sh
-java -jar turboffmpeg-0.2.2.jar
+java -jar turboffmpeg-0.2.3.jar
 ```
 
 Le jar unique contient l’application et l’installateur (installation personnalisée ou portable, 19 langues). Java 21 est requis.
 
 #### Windows
 
-- **Installateur** : lancer `TurboFFMPEG-0.2.2-windows-x64-setup.exe` et suivre l’assistant (dossier d’installation, raccourci bureau, menu Démarrer).
-- **Portable** : décompresser `TurboFFMPEG-0.2.2-windows-x64-portable.zip` et lancer `TurboFFMPEG.exe`. Les réglages restent dans le dossier.
-- **Jar Java** : `java -jar turboffmpeg-0.2.2-windows-x64.jar` ouvre l’installateur (Java 21 requis).
+- **Installateur** : lancer `TurboFFMPEG-0.2.3-windows-x64-setup.exe` et suivre l’assistant (dossier d’installation, raccourci bureau, menu Démarrer).
+- **Portable** : décompresser `TurboFFMPEG-0.2.3-windows-x64-portable.zip` et lancer `TurboFFMPEG.exe`. Les réglages restent dans le dossier.
+- **Jar Java** : `java -jar turboffmpeg-0.2.3-windows-x64.jar` ouvre l’installateur (Java 21 requis).
 
 #### Raspberry Pi et ARM64
 
 Le script `install.sh` détecte Raspberry Pi OS (famille Debian) et l’architecture. En 64 bits, il propose le `.deb` arm64, l’AppImage arm64 ou le code source ; en 32 bits, il propose le code source et explique les solutions.
 
-- **Système 64 bits** (Raspberry Pi 3, 4, 5 avec Raspberry Pi OS 64 bits, ou un serveur ARM64) : utiliser `turboffmpeg_0.2.2_arm64.deb`, le paquet `.sh` ARM64, l’AppImage ARM64, ou l’installation en une commande (elle choisit automatiquement les fichiers `arm64` / `aarch64`).
+- **Système 64 bits** (Raspberry Pi 3, 4, 5 avec Raspberry Pi OS 64 bits, ou un serveur ARM64) : utiliser `turboffmpeg_0.2.3_arm64.deb`, le paquet `.sh` ARM64, l’AppImage ARM64, ou l’installation en une commande (elle choisit automatiquement les fichiers `arm64` / `aarch64`).
 - **Système 32 bits** (Raspberry Pi 2, ou Raspberry Pi 3 avec Raspberry Pi OS 32 bits) : JavaFX n’a pas de paquet officiel pour le bureau ARM 32 bits. Installez Raspberry Pi OS 64 bits (compatible avec le Raspberry Pi 3), ou utilisez l’image Docker (mode web) sur une autre machine. Le script propose le code source pour ces systèmes.
 
 #### Docker (mode VNC ou web)
@@ -490,7 +490,7 @@ Le script `install.sh` détecte Raspberry Pi OS (famille Debian) et l’architec
 ```sh
 docker run -d --name turboffmpeg -p 5900:5900 \
   -v turboffmpeg-config:/home/turbo/.turboffmpeg \
-  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.2
+  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.3
 ```
 
 L’image démarre un écran virtuel (Xvfb), un serveur VNC sur le port 5900 et l’application. Connectez un client VNC sur `localhost:5900`. Options : `VNC_PASSWORD`, `SCREEN`, `VNC=0` avec une socket X11 de l’hôte.
@@ -500,10 +500,10 @@ Mode web (navigateur seulement, sans VNC) :
 ```sh
 docker run -d --name turboffmpeg -p 8080:8080 -e WEB=1 \
   -v turboffmpeg-config:/home/turbo/.turboffmpeg \
-  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.2
+  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.3
 ```
 
-Ouvrez ensuite `http://localhost:8080`. Changez le port avec `-e WEB_PORT=9000` (et adaptez `-p`). En ligne de commande : `java -jar turboffmpeg-0.2.2.jar --web --port 8080`. Un fichier `docker-compose.yml` est fourni dans `packaging/docker/` pour Portainer.
+Ouvrez ensuite `http://localhost:8080`. Changez le port avec `-e WEB_PORT=9000` (et adaptez `-p`). En ligne de commande : `java -jar turboffmpeg-0.2.3.jar --web --port 8080`. Un fichier `docker-compose.yml` est fourni dans `packaging/docker/` pour Portainer.
 
 ### Construire depuis les sources
 
@@ -537,7 +537,7 @@ Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
 
 ## <img src="src/main/resources/flags/tr.png" alt="Türk bayrağı" width="28" height="21"> Türkçe
 
-> **Geliştirme sürümü.** TurboFFMPEG hâlâ geliştirme aşamasındadır. Bazı özellikler değişebilir. Güncel sürüm: **0.2.2**.
+> **Geliştirme sürümü.** TurboFFMPEG hâlâ geliştirme aşamasındadır. Bazı özellikler değişebilir. Güncel sürüm: **0.2.3**.
 
 ### Özellikler
 
@@ -631,7 +631,7 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/in
 irm https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.ps1 | iex
 ```
 
-Bu komut son sürümden `TurboFFMPEG-0.2.2-windows-x64-setup.exe` dosyasını indirir ve kurulum sihirbazını başlatır. Kurulum yapmadan taşınabilir sürüm için:
+Bu komut son sürümden `TurboFFMPEG-0.2.3-windows-x64-setup.exe` dosyasını indirir ve kurulum sihirbazını başlatır. Kurulum yapmadan taşınabilir sürüm için:
 
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.ps1))) -Portable
@@ -643,28 +643,28 @@ Tüm dosyalar [Releases](https://github.com/davidharputoglu/TurboFFMPEG/releases
 
 | Sistem | Dosya | Kurulum |
 | --- | --- | --- |
-| Debian, Ubuntu, Mint (x64) | `turboffmpeg_0.2.2_amd64.deb` | `sudo apt install ./turboffmpeg_0.2.2_amd64.deb` sonra `turboffmpeg` |
-| Debian, Ubuntu, Raspberry Pi OS 64 bit (ARM64) | `turboffmpeg_0.2.2_arm64.deb` | `sudo apt install ./turboffmpeg_0.2.2_arm64.deb` sonra `turboffmpeg` |
-| Fedora, RHEL (x64) | `turboffmpeg-0.2.2-1.x86_64.rpm` | `sudo dnf install ./turboffmpeg-0.2.2-1.x86_64.rpm` sonra `turboffmpeg` |
-| Fedora, RHEL (ARM64) | `turboffmpeg-0.2.2-1.aarch64.rpm` | `sudo dnf install ./turboffmpeg-0.2.2-1.aarch64.rpm` sonra `turboffmpeg` |
-| Tüm Linux (x86_64) | `TurboFFMPEG-0.2.2-linux-x86_64.AppImage` | `chmod +x TurboFFMPEG-0.2.2-linux-x86_64.AppImage` sonra çalıştırın |
-| Tüm Linux (ARM64) | `TurboFFMPEG-0.2.2-linux-aarch64.AppImage` | `chmod +x TurboFFMPEG-0.2.2-linux-aarch64.AppImage` sonra çalıştırın |
-| Tüm Linux (x86_64) | `turboffmpeg-0.2.2-linux-x86_64.sh` | `./turboffmpeg-0.2.2-linux-x86_64.sh` |
-| Tüm Linux (ARM64) | `turboffmpeg-0.2.2-linux-aarch64.sh` | `./turboffmpeg-0.2.2-linux-aarch64.sh` |
-| Tüm Linux (x86_64) | `turboffmpeg-0.2.2-linux-x86_64.tar.gz` | Açın, sonra `bin/TurboFFMPEG` dosyasını çalıştırın |
-| Tüm Linux (ARM64) | `turboffmpeg-0.2.2-linux-aarch64.tar.gz` | Açın, sonra `bin/TurboFFMPEG` dosyasını çalıştırın |
-| Tüm sistemler | `turboffmpeg-0.2.2.jar` | `java -jar turboffmpeg-0.2.2.jar` (Java 21) |
-| Windows x64 | `TurboFFMPEG-0.2.2-windows-x64-setup.exe` | Kurulum sihirbazını çalıştırın |
-| Windows x64 | `TurboFFMPEG-0.2.2-windows-x64-portable.zip` | Açın, sonra `TurboFFMPEG.exe` dosyasını çalıştırın |
-| Windows x64 | `turboffmpeg-0.2.2-windows-x64.jar` | `java -jar turboffmpeg-0.2.2-windows-x64.jar` (Java 21) |
-| Docker | `ghcr.io/davidharputoglu/turboffmpeg:0.2.2` | Aşağıdaki Docker bölümüne bakın |
-| Kaynak | `turboffmpeg-0.2.2-source.tar.gz` / `.zip` | Aşağıdaki Kaynaktan derleme bölümüne bakın |
+| Debian, Ubuntu, Mint (x64) | `turboffmpeg_0.2.3_amd64.deb` | `sudo apt install ./turboffmpeg_0.2.3_amd64.deb` sonra `turboffmpeg` |
+| Debian, Ubuntu, Raspberry Pi OS 64 bit (ARM64) | `turboffmpeg_0.2.3_arm64.deb` | `sudo apt install ./turboffmpeg_0.2.3_arm64.deb` sonra `turboffmpeg` |
+| Fedora, RHEL (x64) | `turboffmpeg-0.2.3-1.x86_64.rpm` | `sudo dnf install ./turboffmpeg-0.2.3-1.x86_64.rpm` sonra `turboffmpeg` |
+| Fedora, RHEL (ARM64) | `turboffmpeg-0.2.3-1.aarch64.rpm` | `sudo dnf install ./turboffmpeg-0.2.3-1.aarch64.rpm` sonra `turboffmpeg` |
+| Tüm Linux (x86_64) | `TurboFFMPEG-0.2.3-linux-x86_64.AppImage` | `chmod +x TurboFFMPEG-0.2.3-linux-x86_64.AppImage` sonra çalıştırın |
+| Tüm Linux (ARM64) | `TurboFFMPEG-0.2.3-linux-aarch64.AppImage` | `chmod +x TurboFFMPEG-0.2.3-linux-aarch64.AppImage` sonra çalıştırın |
+| Tüm Linux (x86_64) | `turboffmpeg-0.2.3-linux-x86_64.sh` | `./turboffmpeg-0.2.3-linux-x86_64.sh` |
+| Tüm Linux (ARM64) | `turboffmpeg-0.2.3-linux-aarch64.sh` | `./turboffmpeg-0.2.3-linux-aarch64.sh` |
+| Tüm Linux (x86_64) | `turboffmpeg-0.2.3-linux-x86_64.tar.gz` | Açın, sonra `bin/TurboFFMPEG` dosyasını çalıştırın |
+| Tüm Linux (ARM64) | `turboffmpeg-0.2.3-linux-aarch64.tar.gz` | Açın, sonra `bin/TurboFFMPEG` dosyasını çalıştırın |
+| Tüm sistemler | `turboffmpeg-0.2.3.jar` | `java -jar turboffmpeg-0.2.3.jar` (Java 21) |
+| Windows x64 | `TurboFFMPEG-0.2.3-windows-x64-setup.exe` | Kurulum sihirbazını çalıştırın |
+| Windows x64 | `TurboFFMPEG-0.2.3-windows-x64-portable.zip` | Açın, sonra `TurboFFMPEG.exe` dosyasını çalıştırın |
+| Windows x64 | `turboffmpeg-0.2.3-windows-x64.jar` | `java -jar turboffmpeg-0.2.3-windows-x64.jar` (Java 21) |
+| Docker | `ghcr.io/davidharputoglu/turboffmpeg:0.2.3` | Aşağıdaki Docker bölümüne bakın |
+| Kaynak | `turboffmpeg-0.2.3-source.tar.gz` / `.zip` | Aşağıdaki Kaynaktan derleme bölümüne bakın |
 
 #### Debian / Ubuntu
 
 ```sh
-curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg_0.2.2_amd64.deb
-sudo apt install ./turboffmpeg_0.2.2_amd64.deb
+curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg_0.2.3_amd64.deb
+sudo apt install ./turboffmpeg_0.2.3_amd64.deb
 turboffmpeg
 ```
 
@@ -673,16 +673,16 @@ Paket uygulamayı `/opt/turboffmpeg` klasörüne, `turboffmpeg` komutunu, menü 
 #### Fedora / RHEL
 
 ```sh
-sudo dnf install https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.2-1.x86_64.rpm
+sudo dnf install https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.3-1.x86_64.rpm
 turboffmpeg
 ```
 
 #### AppImage
 
 ```sh
-curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/TurboFFMPEG-0.2.2-linux-x86_64.AppImage
-chmod +x TurboFFMPEG-0.2.2-linux-x86_64.AppImage
-./TurboFFMPEG-0.2.2-linux-x86_64.AppImage
+curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/TurboFFMPEG-0.2.3-linux-x86_64.AppImage
+chmod +x TurboFFMPEG-0.2.3-linux-x86_64.AppImage
+./TurboFFMPEG-0.2.3-linux-x86_64.AppImage
 ```
 
 #### Bağımsız `.sh` paketi
@@ -690,23 +690,23 @@ chmod +x TurboFFMPEG-0.2.2-linux-x86_64.AppImage
 Yönetici izni gerekmez. Uygulama `~/.local/share/TurboFFMPEG` klasörüne, başlatıcı `~/.local/bin/turboffmpeg` konumuna kurulur.
 
 ```sh
-curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.2-linux-x86_64.sh
-chmod +x turboffmpeg-0.2.2-linux-x86_64.sh
-./turboffmpeg-0.2.2-linux-x86_64.sh
+curl -fLO https://github.com/davidharputoglu/TurboFFMPEG/releases/latest/download/turboffmpeg-0.2.3-linux-x86_64.sh
+chmod +x turboffmpeg-0.2.3-linux-x86_64.sh
+./turboffmpeg-0.2.3-linux-x86_64.sh
 
 # Bir klasöre taşınabilir sürüm
-./turboffmpeg-0.2.2-linux-x86_64.sh --portable /usb/yolu/TurboFFMPEG
+./turboffmpeg-0.2.3-linux-x86_64.sh --portable /usb/yolu/TurboFFMPEG
 
 # Diğer seçenekler
-./turboffmpeg-0.2.2-linux-x86_64.sh --help
-./turboffmpeg-0.2.2-linux-x86_64.sh --uninstall
+./turboffmpeg-0.2.3-linux-x86_64.sh --help
+./turboffmpeg-0.2.3-linux-x86_64.sh --uninstall
 ```
 
 #### Taşınabilir `.tar.gz` arşivi
 
 ```sh
-tar -xzf turboffmpeg-0.2.2-linux-x86_64.tar.gz
-./turboffmpeg-0.2.2-linux-x86_64/bin/TurboFFMPEG
+tar -xzf turboffmpeg-0.2.3-linux-x86_64.tar.gz
+./turboffmpeg-0.2.3-linux-x86_64/bin/TurboFFMPEG
 ```
 
 Ayarlar arşivin `lib/app/data` klasöründe kalır.
@@ -714,22 +714,22 @@ Ayarlar arşivin `lib/app/data` klasöründe kalır.
 #### Java `.jar`
 
 ```sh
-java -jar turboffmpeg-0.2.2.jar
+java -jar turboffmpeg-0.2.3.jar
 ```
 
 Tek jar dosyası uygulamayı ve kurulum sihirbazını içerir (özel veya taşınabilir kurulum, 19 dil). Java 21 gerekir.
 
 #### Windows
 
-- **Kurulum dosyası** : `TurboFFMPEG-0.2.2-windows-x64-setup.exe` dosyasını çalıştırın ve sihirbazı izleyin (kurulum klasörü, masaüstü kısayolu, Başlat menüsü).
-- **Taşınabilir** : `TurboFFMPEG-0.2.2-windows-x64-portable.zip` dosyasını açın ve `TurboFFMPEG.exe` dosyasını çalıştırın. Ayarlar klasörde kalır.
-- **Java jar** : `java -jar turboffmpeg-0.2.2-windows-x64.jar` kurulum sihirbazını açar (Java 21 gerekir).
+- **Kurulum dosyası** : `TurboFFMPEG-0.2.3-windows-x64-setup.exe` dosyasını çalıştırın ve sihirbazı izleyin (kurulum klasörü, masaüstü kısayolu, Başlat menüsü).
+- **Taşınabilir** : `TurboFFMPEG-0.2.3-windows-x64-portable.zip` dosyasını açın ve `TurboFFMPEG.exe` dosyasını çalıştırın. Ayarlar klasörde kalır.
+- **Java jar** : `java -jar turboffmpeg-0.2.3-windows-x64.jar` kurulum sihirbazını açar (Java 21 gerekir).
 
 #### Raspberry Pi ve ARM64
 
 `install.sh` betiği Raspberry Pi OS’yi (Debian ailesi) ve mimariyi algılar. 64 bit sistemlerde `.deb` arm64, AppImage arm64 veya kaynak kodunu önerir; 32 bit sistemlerde kaynak kodunu önerir ve çözümleri açıklar.
 
-- **64 bit sistem** (Raspberry Pi OS 64 bit ile Raspberry Pi 3, 4, 5 veya bir ARM64 sunucu) : `turboffmpeg_0.2.2_arm64.deb`, ARM64 `.sh` paketi, ARM64 AppImage veya tek komutla kurulum (arm64 / aarch64 dosyalarını otomatik seçer).
+- **64 bit sistem** (Raspberry Pi OS 64 bit ile Raspberry Pi 3, 4, 5 veya bir ARM64 sunucu) : `turboffmpeg_0.2.3_arm64.deb`, ARM64 `.sh` paketi, ARM64 AppImage veya tek komutla kurulum (arm64 / aarch64 dosyalarını otomatik seçer).
 - **32 bit sistem** (Raspberry Pi 2 veya Raspberry Pi OS 32 bit ile Raspberry Pi 3) : JavaFX’in 32 bit ARM masaüstü için resmî paketi yoktur. Raspberry Pi OS 64 bit kurun (Raspberry Pi 3 ile uyumludur) veya Docker imajını (web modu) başka bir makinede çalıştırın. Betik bu sistemler için kaynak kodunu önerir.
 
 #### Docker (VNC veya web modu)
@@ -737,7 +737,7 @@ Tek jar dosyası uygulamayı ve kurulum sihirbazını içerir (özel veya taşı
 ```sh
 docker run -d --name turboffmpeg -p 5900:5900 \
   -v turboffmpeg-config:/home/turbo/.turboffmpeg \
-  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.2
+  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.3
 ```
 
 İmaj sanal bir ekran (Xvfb), 5900 portunda bir VNC sunucusu ve uygulamayı başlatır. VNC istemcisini `localhost:5900` adresine bağlayın. Seçenekler: `VNC_PASSWORD`, `SCREEN`, ana makinenin X11 soketiyle `VNC=0`.
@@ -747,10 +747,10 @@ Web modu (yalnızca tarayıcı, VNC yok):
 ```sh
 docker run -d --name turboffmpeg -p 8080:8080 -e WEB=1 \
   -v turboffmpeg-config:/home/turbo/.turboffmpeg \
-  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.2
+  -v "$PWD/media:/media" ghcr.io/davidharputoglu/turboffmpeg:0.2.3
 ```
 
-Ardından `http://localhost:8080` adresini açın. Portu `-e WEB_PORT=9000` ile değiştirin (ve `-p` değerini uyarlayın). Komut satırından: `java -jar turboffmpeg-0.2.2.jar --web --port 8080`. Portainer için `packaging/docker/` klasöründe bir `docker-compose.yml` dosyası vardır.
+Ardından `http://localhost:8080` adresini açın. Portu `-e WEB_PORT=9000` ile değiştirin (ve `-p` değerini uyarlayın). Komut satırından: `java -jar turboffmpeg-0.2.3.jar --web --port 8080`. Portainer için `packaging/docker/` klasöründe bir `docker-compose.yml` dosyası vardır.
 
 ### Kaynaktan derleme
 

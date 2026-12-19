@@ -80,8 +80,6 @@ public final class LegalLinks {
             String[][] commands;
             if (os.contains("win")) {
                 commands = new String[][]{{"rundll32", "url.dll,FileProtocolHandler", url}};
-            } else if (os.contains("mac")) {
-                commands = new String[][]{{"open", url}};
             } else {
                 commands = new String[][]{{"xdg-open", url}, {"gio", "open", url}};
             }

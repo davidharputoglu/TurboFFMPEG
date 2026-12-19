@@ -776,8 +776,6 @@ public final class MainView extends BorderPane {
         if (os.contains("win")) {
             commands.add(new String[]{"rundll32", "url.dll,FileProtocolHandler", target});
             commands.add(new String[]{"explorer.exe", target});
-        } else if (os.contains("mac")) {
-            commands.add(new String[]{"open", target});
         } else {
             commands.add(new String[]{"xdg-open", target});
             commands.add(new String[]{"gio", "open", target});
