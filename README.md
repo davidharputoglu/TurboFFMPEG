@@ -14,6 +14,29 @@
   <a href="#türkçe"><img src="src/main/resources/flags/tr.png" alt="Türk bayrağı" width="20" height="15"> Türkçe</a>
 </p>
 
+<p align="center">
+  <b>Available in 19 languages · Disponible en 19 langues · 19 dilde kullanılabilir</b><br>
+  <img src="src/main/resources/flags/fr.png" alt="Français" width="18" height="13"> Français ·
+  <img src="src/main/resources/flags/en.png" alt="English" width="18" height="13"> English ·
+  <img src="src/main/resources/flags/pt.png" alt="Português" width="18" height="13"> Português ·
+  <img src="src/main/resources/flags/es.png" alt="Español" width="18" height="13"> Español ·
+  <img src="src/main/resources/flags/it.png" alt="Italiano" width="18" height="13"> Italiano ·
+  <img src="src/main/resources/flags/ar.png" alt="العربية" width="18" height="13"> العربية ·
+  <img src="src/main/resources/flags/tr.png" alt="Türkçe" width="18" height="13"> Türkçe ·
+  <img src="src/main/resources/flags/az.png" alt="Azərbaycan dili" width="18" height="13"> Azərbaycan dili ·
+  <img src="src/main/resources/flags/kk.png" alt="Қазақша" width="18" height="13"> Қазақша ·
+  <img src="src/main/resources/flags/uz.png" alt="Oʻzbekcha" width="18" height="13"> Oʻzbekcha ·
+  <img src="src/main/resources/flags/tk.png" alt="Türkmençe" width="18" height="13"> Türkmençe ·
+  <img src="src/main/resources/flags/ky.png" alt="Кыргызча" width="18" height="13"> Кыргызча ·
+  <img src="src/main/resources/flags/tt.png" alt="Татарча" width="18" height="13"> Татарча ·
+  <img src="src/main/resources/flags/ba.png" alt="Башҡортса" width="18" height="13"> Башҡортса ·
+  <img src="src/main/resources/flags/ug.png" alt="ئۇيغۇرچە" width="18" height="13"> ئۇيغۇرچە ·
+  <img src="src/main/resources/flags/crh.png" alt="Qırımtatarca" width="18" height="13"> Qırımtatarca ·
+  <img src="src/main/resources/flags/kaa.png" alt="Qaraqalpaqsha" width="18" height="13"> Qaraqalpaqsha ·
+  <img src="src/main/resources/flags/cv.png" alt="Чӑвашла" width="18" height="13"> Чӑвашла ·
+  <img src="src/main/resources/flags/sah.png" alt="Саха тыла" width="18" height="13"> Саха тыла
+</p>
+
 ---
 
 <a id="english" name="english"></a>
