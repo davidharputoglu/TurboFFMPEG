@@ -9,14 +9,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CommandBuilderV02Test {
 
+    private static String p(String first, String second) {
+        return Path.of(first, second).toString();
+    }
+
     @Test
     void addAudioTrackCopiesVideoAndAudioAndSetsMetadata() {
         List<String> a = CommandBuilder.addAudioTrack(
-                Path.of("/v/main.mp4"), Path.of("/v/source.mkv"), 1, "fra", "VF", 2, Path.of("/out/film.multi.mkv"));
+                Path.of("v", "main.mp4"), Path.of("v", "source.mkv"), 1, "fra", "VF", 2, Path.of("out", "film.multi.mkv"));
         assertEquals("-i", a.get(0));
-        assertEquals("/v/main.mp4", a.get(1));
+        assertEquals(p("v", "main.mp4"), a.get(1));
         assertEquals("-i", a.get(2));
-        assertEquals("/v/source.mkv", a.get(3));
+        assertEquals(p("v", "source.mkv"), a.get(3));
         String joined = String.join(" ", a);
         assertTrue(joined.contains("-map 0:v?"));
         assertTrue(joined.contains("-map 0:a?"));
@@ -27,13 +31,13 @@ class CommandBuilderV02Test {
         assertTrue(joined.contains("-c:s copy"));
         assertTrue(joined.contains("-metadata:s:a:2 language=fra"));
         assertTrue(joined.contains("-metadata:s:a:2 title=VF"));
-        assertEquals("/out/film.multi.mkv", a.get(a.size() - 1));
+        assertEquals(p("out", "film.multi.mkv"), a.get(a.size() - 1));
     }
 
     @Test
     void addAudioTrackWithoutMetadataAndMp4DropsSubtitles() {
         List<String> a = CommandBuilder.addAudioTrack(
-                Path.of("/v/main.mp4"), Path.of("/v/source.mp4"), 0, " ", "", 1, Path.of("/out/film.mp4"));
+                Path.of("v", "main.mp4"), Path.of("v", "source.mp4"), 0, " ", "", 1, Path.of("out", "film.mp4"));
         String joined = String.join(" ", a);
         assertFalse(joined.contains("-map 0:s?"));
         assertFalse(joined.contains("language="));
@@ -43,8 +47,8 @@ class CommandBuilderV02Test {
 
     @Test
     void removeSubtitleTrackMapsAllThenNegativeStream() {
-        List<String> a = CommandBuilder.removeSubtitleTrack(Path.of("/v/in.mkv"), 2, Path.of("/out/out.mkv"));
-        assertEquals(List.of("-i", "/v/in.mkv", "-map", "0", "-map", "-0:s:2", "-c", "copy", "/out/out.mkv"), a);
+        List<String> a = CommandBuilder.removeSubtitleTrack(Path.of("v", "in.mkv"), 2, Path.of("out", "out.mkv"));
+        assertEquals(List.of("-i", p("v", "in.mkv"), "-map", "0", "-map", "-0:s:2", "-c", "copy", p("out", "out.mkv")), a);
     }
 
     @Test
