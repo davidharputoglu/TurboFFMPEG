@@ -60,11 +60,11 @@ class PresetStoreTest {
 
     @Test
     void versionComparison() {
-        assertTrue(UpdateChecker.compareVersions("0.1.11", "0.1") > 0);
-        assertEquals(0, UpdateChecker.compareVersions("v0.1.11", "0.1.11"));
-        assertTrue(UpdateChecker.compareVersions("0.1", "0.1.11") < 0);
+        assertTrue(UpdateChecker.compareVersions("0.1.12", "0.1") > 0);
+        assertEquals(0, UpdateChecker.compareVersions("v0.1.12", "0.1.12"));
+        assertTrue(UpdateChecker.compareVersions("0.1", "0.1.12") < 0);
         assertTrue(UpdateChecker.compareVersions("1.0", "0.9.9") > 0);
-        assertTrue(UpdateChecker.isNewer("0.1.11", "v0.2.0"));
-        assertFalse(UpdateChecker.isNewer("0.1.11", "0.1.11"));
+        assertTrue(UpdateChecker.isNewer("0.1.12", "v0.2.0"));
+        assertFalse(UpdateChecker.isNewer("0.1.12", "0.1.12"));
     }
 }

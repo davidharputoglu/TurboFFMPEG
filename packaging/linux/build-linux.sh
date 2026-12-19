@@ -52,7 +52,7 @@ jpackage --type app-image \
   --input "$STAGE/jpackage-input" \
   --main-jar "turboffmpeg-${VERSION}-app.jar" \
   --main-class fr.turboffmpeg.Launcher \
-  --add-modules java.desktop,java.logging,java.xml,jdk.unsupported,jdk.localedata \
+  --add-modules java.desktop,java.logging,java.xml,java.net.http,jdk.crypto.ec,jdk.charsets,jdk.unsupported,jdk.localedata \
   --java-options "-Dfile.encoding=UTF-8" \
   --icon packaging/icons/turboffmpeg.png \
   --dest "$STAGE/jpackage" >/dev/null

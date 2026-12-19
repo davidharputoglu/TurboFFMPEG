@@ -44,7 +44,7 @@ jpackage --type app-image `
     --input $JpInput `
     --main-jar "turboffmpeg-$Version-app.jar" `
     --main-class fr.turboffmpeg.Launcher `
-    --add-modules java.desktop,java.logging,java.xml,jdk.unsupported,jdk.localedata `
+    --add-modules java.desktop,java.logging,java.xml,java.net.http,jdk.crypto.ec,jdk.charsets,jdk.unsupported,jdk.localedata `
     --java-options "-Dfile.encoding=UTF-8" `
     --icon (Join-Path $Root "packaging\icons\turboffmpeg.ico") `
     --dest (Join-Path $Stage "jpackage")
@@ -74,7 +74,7 @@ if ($hasWix) {
         --input $JpInput `
         --main-jar "turboffmpeg-$Version-app.jar" `
         --main-class fr.turboffmpeg.Launcher `
-        --add-modules java.desktop,java.logging,java.xml,jdk.unsupported,jdk.localedata `
+        --add-modules java.desktop,java.logging,java.xml,java.net.http,jdk.crypto.ec,jdk.charsets,jdk.unsupported,jdk.localedata `
         --java-options "-Dfile.encoding=UTF-8" `
         --icon (Join-Path $Root "packaging\icons\turboffmpeg.ico") `
         --win-dir-chooser `

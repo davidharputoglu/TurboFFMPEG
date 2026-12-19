@@ -190,6 +190,9 @@ public final class OnlineSubtitles {
     }
 
     private static String message(Throwable e) {
+        if (e instanceof LinkageError && String.valueOf(e.getMessage()).contains("java/net/http")) {
+            return "module reseau java.net.http absent du paquet installe (installez la derniere version)";
+        }
         return e.getMessage() == null || e.getMessage().isBlank() ? e.getClass().getSimpleName() : e.getMessage();
     }
 

@@ -6,8 +6,8 @@
 
     <groupId>fr.turboffmpeg</groupId>
     <artifactId>turboffmpeg-installer</artifactId>
-    <!-- Version figée sur 0.1.11 jusqu'à nouvel ordre explicite de l'auteur. -->
-    <version>0.1.11</version>
+    <!-- Version figée sur 0.1.12 jusqu'à nouvel ordre explicite de l'auteur. -->
+    <version>0.1.12</version>
     <name>TurboFFMPEG Installer</name>
     <description>Jar unique TurboFFMPEG : application et installateur (installation personnalisée ou version portable)</description>
     <url>https://github.com/davidharputoglu/TurboFFMPEG</url>
@@ -36,7 +36,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.11.3</junit.version>
         <!-- Archive de l'application construite par le projet parent (mvn package). -->
-        <app.jar>${project.basedir}/../target/turboffmpeg-0.1.11-app.jar</app.jar>
+        <app.jar>${project.basedir}/../target/turboffmpeg-0.1.12-app.jar</app.jar>
     </properties>
 
     <dependencies>
