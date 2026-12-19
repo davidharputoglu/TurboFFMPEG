@@ -129,7 +129,7 @@ public final class OnlineSubtitles {
         boolean anyOk = false;
         try {
             Future<List<Result>> osFuture = key.isEmpty() ? null
-                    : pool.submit(() -> searchOpenSubtitles(key, q, lang));
+                    : pool.submit(() -> searchOpenSubtitles(key, raw, q, lang));
             Future<List<Result>> libreFuture = pool.submit(() -> searchLibreSubs(raw, q, lang));
             Future<List<Result>> mysubsFuture = pool.submit(() -> searchMySubs(q, lang));
             if (osFuture != null) {
@@ -267,7 +267,33 @@ public final class OnlineSubtitles {
         return null;
     }
 
-    private static List<Result> searchOpenSubtitles(String apiKey, String query, String language) throws IOException {
+    private static List<Result> searchOpenSubtitles(String apiKey, String rawQuery, String query, String language) throws IOException {
+        // 1. Recherche exacte par identifiant IMDb (trouve via Cinemeta) : evite les resultats hors sujet.
+        int[] se = parseEpisode(rawQuery);
+        String imdb = null;
+        try {
+            imdb = lookupImdb(query, se != null ? "series" : "movie");
+        } catch (IOException | RuntimeException ignored) {
+            // Sans IMDb, on fait la recherche par texte.
+        }
+        if (imdb != null) {
+            String url = OS_API + "/subtitles?imdb_id=" + encode(imdb)
+                    + "&languages=" + encode(language)
+                    + "&order_by=download_count&order_direction=desc";
+            if (se != null) {
+                url += "&season_number=" + se[0] + "&episode_number=" + se[1];
+            }
+            HttpResponse<String> response = sendGet(url, apiKey);
+            if (response.statusCode() == 200) {
+                List<Result> byImdb = filterRelevant(parseOpenSubtitles(response.body()), query);
+                if (!byImdb.isEmpty()) {
+                    return byImdb;
+                }
+            } else if (response.statusCode() == 401 || response.statusCode() == 403) {
+                throw new IOException("OpenSubtitles HTTP " + response.statusCode());
+            }
+        }
+        // 2. Recherche par texte, avec filtrage sur le titre pour ecarter les episodes hors sujet.
         String url = OS_API + "/subtitles?query=" + encode(query)
                 + "&languages=" + encode(language)
                 + "&order_by=download_count&order_direction=desc";
@@ -275,7 +301,62 @@ public final class OnlineSubtitles {
         if (response.statusCode() != 200) {
             throw new IOException("OpenSubtitles HTTP " + response.statusCode());
         }
-        return parseOpenSubtitles(response.body());
+        return filterRelevant(parseOpenSubtitles(response.body()), query);
+    }
+
+    /** Garde seulement les resultats dont le titre ou le nom du fichier correspond a la recherche. */
+    static List<Result> filterRelevant(List<Result> results, String query) {
+        List<Result> out = new ArrayList<>();
+        for (Result r : results) {
+            if (matchesQuery(r, query)) {
+                out.add(r);
+            }
+        }
+        return out;
+    }
+
+    static boolean matchesQuery(Result result, String query) {
+        String q = normalize(query);
+        if (q.isEmpty()) {
+            return true;
+        }
+        String hay = normalize((result.title() == null ? "" : result.title())
+                + " " + (result.release() == null ? "" : result.release()));
+        if (hay.contains(q)) {
+            return true;
+        }
+        String[] parts = q.split(" ");
+        List<String> significant = new ArrayList<>();
+        for (String p : parts) {
+            if (p.length() >= 3 && !p.matches("\\d+")) {
+                significant.add(p);
+            }
+        }
+        if (significant.isEmpty()) {
+            for (String p : parts) {
+                if (p.length() >= 2) {
+                    significant.add(p);
+                }
+            }
+        }
+        if (significant.isEmpty()) {
+            return true;
+        }
+        for (String p : significant) {
+            if (!hay.contains(p)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static String normalize(String s) {
+        if (s == null) {
+            return "";
+        }
+        String n = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+        return n.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
     }
 
     /** Analyse la reponse JSON de OpenSubtitles (visible pour les tests). */
@@ -314,12 +395,20 @@ public final class OnlineSubtitles {
             if (title.isBlank()) {
                 title = getString(feat, "movie_name");
             }
-            if (title.isBlank()) {
-                title = fileName;
-            }
             int year = (int) getLong(feat, "year");
             int season = (int) getLong(feat, "season_number");
             int episode = (int) getLong(feat, "episode_number");
+            // Pour un episode de serie, le titre affiche est celui de la serie (parent).
+            if (season > 0 && episode > 0 && attr.has("parent_feature_details")
+                    && attr.get("parent_feature_details").isJsonObject()) {
+                String parentTitle = getString(attr.getAsJsonObject("parent_feature_details"), "title");
+                if (!parentTitle.isBlank()) {
+                    title = parentTitle;
+                }
+            }
+            if (title.isBlank()) {
+                title = fileName;
+            }
             String ep = season > 0 && episode > 0 ? String.format("S%02dE%02d", season, episode) : "";
             String lang = getString(attr, "language");
             String release = getString(attr, "release");

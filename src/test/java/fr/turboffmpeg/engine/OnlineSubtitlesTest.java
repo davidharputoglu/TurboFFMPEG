@@ -83,6 +83,42 @@ class OnlineSubtitlesTest {
     }
 
     @Test
+    void filtersOutIrrelevantOpenSubtitlesResults() {
+        String json = """
+                {"data":[
+                 {"attributes":{"language":"fr","release":"Assassination.Classroom.S01E13.MULTI.1080p","download_count":1589,
+                   "feature_details":{"title":"Assassination Classroom","year":2015,"season_number":1,"episode_number":13},
+                   "files":[{"file_id":111,"file_name":"assassination.classroom.s01e13.fr.srt"}]}},
+                 {"attributes":{"language":"fr","release":"13.Assassins.2010.1080p.BluRay","download_count":500,
+                   "feature_details":{"title":"13 Assassins","year":2010,"season_number":0,"episode_number":0},
+                   "files":[{"file_id":222,"file_name":"13.assassins.2010.fr.srt"}]}}]}
+                """;
+        List<OnlineSubtitles.Result> all = OnlineSubtitles.parseOpenSubtitles(json);
+        assertEquals(2, all.size());
+        List<OnlineSubtitles.Result> filtered = OnlineSubtitles.filterRelevant(all, "13 Assassins");
+        assertEquals(1, filtered.size());
+        assertEquals("13 Assassins", filtered.get(0).title());
+        assertEquals(222L, filtered.get(0).fileId());
+        // Un resultat qui ne correspond pas est ecarte.
+        assertFalse(OnlineSubtitles.matchesQuery(all.get(0), "13 Assassins"));
+    }
+
+    @Test
+    void usesParentSeriesTitleForEpisodes() {
+        String json = """
+                {"data":[{"attributes":{"language":"fr","release":"Breaking.Bad.S01E01","download_count":10,
+                  "feature_details":{"title":"Pilot","year":2008,"season_number":1,"episode_number":1},
+                  "parent_feature_details":{"title":"Breaking Bad","year":2008},
+                  "files":[{"file_id":333,"file_name":"breaking.bad.s01e01.fr.srt"}]}}]}
+                """;
+        List<OnlineSubtitles.Result> results = OnlineSubtitles.parseOpenSubtitles(json);
+        assertEquals(1, results.size());
+        assertEquals("Breaking Bad", results.get(0).title());
+        assertEquals("S01E01", results.get(0).episode());
+        assertTrue(OnlineSubtitles.matchesQuery(results.get(0), "Breaking Bad"));
+    }
+
+    @Test
     void cleansQueryAndFindsEpisode() {
         assertEquals("The Matrix", OnlineSubtitles.cleanQuery("The Matrix 1999 1080p BluRay x264"));
         assertEquals("1917", OnlineSubtitles.cleanQuery("1917"));
