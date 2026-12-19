@@ -12,6 +12,7 @@ import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonBar;
@@ -28,6 +29,7 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 import java.util.Optional;
@@ -60,8 +62,13 @@ public class App extends Application {
 
         MainView view = new MainView(config, themes);
 
-        double width = parseDimension(config.get("window.width", "1120"), 1120, 980);
-        double height = parseDimension(config.get("window.height", "780"), 780, 700);
+        // La fenetre doit toujours tenir dans l'ecran (barre des taches et decorations comprises),
+        // sinon la barre du bas (Lancer, Pause, Annuler) sort de l'ecran sur les petits ecrans.
+        Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+        double maxWidth = Math.max(800, screen.getWidth() - 24);
+        double maxHeight = Math.max(520, screen.getHeight() - 56);
+        double width = Math.min(parseDimension(config.get("window.width", "1120"), 1120, 980), maxWidth);
+        double height = Math.min(parseDimension(config.get("window.height", "780"), 780, 600), maxHeight);
         Scene scene = new Scene(view, width, height);
         String css = App.class.getResource("/app.css").toExternalForm();
         scene.getStylesheets().add(css);
@@ -76,8 +83,10 @@ public class App extends Application {
         });
 
         stage.setTitle("TurboFFMPEG " + Version.CURRENT);
-        stage.setMinWidth(980);
-        stage.setMinHeight(700);
+        stage.setMinWidth(Math.min(980, maxWidth));
+        stage.setMinHeight(Math.min(600, maxHeight));
+        stage.setWidth(width);
+        stage.setHeight(height);
         stage.setScene(scene);
         stage.setOnCloseRequest(e -> {
             if (!stage.isMaximized() && !stage.isIconified() && scene.getWidth() > 0 && scene.getHeight() > 0) {
