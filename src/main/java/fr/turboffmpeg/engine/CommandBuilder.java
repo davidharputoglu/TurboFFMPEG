@@ -32,14 +32,24 @@ public final class CommandBuilder {
     public static final List<String> RESOLUTIONS = List.of(
             "auto", "3840x2160", "1920x1080", "1280x720", "854x480", "640x360", "426x240", "256x144");
 
-    /** Libellé court d'une résolution : "1920x1080" donne "1080p", "auto" donne autoLabel. */
+    /**
+     * Libellé court d'une résolution : "1920x1080" donne "1080p (Full HD)",
+     * "auto" donne autoLabel. Les noms SD, HD, Full HD et 4K UHD sont les noms standards.
+     */
     public static String resolutionLabel(String resolution, String autoLabel) {
         if (resolution == null || resolution.isBlank() || "auto".equals(resolution.trim())) {
             return autoLabel;
         }
         String[] wh = resolution.trim().split("x");
         if (wh.length == 2 && wh[1].matches("\\d+")) {
-            return wh[1] + "p";
+            String p = wh[1] + "p";
+            return switch (wh[1]) {
+                case "2160" -> p + " (4K UHD)";
+                case "1080" -> p + " (Full HD)";
+                case "720" -> p + " (HD)";
+                case "480" -> p + " (SD)";
+                default -> p;
+            };
         }
         return resolution;
     }
