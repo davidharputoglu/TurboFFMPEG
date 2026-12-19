@@ -121,6 +121,8 @@ public final class MainView extends BorderPane {
     private final Deque<QueuedJob> pendingJobs = new ArrayDeque<>();
     private boolean sameOutputFolder = true;
     private boolean autoUpdate = true;
+    private boolean verboseMode;
+    private TitledPane logPane;
     private Path defaultOutputDir;
     private final Label plannedOutput = new Label("");
     private HBox plannedOutputRow;
@@ -266,6 +268,7 @@ public final class MainView extends BorderPane {
         SoundPlayer.setEnabled(!"false".equalsIgnoreCase(config.get("sound.enabled", "true")));
         sameOutputFolder = !"false".equalsIgnoreCase(config.get("output.sameFolder", "true"));
         autoUpdate = !"false".equalsIgnoreCase(config.get("update.auto", "true"));
+        verboseMode = "true".equalsIgnoreCase(config.get("log.verbose", "false"));
         String configuredOutDir = config.get("output.dir", "");
         if (configuredOutDir != null && !configuredOutDir.isBlank()) {
             try {
@@ -574,7 +577,7 @@ public final class MainView extends BorderPane {
         logArea.setPrefRowCount(5);
         logArea.getStyleClass().add("log-area");
 
-        TitledPane logPane = new TitledPane(t("bottom.log"), logArea);
+        logPane = new TitledPane(t("bottom.log"), logArea);
         logPane.setExpanded(false);
         logPane.getStyleClass().add("log-pane");
 
@@ -2056,10 +2059,16 @@ public final class MainView extends BorderPane {
                 if (info != null) {
                     duration = info.durationSeconds();
                 }
-                List<String> full = FfmpegTask.withGlobalArgs(bin.ffmpeg(), args);
-                Platform.runLater(() -> appendLog("$ " + FfmpegTask.render(full)));
+                List<String> runArgs = verboseArgs(args);
+                List<String> full = FfmpegTask.withGlobalArgs(bin.ffmpeg(), runArgs);
+                Platform.runLater(() -> {
+                    if (verboseMode && logPane != null) {
+                        logPane.setExpanded(true);
+                    }
+                    appendLog("$ " + FfmpegTask.render(full));
+                });
 
-                FfmpegTask task = new FfmpegTask(bin.ffmpeg(), args, duration, new ProgressListenerUi());
+                FfmpegTask task = new FfmpegTask(bin.ffmpeg(), runArgs, duration, new ProgressListenerUi());
                 currentTask = task;
                 if (cancelRequested) {
                     task.cancel();
@@ -2067,7 +2076,7 @@ public final class MainView extends BorderPane {
                 FfmpegTask.Result result = task.run();
                 if (!result.success() && !result.cancelled() && fallbackSupplier != null) {
                     try {
-                        List<String> fallback = fallbackSupplier.get();
+                        List<String> fallback = verboseArgs(fallbackSupplier.get());
                         Platform.runLater(() -> appendLog(t("status.hardwareFallback")));
                         Platform.runLater(() -> appendLog("$ " + FfmpegTask.render(FfmpegTask.withGlobalArgs(bin.ffmpeg(), fallback))));
                         task = new FfmpegTask(bin.ffmpeg(), fallback, duration, new ProgressListenerUi());
@@ -2176,8 +2185,23 @@ public final class MainView extends BorderPane {
         }
     }
 
+    /** En mode verbeux, ffmpeg affiche tous ses details dans le journal. */
+    private List<String> verboseArgs(List<String> args) {
+        if (!verboseMode) {
+            return args;
+        }
+        List<String> out = new ArrayList<>(args.size() + 2);
+        out.add("-loglevel");
+        out.add("verbose");
+        out.addAll(args);
+        return out;
+    }
+
     private void appendLog(String line) {
         logArea.appendText(line + "\n");
+        if (verboseMode) {
+            System.out.println("[TurboFFMPEG] " + line);
+        }
     }
 
     private void setStatus(String message, boolean error) {
@@ -2338,6 +2362,9 @@ public final class MainView extends BorderPane {
         CheckBox autoUpdateBox = new CheckBox(t("settings.autoUpdate"));
         autoUpdateBox.setSelected(autoUpdate);
 
+        CheckBox verboseBox = new CheckBox(t("settings.verbose"));
+        verboseBox.setSelected(verboseMode);
+
         CheckBox sameFolderBox = new CheckBox(t("settings.sameFolder"));
         sameFolderBox.setSelected(sameOutputFolder);
         TextField outDirField = new TextField(config.get("output.dir", ""));
@@ -2384,6 +2411,7 @@ public final class MainView extends BorderPane {
                 label(t("settings.languageNote")),
                 soundBox,
                 autoUpdateBox,
+                verboseBox,
                 sameFolderBox,
                 outDirRow,
                 label(f("settings.mode", modeText)));
@@ -2402,6 +2430,11 @@ public final class MainView extends BorderPane {
             config.set("sound.enabled", String.valueOf(soundBox.isSelected()));
             autoUpdate = autoUpdateBox.isSelected();
             config.set("update.auto", String.valueOf(autoUpdate));
+            verboseMode = verboseBox.isSelected();
+            config.set("log.verbose", String.valueOf(verboseMode));
+            if (verboseMode && logPane != null) {
+                logPane.setExpanded(true);
+            }
             sameOutputFolder = sameFolderBox.isSelected();
             config.set("output.sameFolder", String.valueOf(sameOutputFolder));
             String outDirText = outDirField.getText() == null ? "" : outDirField.getText().trim();
