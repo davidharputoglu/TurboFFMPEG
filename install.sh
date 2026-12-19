@@ -4,10 +4,12 @@
 # Utilisation :
 #   curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh
 #
-# Le script detecte la distribution et propose un choix :
-#   - Debian et derives (Ubuntu, Mint, ...) : .deb, AppImage ou code source
+# Le script detecte la distribution et l'architecture, puis propose un choix :
+#   - Debian et derives (Ubuntu, Mint, Raspberry Pi OS, ...) : .deb, AppImage ou code source
 #   - Red Hat et derives (Fedora, Rocky, ...) : .rpm, AppImage ou code source
 #   - Autres distributions : AppImage ou code source
+#   - ARM 32 bits (Raspberry Pi 2/3 en 32 bits) : code source uniquement
+# x86_64 et ARM64 (Raspberry Pi 3/4/5 en 64 bits, serveurs ARM64) sont pris en charge.
 # Sans terminal interactif, le choix recommande est utilise.
 #
 # Options (apres le pipe) :
@@ -54,10 +56,11 @@ die() {
 usage() {
   cat <<'EOF'
 TurboFFMPEG - installation en une commande (Linux x86_64 et ARM64)
-Le script detecte la distribution et propose un choix :
-  Debian/Ubuntu/Mint : .deb, AppImage ou code source
-  Fedora/RHEL        : .rpm, AppImage ou code source
-  Autres             : AppImage ou code source
+Le script detecte la distribution et l'architecture, puis propose un choix :
+  Debian/Ubuntu/Mint/Raspberry Pi OS : .deb, AppImage ou code source
+  Fedora/RHEL                        : .rpm, AppImage ou code source
+  Autres                             : AppImage ou code source
+  ARM 32 bits (Raspberry Pi 2/3)     : code source uniquement
 
 Options :
   --deb             installer le paquet .deb
@@ -172,22 +175,41 @@ if [ "$OS" != "Linux" ]; then
   die "Ce script installe TurboFFMPEG sous Linux. Sur Windows, utilisez install.ps1 ou le fichier setup.exe. Sur macOS, aucune archive n'est fournie pour le moment."
 fi
 
-MACHINE=$(uname -m 2>/dev/null || echo unknown)
+MACHINE="${TURBOFFMPEG_ARCH:-$(uname -m 2>/dev/null || echo unknown)}"
+ARM32="no"
 case "$MACHINE" in
   x86_64|amd64)
     ARCH="x86_64"
     DEBARCH="amd64"
     RPMARCH="x86_64"
+    ARCH_LABEL="x86_64 (64 bits)"
     ;;
   aarch64|arm64)
     ARCH="aarch64"
     DEBARCH="arm64"
     RPMARCH="aarch64"
+    ARCH_LABEL="ARM64 (aarch64, 64 bits)"
+    ;;
+  armv7l|armv8l|armhf|arm)
+    ARCH="armhf"
+    DEBARCH="armhf"
+    RPMARCH="armv7hl"
+    ARCH_LABEL="ARM 32 bits (armv7l)"
+    ARM32="yes"
     ;;
   *)
-    die "Architecture non prise en charge : $MACHINE (seules x86_64 et ARM64 sont fournies)."
+    die "Architecture non prise en charge : $MACHINE (seules x86_64, ARM64 et ARM 32 bits sont reconnues)."
     ;;
 esac
+
+# Modele de Raspberry Pi, si disponible.
+PI_MODEL=""
+for model_file in /proc/device-tree/model /sys/firmware/devicetree/base/model; do
+  if [ -r "$model_file" ]; then
+    PI_MODEL=$(tr -d '\000' < "$model_file" 2>/dev/null || true)
+    [ -n "$PI_MODEL" ] && break
+  fi
+done
 
 # ------------------------------------------------------------------
 # Detection de la distribution
@@ -229,6 +251,21 @@ case "$FAMILY" in
   *) FAMILY_LABEL="autre distribution" ;;
 esac
 say "Distribution detectee : ${DISTRO_NAME} (${FAMILY_LABEL})"
+say "Architecture detectee : ${ARCH_LABEL}"
+case "$PI_MODEL" in
+  *[Rr]aspberry*) say "Raspberry Pi detecte : ${PI_MODEL}" ;;
+esac
+
+# Paquets disponibles selon l'architecture.
+if [ "$ARM32" = "yes" ]; then
+  case "$MODE" in
+    ""|source)
+      ;;
+    *)
+      die "Aucun paquet de type ${MODE} n'est fourni pour ARM 32 bits (Raspberry Pi 2/3 en 32 bits). Installez un systeme 64 bits (Raspberry Pi OS 64 bits, compatible avec le Pi 3) ou relancez avec --source pour obtenir le code source."
+      ;;
+  esac
+fi
 
 # ------------------------------------------------------------------
 # Choix du type d'installation
@@ -251,7 +288,39 @@ ask() {
   fi
 }
 
+no_arm32_packages() {
+  say "Aucun paquet prebuilt n'est fourni pour ARM 32 bits (Raspberry Pi 2/3 en 32 bits)."
+  say "Solutions :"
+  say "  - Installer Raspberry Pi OS 64 bits (compatible avec le Raspberry Pi 3), puis relancer cette commande."
+  say "  - Utiliser l'image Docker en mode web sur une autre machine."
+  say "  - Relancer avec --source pour telecharger le code source."
+}
+
 choose_mode() {
+  if [ "$ARM32" = "yes" ]; then
+    default_mode="source"
+    default_label="code source"
+    menu_text="1) Code source (recommande)
+2) Quitter"
+    if ! can_ask; then
+      MODE="$default_mode"
+      say "Aucun terminal interactif : choix par defaut (${default_label})."
+      return 0
+    fi
+    while :; do
+      say "Type d'installation (ARM 32 bits : seul le code source est fourni) :"
+      printf '%s\n' "$menu_text"
+      ask "Votre choix [1] : "
+      answer="$ANSWER"
+      [ -n "$answer" ] || answer="1"
+      case "$answer" in
+        1|source) MODE="source"; return 0 ;;
+        2|quitter|q) no_arm32_packages; exit 0 ;;
+        *) say "Choix invalide. Repondez par un numero du menu." ;;
+      esac
+    done
+  fi
+
   if [ "$FAMILY" = "debian" ]; then
     default_mode="deb"
     default_label="paquet .deb"
@@ -422,6 +491,10 @@ case "$MODE" in
     tar -xzf "$TMP/$asset" -C "$target" || die "Extraction impossible."
     srcdir="$target/turboffmpeg-${VERSION}-source"
     say "Code source extrait dans : $srcdir"
+    if [ "$ARM32" = "yes" ]; then
+      say "Remarque : l'application de bureau a besoin d'un systeme 64 bits (JavaFX n'existe pas pour ARM 32 bits)."
+      say "Le code source est fourni pour compiler sur une machine 64 bits (x86_64 ou ARM64) ou modifier le projet."
+    fi
     say ""
     say "Pour compiler et installer TurboFFMPEG depuis les sources :"
     say "  cd \"$srcdir\""

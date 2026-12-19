@@ -52,19 +52,22 @@ The application looks for FFmpeg in this order:
 
 ### Quick install (one command)
 
-**Linux (x86_64 and ARM64 / Raspberry Pi 64-bit)**
+**Linux (x86_64, ARM64 and Raspberry Pi)**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh
 ```
 
-The script detects the Linux distribution and asks what to install:
+The script detects the Linux distribution and the architecture, and asks what to install:
 
 | Distribution | Choices |
 | --- | --- |
 | Debian and derivatives (Ubuntu, Mint, Raspberry Pi OS...) | `.deb` (recommended), AppImage, source code |
 | Red Hat and derivatives (Fedora, Rocky, AlmaLinux...) | `.rpm` (recommended), AppImage, source code |
 | Other distributions | AppImage (recommended), source code |
+| ARM 32 bits (Raspberry Pi 2/3 with a 32-bit system) | source code only |
+
+On ARM64 (Raspberry Pi 3, 4, 5 with a 64-bit system, ARM64 servers), the script picks the `arm64` / `aarch64` files automatically. On 32-bit ARM, it offers the source code and explains the 64-bit solutions.
 
 Then it downloads the file from GitHub Releases and checks its SHA256 sum:
 
@@ -200,8 +203,10 @@ The single jar contains the application and the installer (custom or portable in
 
 #### Raspberry Pi and ARM64
 
-- **64-bit system** (Raspberry Pi 3, 4, 5 with Raspberry Pi OS 64-bit, or an ARM64 server): use `turboffmpeg_0.1.1_arm64.deb`, the ARM64 `.sh` package or the ARM64 AppImage.
-- **32-bit system**: JavaFX has no official desktop package for 32-bit ARM. Use a 64-bit system, or run the Docker image (web mode) on another machine.
+The `install.sh` script detects Raspberry Pi OS (Debian family) and the architecture. On 64-bit systems it offers the `.deb` arm64, the AppImage arm64 or the source code; on 32-bit systems it offers the source code and explains the solutions.
+
+- **64-bit system** (Raspberry Pi 3, 4, 5 with Raspberry Pi OS 64-bit, or an ARM64 server): use `turboffmpeg_0.1.1_arm64.deb`, the ARM64 `.sh` package, the ARM64 AppImage, or the one-command install (it selects the `arm64` / `aarch64` files automatically).
+- **32-bit system** (Raspberry Pi 2, or Raspberry Pi 3 with Raspberry Pi OS 32-bit): JavaFX has no official desktop package for 32-bit ARM. Install Raspberry Pi OS 64-bit (compatible with the Raspberry Pi 3), or run the Docker image (web mode) on another machine. The script offers the source code for these systems.
 
 #### Docker (VNC or web mode)
 
@@ -289,19 +294,22 @@ L’application cherche FFmpeg dans cet ordre :
 
 ### Installation rapide (une commande)
 
-**Linux (x86_64 et ARM64 / Raspberry Pi 64 bits)**
+**Linux (x86_64, ARM64 et Raspberry Pi)**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh
 ```
 
-Le script détecte la distribution Linux et demande ce qu’il faut installer :
+Le script détecte la distribution Linux et l’architecture, puis demande ce qu’il faut installer :
 
 | Distribution | Choix proposés |
 | --- | --- |
 | Debian et dérivés (Ubuntu, Mint, Raspberry Pi OS...) | `.deb` (recommandé), AppImage, code source |
 | Red Hat et dérivés (Fedora, Rocky, AlmaLinux...) | `.rpm` (recommandé), AppImage, code source |
 | Autres distributions | AppImage (recommandé), code source |
+| ARM 32 bits (Raspberry Pi 2/3 en 32 bits) | code source uniquement |
+
+Sur ARM64 (Raspberry Pi 3, 4, 5 en 64 bits, serveurs ARM64), le script choisit automatiquement les fichiers `arm64` / `aarch64`. Sur ARM 32 bits, il propose le code source et explique les solutions en 64 bits.
 
 Ensuite, il télécharge le fichier depuis les Releases GitHub et vérifie sa somme SHA256 :
 
@@ -437,8 +445,10 @@ Le jar unique contient l’application et l’installateur (installation personn
 
 #### Raspberry Pi et ARM64
 
-- **Système 64 bits** (Raspberry Pi 3, 4, 5 avec Raspberry Pi OS 64 bits, ou un serveur ARM64) : utiliser `turboffmpeg_0.1.1_arm64.deb`, le paquet `.sh` ARM64 ou l’AppImage ARM64.
-- **Système 32 bits** : JavaFX n’a pas de paquet officiel pour le bureau ARM 32 bits. Utilisez un système 64 bits, ou l’image Docker (mode web) sur une autre machine.
+Le script `install.sh` détecte Raspberry Pi OS (famille Debian) et l’architecture. En 64 bits, il propose le `.deb` arm64, l’AppImage arm64 ou le code source ; en 32 bits, il propose le code source et explique les solutions.
+
+- **Système 64 bits** (Raspberry Pi 3, 4, 5 avec Raspberry Pi OS 64 bits, ou un serveur ARM64) : utiliser `turboffmpeg_0.1.1_arm64.deb`, le paquet `.sh` ARM64, l’AppImage ARM64, ou l’installation en une commande (elle choisit automatiquement les fichiers `arm64` / `aarch64`).
+- **Système 32 bits** (Raspberry Pi 2, ou Raspberry Pi 3 avec Raspberry Pi OS 32 bits) : JavaFX n’a pas de paquet officiel pour le bureau ARM 32 bits. Installez Raspberry Pi OS 64 bits (compatible avec le Raspberry Pi 3), ou utilisez l’image Docker (mode web) sur une autre machine. Le script propose le code source pour ces systèmes.
 
 #### Docker (mode VNC ou web)
 
@@ -526,19 +536,22 @@ Uygulama FFmpeg’i şu sırayla arar:
 
 ### Hızlı kurulum (tek komut)
 
-**Linux (x86_64 ve ARM64 / 64 bit Raspberry Pi)**
+**Linux (x86_64, ARM64 ve Raspberry Pi)**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh
 ```
 
-Betik Linux dağıtımını algılar ve ne kurulacağını sorar:
+Betik Linux dağıtımını ve mimariyi algılar, ardından ne kurulacağını sorar:
 
 | Dağıtım | Seçenekler |
 | --- | --- |
 | Debian ve türevleri (Ubuntu, Mint, Raspberry Pi OS...) | `.deb` (önerilen), AppImage, kaynak kodu |
 | Red Hat ve türevleri (Fedora, Rocky, AlmaLinux...) | `.rpm` (önerilen), AppImage, kaynak kodu |
 | Diğer dağıtımlar | AppImage (önerilen), kaynak kodu |
+| ARM 32 bit (32 bit sistemli Raspberry Pi 2/3) | yalnızca kaynak kodu |
+
+ARM64 sistemlerde (64 bit sistemli Raspberry Pi 3, 4, 5, ARM64 sunucular) betik `arm64` / `aarch64` dosyalarını otomatik seçer. ARM 32 bit sistemlerde kaynak kodunu önerir ve 64 bit çözümleri açıklar.
 
 Ardından dosyayı GitHub Releases sayfasından indirir ve SHA256 özetini denetler:
 
@@ -674,8 +687,10 @@ Tek jar dosyası uygulamayı ve kurulum sihirbazını içerir (özel veya taşı
 
 #### Raspberry Pi ve ARM64
 
-- **64 bit sistem** (Raspberry Pi OS 64 bit ile Raspberry Pi 3, 4, 5 veya bir ARM64 sunucu) : `turboffmpeg_0.1.1_arm64.deb`, ARM64 `.sh` paketi veya ARM64 AppImage kullanın.
-- **32 bit sistem** : JavaFX’in 32 bit ARM masaüstü için resmî paketi yoktur. 64 bit bir sistem kullanın veya Docker imajını (web modu) başka bir makinede çalıştırın.
+`install.sh` betiği Raspberry Pi OS’yi (Debian ailesi) ve mimariyi algılar. 64 bit sistemlerde `.deb` arm64, AppImage arm64 veya kaynak kodunu önerir; 32 bit sistemlerde kaynak kodunu önerir ve çözümleri açıklar.
+
+- **64 bit sistem** (Raspberry Pi OS 64 bit ile Raspberry Pi 3, 4, 5 veya bir ARM64 sunucu) : `turboffmpeg_0.1.1_arm64.deb`, ARM64 `.sh` paketi, ARM64 AppImage veya tek komutla kurulum (arm64 / aarch64 dosyalarını otomatik seçer).
+- **32 bit sistem** (Raspberry Pi 2 veya Raspberry Pi OS 32 bit ile Raspberry Pi 3) : JavaFX’in 32 bit ARM masaüstü için resmî paketi yoktur. Raspberry Pi OS 64 bit kurun (Raspberry Pi 3 ile uyumludur) veya Docker imajını (web modu) başka bir makinede çalıştırın. Betik bu sistemler için kaynak kodunu önerir.
 
 #### Docker (VNC veya web modu)
 
