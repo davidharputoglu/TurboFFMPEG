@@ -37,6 +37,12 @@
   <img src="src/main/resources/flags/sah.png" alt="Саха тыла" width="18" height="13"> Саха тыла
 </p>
 
+<p align="center">
+  <b>Android (in progress):</b> a native Android version is being built in <a href="android/">android/</a> — plan: <a href="docs/ANDROID.md">docs/ANDROID.md</a><br>
+  <b>Android (en cours) :</b> une version Android native est en cours dans <a href="android/">android/</a> — plan : <a href="docs/ANDROID.md">docs/ANDROID.md</a><br>
+  <b>Android (yapım aşamasında):</b> <a href="android/">android/</a> klasöründe yerel bir Android sürümü hazırlanıyor — plan: <a href="docs/ANDROID.md">docs/ANDROID.md</a>
+</p>
+
 ---
 
 <a id="english" name="english"></a>
@@ -777,3 +783,49 @@ Komutlar bağımsız değişken listesi olarak oluşturulur. Hiçbir metin böl�
 GNU Affero General Public License v3 (AGPL-3.0). Bkz. `LICENSE` ve `NOTICE`.
 
 Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
+
+---
+
+## Android version (in progress)
+
+A native Android version of TurboFFMPEG is in development in the `android/` folder. The desktop version **0.2.3** is not changed by it.
+
+- **Phone and tablet**: bottom navigation bar on phones (less than 600 dp wide), navigation rail and an extra panel on tablets.
+- **Pages**: Convert, Trim, Audio, Subtitles, Batch, Settings, About. Same ffmpeg commands as the desktop version.
+- **ffmpeg on the phone**: `dev.ffmpegkit-maintained:ffmpeg-kit-full-gpl:8.1.9` (maintained fork of ffmpeg-kit, GPL-3.0). The plan is in [docs/ANDROID.md](docs/ANDROID.md).
+- **Runes**: the TAMGA rune ring spins during every job.
+- **Outputs**: files are saved in `Movies/TurboFFMPEG` (or `Music/TurboFFMPEG`), then shared from the result panel.
+- **Languages for now**: French, English, Turkish. The other languages of the desktop version come later.
+
+Build the APK locally:
+
+```bash
+cd android
+./gradlew testDebugUnitTest assembleDebug
+# APK: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+GitHub Actions builds the APK too (`.github/workflows/android.yml`) and attaches it to a release when a tag `android-*` is pushed. The APK is signed with the debug key for now; a real signing key will be stored in GitHub secrets later.
+
+---
+
+## Version Android (en cours)
+
+Une version Android native de TurboFFMPEG est en développement dans le dossier `android/`. La version PC **0.2.3** n’est pas modifiée.
+
+- **Téléphone et tablette** : barre de navigation en bas sur téléphone (moins de 600 dp de large), rail latéral et panneau en plus sur tablette.
+- **Pages** : Convertir, Couper, Audio, Sous-titres, Lots, Réglages, À propos. Mêmes commandes ffmpeg que sur PC.
+- **ffmpeg sur le téléphone** : `dev.ffmpegkit-maintained:ffmpeg-kit-full-gpl:8.1.9` (fork maintenu de ffmpeg-kit, GPL-3.0). Le plan est dans [docs/ANDROID.md](docs/ANDROID.md).
+- **Runes** : l’anneau de runes de TAMGA tourne pendant chaque tâche.
+- **Sorties** : les fichiers sont enregistrés dans `Movies/TurboFFMPEG` (ou `Music/TurboFFMPEG`), puis partagés depuis le panneau de résultat.
+- **Langues pour l’instant** : français, anglais, turc. Les autres langues de la version PC viendront plus tard.
+
+Construire l’APK en local :
+
+```bash
+cd android
+./gradlew testDebugUnitTest assembleDebug
+# APK : android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+GitHub Actions construit aussi l’APK (`.github/workflows/android.yml`) et l’ajoute à une release quand un tag `android-*` est poussé. L’APK est signé avec la clé de debug pour l’instant ; une vraie clé de signature sera mise dans les secrets GitHub plus tard.

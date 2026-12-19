@@ -1,6 +1,6 @@
 # Plan : TurboFFMPEG pour Android (smartphone + tablette)
 
-Statut : plan seulement. Aucun code Android n’est encore écrit. La version PC reste **0.2.3**.
+Statut : première version Android écrite dans `android/` (phases 1 à 3, plus les lots). La version PC reste **0.2.3**.
 Date : 19 décembre 2026.
 
 ## 1. Objectif et principe
@@ -129,6 +129,19 @@ Points importants :
 - `.github/workflows/android.yml` : déclenché sur tag ou à la main (`workflow_dispatch`).
 - Étapes : installer le JDK 17/21, accepter les licences SDK, `./gradlew test assembleRelease`, signer, créer la release GitHub.
 - Le workflow PC actuel (`.github/workflows/build.yml`) n’est pas modifié.
+
+## 7 bis. État actuel du code Android
+
+Fait dans `android/` :
+- Projet Kotlin + Jetpack Compose, `minSdk 26`, `targetSdk 35`, `versionName 0.2.3`.
+- Navigation adaptative : barre en bas sous 600 dp, rail + panneau à partir de 600/840 dp.
+- Pages : Convertir, Couper, Audio, Sous-titres, Lots, Réglages, À propos.
+- Conversion dans un service au premier plan (notification, progression, annulation), export dans `Movies/TurboFFMPEG` ou `Music/TurboFFMPEG`.
+- Anneau de runes au centre pendant chaque tâche (police Noto Sans Old Turkic).
+- Langues : français, anglais, turc (les 16 autres restent à faire).
+- Tests unitaires Kotlin : commandes ffmpeg, sous-titres, runes (12 tests).
+- APK debug construit en local (96 Mo environ, ffmpeg embarqué) ; workflow GitHub Actions pour l’APK.
+- Non fait encore : recherche OpenSubtitles, import d’archives, clé de signature release, test sur Galaxy A50 réel, 16 langues restantes.
 
 ## 8. Étapes de réalisation
 
