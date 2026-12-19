@@ -8,6 +8,7 @@ import fr.turboffmpeg.engine.FfmpegLocator;
 import fr.turboffmpeg.engine.FfmpegTask;
 import fr.turboffmpeg.engine.HardwareEncoder;
 import fr.turboffmpeg.engine.MediaInfo;
+import fr.turboffmpeg.engine.OnlineSubtitles;
 import fr.turboffmpeg.engine.ProbeService;
 import fr.turboffmpeg.engine.UpdateChecker;
 import javafx.collections.FXCollections;
@@ -268,6 +269,15 @@ public final class MainView extends BorderPane {
     private ComboBox<String> subStream;
     private MessageBar subInfo;
     private String subLastSuggestion = "";
+    // Sous-titres en ligne
+    private TextField onlineQuery;
+    private ComboBox<String> onlineLanguage;
+    private ComboBox<OnlineSubtitles.Result> onlineResults;
+    private Button onlineSearchButton;
+    private Button onlineImportButton;
+    private VBox onlineBox;
+    private MessageBar onlineInfo;
+    private String onlineAutoQuery = "";
 
     private static final int AUDIO_CONVERT = 0;
     private static final int AUDIO_EXTRACT = 1;
@@ -1830,10 +1840,66 @@ public final class MainView extends BorderPane {
                 row(t("subs.trackTitle"), subTitle));
         subStreamBox = new VBox(10, row(t("subs.stream"), subStream));
 
+        // Import depuis Internet : OpenSubtitles si une cle API est renseignee, sinon MySubs.
+        onlineQuery = new TextField();
+        onlineQuery.setPromptText(t("subs.online.query"));
+        onlineLanguage = new ComboBox<>();
+        onlineLanguage.getItems().setAll(OnlineSubtitles.LANGUAGES);
+        onlineLanguage.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String code) {
+                return code == null ? "" : OnlineSubtitles.languageName(code, I18n.current());
+            }
+
+            @Override
+            public String fromString(String text) {
+                return text;
+            }
+        });
+        String uiLang = I18n.current() == null ? "fr" : I18n.current().toLowerCase(Locale.ROOT);
+        onlineLanguage.setValue(OnlineSubtitles.LANGUAGES.contains(uiLang) ? uiLang : "en");
+        onlineLanguage.setPrefWidth(200);
+        onlineResults = new ComboBox<>();
+        onlineResults.setPromptText(t("subs.online.resultsPrompt"));
+        onlineResults.setMaxWidth(Double.MAX_VALUE);
+        onlineResults.setDisable(true);
+        onlineResults.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(OnlineSubtitles.Result r) {
+                return r == null ? "" : r.label(I18n.current());
+            }
+
+            @Override
+            public OnlineSubtitles.Result fromString(String text) {
+                return null;
+            }
+        });
+        onlineSearchButton = new Button(t("subs.online.search"));
+        onlineSearchButton.getStyleClass().add("ghost");
+        onlineSearchButton.setOnAction(e -> searchOnlineSubtitles());
+        onlineImportButton = new Button(t("subs.online.import"));
+        onlineImportButton.getStyleClass().add("ghost");
+        onlineImportButton.setDisable(true);
+        onlineImportButton.setOnAction(e -> importOnlineSubtitle());
+        onlineResults.getSelectionModel().selectedItemProperty().addListener((o, old, sel) ->
+                onlineImportButton.setDisable(sel == null || onlineSearchButton.isDisable()));
+        HBox onlineButtons = new HBox(8, onlineSearchButton, onlineImportButton);
+        onlineButtons.setAlignment(Pos.CENTER_LEFT);
+        onlineInfo = new MessageBar();
+        onlineInfo.setMessage(t("settings.opensubtitles.hint"), "info");
+        onlineBox = new VBox(10,
+                label(t("subs.online.title")),
+                row(t("subs.online.query"), onlineQuery),
+                row(t("subs.online.lang"), onlineLanguage),
+                onlineButtons,
+                onlineResults,
+                onlineInfo);
+
         VBox modeBox = new VBox(10,
                 row(t("subs.action"), subMode),
                 row(t("subs.prompt.video"), videoRow),
                 subFileBox,
+                onlineBox,
                 subStreamBox,
                 row(t("common.output"), outputRow),
                 subInfo);
@@ -1856,6 +1922,7 @@ public final class MainView extends BorderPane {
             return;
         }
         subVideo.setText(file.toString());
+        setOnlineQueryFromVideo(file);
         updateSubSuggestion();
         probeAsync(file, info -> Platform.runLater(() -> {
             if (subInfo == null) {
@@ -1888,6 +1955,7 @@ public final class MainView extends BorderPane {
     private void onSubModeChanged() {
         int mode = subMode.getSelectionModel().getSelectedIndex();
         show(subFileBox, mode == SUBS_ADD || mode == SUBS_BURN);
+        show(onlineBox, mode == SUBS_ADD || mode == SUBS_BURN);
         show(subStreamBox, mode == SUBS_EXTRACT);
         if (mode == SUBS_EXTRACT) {
             subOutput.setPromptText(t("subs.prompt.outputExtract"));
@@ -1922,6 +1990,209 @@ public final class MainView extends BorderPane {
             suffix = mode == SUBS_BURN ? t("suffix.burn") : t("suffix.subs");
         }
         subLastSuggestion = suggest(subOutput, subLastSuggestion, input, suffix, ext);
+    }
+
+    /** Remplit le titre de recherche a partir du nom de la video choisie. */
+    private void setOnlineQueryFromVideo(Path file) {
+        if (onlineQuery == null || file == null) {
+            return;
+        }
+        String name = file.getFileName() == null ? "" : file.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) {
+            name = name.substring(0, dot);
+        }
+        String cleaned = name.replaceAll("[._]+", " ").replaceAll("\\s+", " ").trim();
+        if (!cleaned.isEmpty() && (onlineQuery.getText() == null || onlineQuery.getText().isBlank()
+                || onlineQuery.getText().equals(onlineAutoQuery))) {
+            onlineQuery.setText(cleaned);
+        }
+        onlineAutoQuery = cleaned;
+        if (onlineResults != null) {
+            onlineResults.getItems().clear();
+            onlineResults.setDisable(true);
+        }
+        if (onlineImportButton != null) {
+            onlineImportButton.setDisable(true);
+        }
+        if (onlineInfo != null) {
+            onlineInfo.setMessage(t("settings.opensubtitles.hint"), "info");
+        }
+    }
+
+    private void searchOnlineSubtitles() {
+        if (onlineQuery == null || onlineResults == null || onlineInfo == null) {
+            return;
+        }
+        String query = onlineQuery.getText() == null ? "" : onlineQuery.getText().trim();
+        if (query.isEmpty()) {
+            onlineInfo.setError(t("subs.online.needQuery"));
+            return;
+        }
+        String lang = onlineLanguage == null ? null : onlineLanguage.getValue();
+        String key = config.get("opensubtitles.apiKey", "");
+        ComboBox<OnlineSubtitles.Result> resultsBox = onlineResults;
+        Button searchBtn = onlineSearchButton;
+        Button importBtn = onlineImportButton;
+        MessageBar info = onlineInfo;
+        searchBtn.setDisable(true);
+        importBtn.setDisable(true);
+        resultsBox.setDisable(true);
+        info.setMessage(t("subs.online.searching"), "info");
+        Thread t = new Thread(() -> {
+            try {
+                List<OnlineSubtitles.Result> found = OnlineSubtitles.search(key, query, lang);
+                Platform.runLater(() -> {
+                    if (resultsBox != onlineResults || info != onlineInfo) {
+                        return;
+                    }
+                    resultsBox.getItems().setAll(found);
+                    searchBtn.setDisable(false);
+                    if (found.isEmpty()) {
+                        resultsBox.setDisable(true);
+                        importBtn.setDisable(true);
+                        info.setError(t("subs.online.none"));
+                    } else {
+                        resultsBox.setDisable(false);
+                        resultsBox.getSelectionModel().selectFirst();
+                        importBtn.setDisable(false);
+                        info.setMessage(f("subs.online.found", found.size()), "ok");
+                    }
+                });
+            } catch (Exception e) {
+                String msg = e.getMessage() == null ? e.toString() : e.getMessage();
+                Platform.runLater(() -> {
+                    if (resultsBox != onlineResults || info != onlineInfo) {
+                        return;
+                    }
+                    searchBtn.setDisable(false);
+                    resultsBox.setDisable(true);
+                    importBtn.setDisable(true);
+                    info.setError(f("subs.online.error", msg));
+                });
+            }
+        }, "subtitles-search");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void importOnlineSubtitle() {
+        if (onlineResults == null || onlineInfo == null) {
+            return;
+        }
+        OnlineSubtitles.Result result = onlineResults.getValue();
+        String videoText = subVideo == null || subVideo.getText() == null ? "" : subVideo.getText().trim();
+        if (videoText.isEmpty() || result == null) {
+            onlineInfo.setError(t("subs.online.needQuery"));
+            return;
+        }
+        Path video;
+        try {
+            video = Path.of(videoText).toAbsolutePath().normalize();
+        } catch (RuntimeException e) {
+            onlineInfo.setError(t("subs.online.needQuery"));
+            return;
+        }
+        if (!Files.isRegularFile(video)) {
+            onlineInfo.setError(t("subs.online.needQuery"));
+            return;
+        }
+        String name = video.getFileName() == null ? "video" : video.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String langCode = result.language() == null || result.language().isBlank()
+                ? (onlineLanguage == null ? "sub" : onlineLanguage.getValue()) : result.language();
+        String safeLang = langCode == null ? "sub" : langCode.replaceAll("[^A-Za-z0-9-]", "");
+        if (safeLang.isEmpty()) {
+            safeLang = "sub";
+        }
+        Path dir = video.getParent();
+        if (dir == null) {
+            dir = video.toAbsolutePath().getParent();
+        }
+        Path destination = dir.resolve(base + "." + safeLang + ".srt");
+        String key = config.get("opensubtitles.apiKey", "");
+        Button searchBtn = onlineSearchButton;
+        Button importBtn = onlineImportButton;
+        MessageBar info = onlineInfo;
+        searchBtn.setDisable(true);
+        importBtn.setDisable(true);
+        info.setMessage(t("subs.online.downloading"), "info");
+        String finalSafeLang = safeLang;
+        Thread t = new Thread(() -> {
+            try {
+                OnlineSubtitles.download(result, key, destination);
+                Platform.runLater(() -> {
+                    if (info != onlineInfo) {
+                        return;
+                    }
+                    searchBtn.setDisable(false);
+                    importBtn.setDisable(false);
+                    if (subFile != null) {
+                        subFile.setText(destination.toString());
+                    }
+                    if (subLanguage != null) {
+                        String iso = iso3(finalSafeLang);
+                        if (iso != null) {
+                            subLanguage.setValue(iso);
+                        } else {
+                            subLanguage.setValue(finalSafeLang);
+                        }
+                    }
+                    if (subTitle != null && (subTitle.getText() == null || subTitle.getText().isBlank())) {
+                        subTitle.setText(result.title() + (result.year() != null ? " (" + result.year() + ")" : ""));
+                    }
+                    updateSubSuggestion();
+                    String done = f("subs.online.imported", destination.getFileName().toString());
+                    info.setMessage(done, "ok");
+                    setStatus(done, false, false);
+                });
+            } catch (Exception e) {
+                String msg = e.getMessage() == null ? e.toString() : e.getMessage();
+                Platform.runLater(() -> {
+                    if (info != onlineInfo) {
+                        return;
+                    }
+                    searchBtn.setDisable(false);
+                    importBtn.setDisable(false);
+                    info.setError(f("subs.online.error", msg));
+                });
+            }
+        }, "subtitles-download");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static String iso3(String code) {
+        return switch (code == null ? "" : code.toLowerCase(Locale.ROOT)) {
+            case "fr" -> "fra";
+            case "en" -> "eng";
+            case "es" -> "spa";
+            case "pt" -> "por";
+            case "it" -> "ita";
+            case "de" -> "deu";
+            case "nl" -> "nld";
+            case "pl" -> "pol";
+            case "ru" -> "rus";
+            case "ar" -> "ara";
+            case "tr" -> "tur";
+            case "ja" -> "jpn";
+            case "zh" -> "chi";
+            case "ko" -> "kor";
+            case "sv" -> "swe";
+            case "da" -> "dan";
+            case "fi" -> "fin";
+            case "no" -> "nor";
+            case "cs" -> "cze";
+            case "hu" -> "hun";
+            case "ro" -> "rum";
+            case "el" -> "gre";
+            case "he" -> "heb";
+            case "hi" -> "hin";
+            case "id" -> "ind";
+            case "uk" -> "ukr";
+            default -> null;
+        };
     }
 
     // ---------- Page Traitement par lots ----------
@@ -2942,6 +3213,9 @@ public final class MainView extends BorderPane {
         });
         HBox outDirRow = new HBox(8, outDirField, chooseOutDir);
         HBox.setHgrow(outDirField, Priority.ALWAYS);
+        TextField openSubtitlesKeyField = new TextField(config.get("opensubtitles.apiKey", ""));
+        openSubtitlesKeyField.setPromptText(t("settings.opensubtitles"));
+        openSubtitlesKeyField.setPrefWidth(360);
 
         String modeText = config.isPortable() ? t("mode.portable") : t("mode.installed");
         VBox box = new VBox(10,
@@ -2956,6 +3230,9 @@ public final class MainView extends BorderPane {
                 verboseBox,
                 sameFolderBox,
                 outDirRow,
+                label(t("settings.opensubtitles")),
+                openSubtitlesKeyField,
+                label(t("settings.opensubtitles.hint")),
                 label(f("settings.mode", modeText)));
         box.setPadding(new Insets(14));
         dialog.getDialogPane().setContent(box);
@@ -2992,6 +3269,8 @@ public final class MainView extends BorderPane {
                 }
             }
             config.set("output.dir", defaultOutputDir == null ? "" : defaultOutputDir.toString());
+            config.set("opensubtitles.apiKey", openSubtitlesKeyField.getText() == null
+                    ? "" : openSubtitlesKeyField.getText().trim());
             config.save();
             binaries = FfmpegLocator.locate(path);
             refreshSidebarFfmpeg();

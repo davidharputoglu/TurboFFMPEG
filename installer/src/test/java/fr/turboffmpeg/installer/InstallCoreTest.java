@@ -60,7 +60,7 @@ class InstallCoreTest {
         }
         assertEquals("en", dist.getProperty("language"));
         assertEquals("custom", dist.getProperty("mode"));
-        assertEquals("0.1.6", dist.getProperty("version"));
+        assertEquals("0.1.7", dist.getProperty("version"));
 
         assertTrue(steps.size() >= 5);
         assertEquals("100", steps.get(steps.size() - 1).split(":")[0]);

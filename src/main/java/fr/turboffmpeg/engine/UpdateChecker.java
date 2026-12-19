@@ -60,7 +60,7 @@ public final class UpdateChecker {
     }
 
     /**
-     * Compare deux versions de type 0.1.6 (négatif si a < b, 0 si égales, positif si a > b).
+     * Compare deux versions de type 0.1.7 (négatif si a < b, 0 si égales, positif si a > b).
      */
     public static int compareVersions(String a, String b) {
         int[] pa = parts(a);
