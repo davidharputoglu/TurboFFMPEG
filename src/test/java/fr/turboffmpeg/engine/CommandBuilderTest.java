@@ -64,6 +64,21 @@ class CommandBuilderTest {
     }
 
     @Test
+    void convertCustomResolutionUsesExactSize() {
+        List<String> args = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "custom:300x540", "auto", "192k", false));
+        assertEquals("scale=300:540:flags=lanczos", args.get(args.indexOf("-vf") + 1));
+    }
+
+    @Test
+    void convertCustomResolutionRejectsInvalidSize() {
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "custom:abc", "auto", "192k", false)));
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "custom:", "auto", "192k", false)));
+    }
+
+    @Test
     void convertUpscaleRejectsInvalidFactor() {
         assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
                 IN, OUT, "mp4", "libx264", "aac", 23, "upscale:0", "auto", "192k", false)));

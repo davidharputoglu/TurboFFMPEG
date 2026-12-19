@@ -28,10 +28,13 @@ public final class CommandBuilder {
             "copy", "aac", "libmp3lame", "libopus", "libvorbis", "wmav2", "mp2", "flac",
             "pcm_s16le", "pcm_s16be");
 
-    /** Résolutions proposées à la conversion ("auto" = taille d'origine, "upscale" = agrandir ×2). */
+    /**
+     * Résolutions proposées à la conversion : "auto" = taille d'origine, "upscale" = agrandir,
+     * "custom" = largeur et hauteur saisies ("custom:300x540").
+     */
     public static final List<String> RESOLUTIONS = List.of(
             "auto", "3840x2160", "1920x1080", "1280x720", "854x480", "640x360", "426x240", "256x144",
-            "upscale");
+            "upscale", "custom");
 
     /**
      * Libellé court d'une résolution : "1920x1080" donne "1080p (Full HD) — 1920×1080",
@@ -435,6 +438,12 @@ public final class CommandBuilder {
                 double factor = parseUpscaleFactor(r);
                 String f = formatFactor(factor);
                 vf.add("scale=iw*" + f + ":ih*" + f + ":flags=lanczos");
+            } else if (r.startsWith("custom:")) {
+                String[] wh = r.substring("custom:".length()).trim().toLowerCase(Locale.ROOT).split("x");
+                if (wh.length != 2 || !wh[0].matches("\\d+") || !wh[1].matches("\\d+")) {
+                    throw new IllegalArgumentException("Résolution personnalisée invalide : " + r);
+                }
+                vf.add("scale=" + wh[0] + ":" + wh[1] + ":flags=lanczos");
             } else {
                 String[] wh = r.split("x");
                 vf.add("scale=" + wh[0] + ":" + wh[1]

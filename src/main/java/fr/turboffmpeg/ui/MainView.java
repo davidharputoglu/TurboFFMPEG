@@ -200,6 +200,9 @@ public final class MainView extends BorderPane {
     private ComboBox<String> convResolution;
     private HBox convUpscaleBox;
     private TextField convUpscaleField;
+    private HBox convCustomBox;
+    private TextField convCustomWidth;
+    private TextField convCustomHeight;
     private ComboBox<String> convFps;
     private ComboBox<String> convBitrate;
     private CheckBox convSubs;
@@ -772,6 +775,9 @@ public final class MainView extends BorderPane {
                 if ("upscale".equals(value)) {
                     return t("convert.resolution.upscale");
                 }
+                if ("custom".equals(value)) {
+                    return t("convert.resolution.custom");
+                }
                 return CommandBuilder.resolutionLabel(value, t("convert.resolution.original"));
             }
 
@@ -788,7 +794,17 @@ public final class MainView extends BorderPane {
         Label upscaleTimes = new Label("×");
         convUpscaleBox = new HBox(6, upscaleTimes, convUpscaleField);
         convUpscaleBox.setAlignment(Pos.CENTER_LEFT);
-        HBox resolutionRow = new HBox(8, convResolution, convUpscaleBox);
+        convCustomWidth = new TextField();
+        convCustomWidth.setPrefWidth(68);
+        convCustomWidth.setMaxWidth(68);
+        convCustomWidth.setPromptText("1280");
+        convCustomHeight = new TextField();
+        convCustomHeight.setPrefWidth(68);
+        convCustomHeight.setMaxWidth(68);
+        convCustomHeight.setPromptText("720");
+        convCustomBox = new HBox(6, convCustomWidth, new Label("×"), convCustomHeight);
+        convCustomBox.setAlignment(Pos.CENTER_LEFT);
+        HBox resolutionRow = new HBox(8, convResolution, convUpscaleBox, convCustomBox);
         resolutionRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(convResolution, Priority.ALWAYS);
         convResolution.setMaxWidth(Double.MAX_VALUE);
@@ -987,6 +1003,13 @@ public final class MainView extends BorderPane {
             if (convUpscaleField != null) {
                 convUpscaleField.setText(presetRes.substring("upscale:".length()));
             }
+        } else if (presetRes != null && presetRes.startsWith("custom:")) {
+            convResolution.setValue("custom");
+            String[] wh = presetRes.substring("custom:".length()).split("x");
+            if (convCustomWidth != null && wh.length == 2) {
+                convCustomWidth.setText(wh[0]);
+                convCustomHeight.setText(wh[1]);
+            }
         } else {
             convResolution.setValue(presetRes);
         }
@@ -1041,12 +1064,27 @@ public final class MainView extends BorderPane {
         if (convUpscaleBox == null || convResolution == null) {
             return;
         }
-        show(convUpscaleBox, "upscale".equals(convResolution.getValue()));
+        String value = convResolution.getValue();
+        show(convUpscaleBox, "upscale".equals(value));
+        show(convCustomBox, "custom".equals(value));
     }
 
     /** Resolution a passer a ffmpeg, ou null si le facteur d'agrandissement est invalide. */
     private String requestedResolution() {
         String value = convResolution.getValue();
+        if ("custom".equals(value)) {
+            String w = convCustomWidth == null || convCustomWidth.getText() == null
+                    ? "" : convCustomWidth.getText().trim();
+            String h = convCustomHeight == null || convCustomHeight.getText() == null
+                    ? "" : convCustomHeight.getText().trim();
+            Integer wi = parseCustomDimension(w);
+            Integer hi = parseCustomDimension(h);
+            if (wi == null || hi == null || wi % 2 != 0 || hi % 2 != 0) {
+                setStatus(t("error.customResolution"), true);
+                return null;
+            }
+            return "custom:" + wi + "x" + hi;
+        }
         if (!"upscale".equals(value)) {
             return value;
         }
@@ -1064,12 +1102,32 @@ public final class MainView extends BorderPane {
         return "upscale:" + text;
     }
 
+    /** Largeur ou hauteur saisie : nombre entier entre 2 et 16384, sinon null. */
+    private static Integer parseCustomDimension(String text) {
+        if (text == null || !text.matches("\\d{1,5}")) {
+            return null;
+        }
+        try {
+            int v = Integer.parseInt(text);
+            return v >= 2 && v <= 16384 ? v : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     /** Valeur enregistree dans le prereglage (le facteur d'agrandissement fait partie de la resolution). */
     private String presetResolution() {
         if ("upscale".equals(convResolution.getValue())) {
             String text = convUpscaleField == null || convUpscaleField.getText() == null
                     ? "" : convUpscaleField.getText().trim().replace(',', '.');
             return "upscale:" + (text.isEmpty() ? "2" : text);
+        }
+        if ("custom".equals(convResolution.getValue())) {
+            String w = convCustomWidth == null || convCustomWidth.getText() == null
+                    ? "" : convCustomWidth.getText().trim();
+            String h = convCustomHeight == null || convCustomHeight.getText() == null
+                    ? "" : convCustomHeight.getText().trim();
+            return "custom:" + (w.isEmpty() ? "1280" : w) + "x" + (h.isEmpty() ? "720" : h);
         }
         return convResolution.getValue();
     }
@@ -1082,6 +1140,9 @@ public final class MainView extends BorderPane {
         convResolution.setDisable(audioOnly || gif);
         if (convUpscaleBox != null) {
             convUpscaleBox.setDisable(audioOnly || gif);
+        }
+        if (convCustomBox != null) {
+            convCustomBox.setDisable(audioOnly || gif);
         }
         syncUpscaleBox();
         convFps.setDisable(audioOnly || gif);
