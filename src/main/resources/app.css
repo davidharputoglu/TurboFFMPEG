@@ -504,3 +504,14 @@
     -fx-border-color: -t-danger;
     -fx-background-color: transparent;
 }
+
+/* Runes de TAMGA : voile affiché pendant chaque tâche */
+.rune-overlay {
+    -fx-background-color: rgba(4, 24, 24, 0.74);
+}
+.rune-glyph {
+    -fx-fill: #2DD4C8;
+}
+.rune-logo {
+    -fx-effect: dropshadow(gaussian, rgba(45, 212, 200, 0.45), 18, 0.25, 0, 0);
+}

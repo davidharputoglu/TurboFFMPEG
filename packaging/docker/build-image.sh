@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Construit l'image Docker turboffmpeg:0.2.0.
+# Construit l'image Docker turboffmpeg:0.2.1.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

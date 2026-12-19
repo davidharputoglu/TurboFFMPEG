@@ -114,6 +114,7 @@ public final class MainView extends BorderPane {
     private final Label pageTitle = new Label();
     private final Label pageSubtitle = new Label();
     private final StackPane contentHolder = new StackPane();
+    private RuneRing runeRing;
     private VBox sidebar;
     private ScrollPane sidebarScroll;
 
@@ -632,7 +633,8 @@ public final class MainView extends BorderPane {
         scroll.setMinHeight(0);
         scroll.setPrefViewportWidth(560);
         scroll.setPrefViewportHeight(280);
-        return scroll;
+        runeRing = new RuneRing();
+        return new StackPane(scroll, runeRing);
     }
 
     private Node buildBottomBar() {
@@ -3608,6 +3610,9 @@ public final class MainView extends BorderPane {
         paused = false;
         currentTask = null;
         lastOutput = output;
+        if (runeRing != null) {
+            runeRing.setActive(true);
+        }
         updateQueueUi();
         pauseButton.setDisable(false);
         pauseButton.setText(t("bottom.pause"));
@@ -3741,6 +3746,9 @@ public final class MainView extends BorderPane {
 
     private void finishJob(FfmpegTask.Result result, Path output) {
         running = false;
+        if (runeRing != null) {
+            runeRing.setActive(false);
+        }
         lastEtaSeconds = -1;
         currentTask = null;
         paused = false;
