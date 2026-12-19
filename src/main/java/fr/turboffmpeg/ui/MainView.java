@@ -441,7 +441,15 @@ public final class MainView extends BorderPane {
         HBox bar = new HBox(8, titles, spacer, themeLabel, themeBox, newTheme, deleteTheme);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("topbar");
-        return bar;
+
+        Label devNotice = new Label(t("dev.notice"));
+        devNotice.setWrapText(true);
+        devNotice.setMaxWidth(Double.MAX_VALUE);
+        devNotice.getStyleClass().add("dev-banner");
+
+        VBox top = new VBox(bar, devNotice);
+        top.getStyleClass().add("top-container");
+        return top;
     }
 
     private ListCell<Theme> themeCell() {
