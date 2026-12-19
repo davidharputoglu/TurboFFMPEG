@@ -65,8 +65,14 @@ public class App extends Application {
         // La fenetre doit toujours tenir dans l'ecran (barre des taches et decorations comprises),
         // sinon la barre du bas (Lancer, Pause, Annuler) sort de l'ecran sur les petits ecrans.
         Rectangle2D screen = Screen.getPrimary().getVisualBounds();
-        double maxWidth = Math.max(800, screen.getWidth() - 24);
-        double maxHeight = Math.max(520, screen.getHeight() - 56);
+        Rectangle2D fullScreen = Screen.getPrimary().getBounds();
+        double availableHeight = screen.getHeight();
+        if (availableHeight >= fullScreen.getHeight() - 1) {
+            // Le systeme ne retire pas la barre des taches des limites visibles : on garde une marge.
+            availableHeight -= 72;
+        }
+        double maxWidth = Math.max(760, Math.min(screen.getWidth(), fullScreen.getWidth()) - 24);
+        double maxHeight = Math.max(460, availableHeight - 48);
         double width = Math.min(parseDimension(config.get("window.width", "1120"), 1120, 980), maxWidth);
         double height = Math.min(parseDimension(config.get("window.height", "780"), 780, 600), maxHeight);
         Scene scene = new Scene(view, width, height);
@@ -83,7 +89,7 @@ public class App extends Application {
         });
 
         stage.setTitle("TurboFFMPEG " + Version.CURRENT);
-        stage.setMinWidth(Math.min(980, maxWidth));
+        stage.setMinWidth(Math.min(900, maxWidth));
         stage.setMinHeight(Math.min(600, maxHeight));
         stage.setWidth(width);
         stage.setHeight(height);
@@ -96,6 +102,20 @@ public class App extends Application {
             }
         });
         stage.show();
+        // Le gestionnaire de fenetres peut agrandir la fenetre apres l'affichage :
+        // on la ramene dans l'ecran pour que la barre du bas reste visible.
+        Platform.runLater(() -> {
+            if (stage.getHeight() > maxHeight + 1) {
+                stage.setHeight(maxHeight);
+            }
+            if (stage.getWidth() > maxWidth + 1) {
+                stage.setWidth(maxWidth);
+            }
+            double bottomLimit = screen.getMaxY() > 0 ? screen.getMaxY() : fullScreen.getMaxY();
+            if (stage.getY() + stage.getHeight() > bottomLimit) {
+                stage.setY(Math.max(0, bottomLimit - stage.getHeight()));
+            }
+        });
     }
 
     private static double parseDimension(String value, double fallback, double minimum) {

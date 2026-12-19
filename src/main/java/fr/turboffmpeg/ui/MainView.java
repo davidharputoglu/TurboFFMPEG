@@ -230,6 +230,12 @@ public final class MainView extends BorderPane {
     private TextField replaceOutput;
     private String replaceLastSuggestion = "";
     private MessageBar audioInfo;
+    private VBox audioConvBox;
+    private TextField audioConvInput;
+    private TextField audioConvOutput;
+    private ComboBox<String> audioConvFormat;
+    private Button audioConvBrowseButton;
+    private String audioConvLastSuggestion = "";
 
     // Sous-titres
     private ComboBox<String> subMode;
@@ -244,9 +250,10 @@ public final class MainView extends BorderPane {
     private MessageBar subInfo;
     private String subLastSuggestion = "";
 
-    private static final int AUDIO_EXTRACT = 0;
-    private static final int AUDIO_NORMALIZE = 1;
-    private static final int AUDIO_REPLACE = 2;
+    private static final int AUDIO_CONVERT = 0;
+    private static final int AUDIO_EXTRACT = 1;
+    private static final int AUDIO_NORMALIZE = 2;
+    private static final int AUDIO_REPLACE = 3;
     private static final int SUBS_ADD = 0;
     private static final int SUBS_BURN = 1;
     private static final int SUBS_EXTRACT = 2;
@@ -268,6 +275,10 @@ public final class MainView extends BorderPane {
             }
         }
         getStyleClass().add("background-root");
+        // La taille minimale de la fenetre ne doit pas dependre du contenu : sinon la fenetre
+        // depasse de l'ecran sur les petits ecrans et la barre du bas disparait.
+        setMinWidth(0);
+        setMinHeight(0);
         setNodeOrientation(I18n.isRtl(I18n.current()) ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT);
 
         binaries = FfmpegLocator.locate(config.get("ffmpeg.path", ""));
@@ -384,6 +395,7 @@ public final class MainView extends BorderPane {
         VBox box = new VBox(8, brandRow, sub, section, nav, spacer,
                 new Label(t("ffmpeg.label")), ffmpegStatus, settingsHint, settings, about);
         box.getStyleClass().add("sidebar");
+        box.setMinHeight(0);
         sidebar = box;
         return box;
     }
@@ -508,9 +520,15 @@ public final class MainView extends BorderPane {
         contentHolder.setAlignment(Pos.TOP_LEFT);
         StackPane wrapper = new StackPane(contentHolder);
         wrapper.setAlignment(Pos.TOP_CENTER);
+        contentHolder.setMinHeight(0);
+        contentHolder.setMinWidth(0);
         ScrollPane scroll = new ScrollPane(wrapper);
         scroll.setFitToWidth(true);
         scroll.setFitToHeight(false);
+        scroll.setMinWidth(0);
+        scroll.setMinHeight(0);
+        scroll.setPrefViewportWidth(560);
+        scroll.setPrefViewportHeight(280);
         return scroll;
     }
 
@@ -673,8 +691,9 @@ public final class MainView extends BorderPane {
             case CONVERT -> target = convBrowseButton;
             case TRIM -> target = trimBrowseButton;
             case AUDIO -> {
-                int mode = audioMode == null ? 0 : audioMode.getSelectionModel().getSelectedIndex();
-                target = mode == AUDIO_EXTRACT ? extractBrowseButton
+                int mode = audioMode == null ? AUDIO_CONVERT : audioMode.getSelectionModel().getSelectedIndex();
+                target = mode == AUDIO_CONVERT ? audioConvBrowseButton
+                        : mode == AUDIO_EXTRACT ? extractBrowseButton
                         : mode == AUDIO_NORMALIZE ? normBrowseButton : replaceBrowseButton;
             }
             case SUBS -> target = subBrowseButton;
@@ -745,6 +764,9 @@ public final class MainView extends BorderPane {
         convResolution.setConverter(new StringConverter<>() {
             @Override
             public String toString(String value) {
+                if ("upscale".equals(value)) {
+                    return t("convert.resolution.upscale");
+                }
                 return CommandBuilder.resolutionLabel(value, t("convert.resolution.original"));
             }
 
@@ -1098,10 +1120,29 @@ public final class MainView extends BorderPane {
     private Node buildAudioPage() {
         audioMode = new ComboBox<>();
         audioMode.getItems().setAll(
+                t("audio.mode.convert"),
                 t("audio.mode.extract"),
                 t("audio.mode.normalize"),
                 t("audio.mode.replace"));
-        audioMode.getSelectionModel().select(AUDIO_EXTRACT);
+        audioMode.getSelectionModel().select(AUDIO_CONVERT);
+
+        // Convertir (fichier audio ou video vers un format audio)
+        audioConvInput = new TextField();
+        audioConvInput.setPromptText(t("audio.prompt.extractInput"));
+        audioConvOutput = new TextField();
+        audioConvOutput.setPromptText(t("convert.prompt.output"));
+        audioConvFormat = new ComboBox<>();
+        audioConvFormat.getItems().setAll(CommandBuilder.EXTRACT_FORMATS);
+        audioConvFormat.setValue("mp3");
+        audioConvFormat.setOnAction(e -> updateAudioConvSuggestion());
+        HBox audioConvInputRow = fileRow(audioConvInput, t("common.browse"), false,
+                file -> setAudioConvInput(file.toPath()));
+        audioConvBrowseButton = lastBrowseButton;
+        audioConvBox = new VBox(10,
+                row(t("common.source"), audioConvInputRow),
+                row(t("audio.format"), audioConvFormat),
+                row(t("common.output"), fileRow(audioConvOutput, t("common.saveAs"), true,
+                        file -> audioConvOutput.setText(file.getAbsolutePath()))));
 
         // Extraire
         extractInput = new TextField();
@@ -1168,7 +1209,8 @@ public final class MainView extends BorderPane {
         audioInfo = new MessageBar();
         audioInfo.setMessage(t("audio.info.idle"), "info");
 
-        VBox modeBox = new VBox(10, row(t("audio.action"), audioMode), extractBox, normalizeBox, replaceBox, audioInfo);
+        VBox modeBox = new VBox(10, row(t("audio.action"), audioMode), audioConvBox, extractBox, normalizeBox,
+                replaceBox, audioInfo);
         audioMode.setOnAction(e -> onAudioModeChanged());
         onAudioModeChanged();
 
@@ -1177,6 +1219,7 @@ public final class MainView extends BorderPane {
 
     private void onAudioModeChanged() {
         int mode = audioMode.getSelectionModel().getSelectedIndex();
+        show(audioConvBox, mode == AUDIO_CONVERT);
         show(extractBox, mode == AUDIO_EXTRACT);
         show(normalizeBox, mode == AUDIO_NORMALIZE);
         show(replaceBox, mode == AUDIO_REPLACE);
@@ -1186,11 +1229,29 @@ public final class MainView extends BorderPane {
         } else if (mode == AUDIO_NORMALIZE) {
             audioInfo.setMessage(t("audio.info.normalize"), "info");
             activeOutput = normOutput;
+        } else if (mode == AUDIO_CONVERT) {
+            audioInfo.setMessage(t("audio.info.convert"), "info");
+            activeOutput = audioConvOutput;
         } else {
             audioInfo.setMessage(t("audio.info.extract"), "info");
             activeOutput = extractOutput;
         }
         refreshPlannedOutput();
+    }
+
+    private void setAudioConvInput(Path file) {
+        if (audioConvInput == null) {
+            return;
+        }
+        audioConvInput.setText(file.toString());
+        updateAudioConvSuggestion();
+    }
+
+    private void updateAudioConvSuggestion() {
+        String fmt = audioConvFormat == null || audioConvFormat.getValue() == null
+                ? "mp3" : audioConvFormat.getValue();
+        audioConvLastSuggestion = suggest(audioConvOutput, audioConvLastSuggestion, audioConvInput.getText(),
+                t("suffix.convert"), fmt);
     }
 
     private void setExtractInput(Path file) {
@@ -1781,7 +1842,18 @@ public final class MainView extends BorderPane {
 
     private void runAudio() {
         int mode = audioMode.getSelectionModel().getSelectedIndex();
-        if (mode == AUDIO_EXTRACT) {
+        if (mode == AUDIO_CONVERT) {
+            Path input = filePath(audioConvInput.getText(), t("common.source"));
+            if (input == null) {
+                return;
+            }
+            Path output = outputPath(audioConvOutput.getText());
+            if (output == null) {
+                return;
+            }
+            String format = audioConvFormat.getValue();
+            startJob(input, output, () -> CommandBuilder.extractAudio(input, output, format));
+        } else if (mode == AUDIO_EXTRACT) {
             Path input = filePath(extractInput.getText(), t("common.source"));
             if (input == null) {
                 return;
@@ -2556,8 +2628,10 @@ public final class MainView extends BorderPane {
             case CONVERT -> setConvertInput(paths.get(0));
             case TRIM -> setTrimInput(paths.get(0));
             case AUDIO -> {
-                int mode = audioMode == null ? AUDIO_EXTRACT : audioMode.getSelectionModel().getSelectedIndex();
-                if (mode == AUDIO_EXTRACT) {
+                int mode = audioMode == null ? AUDIO_CONVERT : audioMode.getSelectionModel().getSelectedIndex();
+                if (mode == AUDIO_CONVERT) {
+                    setAudioConvInput(paths.get(0));
+                } else if (mode == AUDIO_EXTRACT) {
                     setExtractInput(paths.get(0));
                 } else if (mode == AUDIO_NORMALIZE) {
                     setNormInput(paths.get(0));

@@ -32,14 +32,21 @@ class CommandBuilderTest {
     @Test
     void resolutionLabelsUseShortNames() {
         assertEquals("auto", CommandBuilder.resolutionLabel("auto", "auto"));
-        assertEquals("1080p (Full HD)", CommandBuilder.resolutionLabel("1920x1080", "auto"));
-        assertEquals("720p (HD)", CommandBuilder.resolutionLabel("1280x720", "auto"));
-        assertEquals("480p (SD)", CommandBuilder.resolutionLabel("854x480", "auto"));
-        assertEquals("360p", CommandBuilder.resolutionLabel("640x360", "auto"));
-        assertEquals("240p", CommandBuilder.resolutionLabel("426x240", "auto"));
-        assertEquals("144p", CommandBuilder.resolutionLabel("256x144", "auto"));
-        assertEquals("2160p (4K UHD)", CommandBuilder.resolutionLabel("3840x2160", "auto"));
+        assertEquals("1080p (Full HD) — 1920×1080", CommandBuilder.resolutionLabel("1920x1080", "auto"));
+        assertEquals("720p (HD) — 1280×720", CommandBuilder.resolutionLabel("1280x720", "auto"));
+        assertEquals("480p (SD) — 854×480", CommandBuilder.resolutionLabel("854x480", "auto"));
+        assertEquals("360p — 640×360", CommandBuilder.resolutionLabel("640x360", "auto"));
+        assertEquals("240p — 426×240", CommandBuilder.resolutionLabel("426x240", "auto"));
+        assertEquals("144p — 256×144", CommandBuilder.resolutionLabel("256x144", "auto"));
+        assertEquals("2160p (4K UHD) — 3840×2160", CommandBuilder.resolutionLabel("3840x2160", "auto"));
         assertEquals("Originale", CommandBuilder.resolutionLabel(null, "Originale"));
+    }
+
+    @Test
+    void convertUpscaleDoublesTheVideoSize() {
+        List<String> args = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "upscale", "auto", "192k", false));
+        assertEquals("scale=iw*2:ih*2:flags=lanczos", args.get(args.indexOf("-vf") + 1));
     }
 
     @Test

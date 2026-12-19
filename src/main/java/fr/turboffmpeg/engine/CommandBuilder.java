@@ -28,12 +28,13 @@ public final class CommandBuilder {
             "copy", "aac", "libmp3lame", "libopus", "libvorbis", "wmav2", "mp2", "flac",
             "pcm_s16le", "pcm_s16be");
 
-    /** Résolutions proposées à la conversion ("auto" = taille d'origine). */
+    /** Résolutions proposées à la conversion ("auto" = taille d'origine, "upscale" = agrandir ×2). */
     public static final List<String> RESOLUTIONS = List.of(
-            "auto", "3840x2160", "1920x1080", "1280x720", "854x480", "640x360", "426x240", "256x144");
+            "auto", "3840x2160", "1920x1080", "1280x720", "854x480", "640x360", "426x240", "256x144",
+            "upscale");
 
     /**
-     * Libellé court d'une résolution : "1920x1080" donne "1080p (Full HD)",
+     * Libellé court d'une résolution : "1920x1080" donne "1080p (Full HD) — 1920×1080",
      * "auto" donne autoLabel. Les noms SD, HD, Full HD et 4K UHD sont les noms standards.
      */
     public static String resolutionLabel(String resolution, String autoLabel) {
@@ -41,22 +42,23 @@ public final class CommandBuilder {
             return autoLabel;
         }
         String[] wh = resolution.trim().split("x");
-        if (wh.length == 2 && wh[1].matches("\\d+")) {
-            String p = wh[1] + "p";
-            return switch (wh[1]) {
-                case "2160" -> p + " (4K UHD)";
-                case "1080" -> p + " (Full HD)";
-                case "720" -> p + " (HD)";
-                case "480" -> p + " (SD)";
-                default -> p;
+        if (wh.length == 2 && wh[0].matches("\\d+") && wh[1].matches("\\d+")) {
+            String size = wh[0] + "×" + wh[1];
+            String name = switch (wh[1]) {
+                case "2160" -> " (4K UHD)";
+                case "1080" -> " (Full HD)";
+                case "720" -> " (HD)";
+                case "480" -> " (SD)";
+                default -> "";
             };
+            return wh[1] + "p" + name + " — " + size;
         }
         return resolution;
     }
 
     /** Formats d'extraction audio de la page Audio. */
     public static final List<String> EXTRACT_FORMATS = List.of(
-            "mp3", "wav", "flac", "aac", "opus", "ogg", "wma", "aiff");
+            "mp3", "wav", "flac", "aac", "m4a", "opus", "ogg", "wma", "aiff");
 
     private static final List<String> ALL_VIDEO_CODECS = List.of(
             "copy", "libx264", "libx265", "libtheora", "wmv2", "mpeg2video");
@@ -428,9 +430,13 @@ public final class CommandBuilder {
             }
         }
         if (resolution != null && !"auto".equals(resolution.trim())) {
-            String[] wh = resolution.trim().split("x");
-            vf.add("scale=" + wh[0] + ":" + wh[1]
-                    + ":force_original_aspect_ratio=decrease:force_divisible_by=2");
+            if ("upscale".equals(resolution.trim())) {
+                vf.add("scale=iw*2:ih*2:flags=lanczos");
+            } else {
+                String[] wh = resolution.trim().split("x");
+                vf.add("scale=" + wh[0] + ":" + wh[1]
+                        + ":force_original_aspect_ratio=decrease:force_divisible_by=2");
+            }
         }
         return vf;
     }
