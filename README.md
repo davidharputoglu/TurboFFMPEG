@@ -209,4 +209,8 @@ Les commandes sont construites sous forme de liste d'arguments. Aucun texte n'es
 
 GNU Affero General Public License v3 (AGPL-3.0). Voir `LICENSE` et `NOTICE`.
 
+La boîte « À propos » et l'écran affiché au premier lancement rappellent le copyright,
+l'absence de garantie et la licence, avec un lien vers le texte de la licence et vers le code source.
+Les fichiers `LICENSE` et `NOTICE` sont inclus dans chaque paquet et dans l'archive de l'application.
+
 Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
