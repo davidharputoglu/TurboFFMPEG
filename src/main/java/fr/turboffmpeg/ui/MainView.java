@@ -60,7 +60,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.util.Duration;
@@ -500,10 +499,9 @@ public final class MainView extends BorderPane {
         return top;
     }
 
+    /** Affiche seulement le nom du theme (pas de pastille de couleur pour eviter la confusion). */
     private ListCell<Theme> themeCell() {
         return new ListCell<>() {
-            private final Circle dot = new Circle(5);
-
             @Override
             protected void updateItem(Theme th, boolean empty) {
                 super.updateItem(th, empty);
@@ -513,9 +511,7 @@ public final class MainView extends BorderPane {
                     return;
                 }
                 setText(th.name());
-                dot.setFill(Color.web(th.accent()));
-                setGraphic(dot);
-                setGraphicTextGap(8);
+                setGraphic(null);
             }
         };
     }

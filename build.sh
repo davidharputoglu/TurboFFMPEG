@@ -5,4 +5,4 @@ cd "$(dirname "$0")"
 mvn clean package
 mvn -f installer/pom.xml clean package
 echo ""
-echo "Jar unique : installer/target/turboffmpeg-installer-0.1.2.jar"
+echo "Jar unique : installer/target/turboffmpeg-installer-0.1.3.jar"
