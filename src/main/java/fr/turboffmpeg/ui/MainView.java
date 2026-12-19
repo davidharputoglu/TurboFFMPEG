@@ -248,6 +248,7 @@ public final class MainView extends BorderPane {
         this.config = config;
         this.themes = themes;
         this.presets = new PresetStore(config.dir());
+        SoundPlayer.setEnabled(!"false".equalsIgnoreCase(config.get("sound.enabled", "true")));
         getStyleClass().add("background-root");
         setNodeOrientation(I18n.isRtl(I18n.current()) ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT);
 
@@ -562,9 +563,11 @@ public final class MainView extends BorderPane {
             pauseButton.setText(t("bottom.resume"));
             progressText.getStyleClass().removeAll("status-ok", "status-err");
             progressText.setText(t("status.paused"));
+            SoundPlayer.play(SoundPlayer.Cue.PAUSE);
         } else {
             currentTask.resume();
             pauseButton.setText(t("bottom.pause"));
+            SoundPlayer.play(SoundPlayer.Cue.RESUME);
         }
     }
 
@@ -1610,7 +1613,7 @@ public final class MainView extends BorderPane {
                     }
                     if (result.cancelled()) {
                         runButton.setDisable(false);
-                        setStatus(t("status.cancelled"), true);
+                        setStatus(t("status.cancelled"), true, false);
                     } else {
                         runBatchNext();
                     }
@@ -1871,6 +1874,7 @@ public final class MainView extends BorderPane {
         progressText.getStyleClass().removeAll("status-ok", "status-err");
         progressText.setText(t("status.starting"));
         logArea.clear();
+        SoundPlayer.play(SoundPlayer.Cue.START);
 
         FfmpegLocator.Binaries bin = binaries;
         Thread worker = new Thread(() -> {
@@ -1992,6 +1996,7 @@ public final class MainView extends BorderPane {
             progressPercent.setText("0%");
             progressText.setText(t("status.cancelled"));
             appendLog(t("status.taskCancelled"));
+            SoundPlayer.play(SoundPlayer.Cue.CANCEL);
         } else if (result.success()) {
             progressBar.setProgress(1);
             progressPercent.setText("100%");
@@ -2000,12 +2005,14 @@ public final class MainView extends BorderPane {
             openOutputButton.setVisible(true);
             openOutputButton.setManaged(true);
             appendLog(f("status.done", output));
+            SoundPlayer.play(SoundPlayer.Cue.DONE);
         } else {
             progressBar.setProgress(0);
             progressPercent.setText("0%");
             progressText.setText(f("status.failed", result.exitCode()));
             progressText.getStyleClass().add("status-err");
             appendLog(f("status.failed", result.exitCode()));
+            SoundPlayer.play(SoundPlayer.Cue.ERROR);
             if (result.errorSummary() != null && !result.errorSummary().isBlank()) {
                 appendLog(result.errorSummary());
             }
@@ -2017,6 +2024,10 @@ public final class MainView extends BorderPane {
     }
 
     private void setStatus(String message, boolean error) {
+        setStatus(message, error, error);
+    }
+
+    private void setStatus(String message, boolean error, boolean sound) {
         progressText.setText(message);
         progressBar.setProgress(0);
         progressPercent.setText("");
@@ -2025,6 +2036,9 @@ public final class MainView extends BorderPane {
         progressText.getStyleClass().removeAll("status-ok", "status-err");
         progressText.getStyleClass().add(error ? "status-err" : "status-ok");
         appendLog(message);
+        if (sound) {
+            SoundPlayer.play(SoundPlayer.Cue.ERROR);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -2161,6 +2175,9 @@ public final class MainView extends BorderPane {
         langBox.setValue(I18n.current());
         langBox.setPrefWidth(280);
 
+        CheckBox soundBox = new CheckBox(t("settings.sounds"));
+        soundBox.setSelected(SoundPlayer.isEnabled());
+
         String modeText = config.isPortable() ? t("mode.portable") : t("mode.installed");
         VBox box = new VBox(10,
                 label(t("ffmpeg.label") + " - " + t("settings.ffmpeg.path")),
@@ -2169,6 +2186,7 @@ public final class MainView extends BorderPane {
                 label(t("settings.language")),
                 langBox,
                 label(t("settings.languageNote")),
+                soundBox,
                 label(f("settings.mode", modeText)));
         box.setPadding(new Insets(14));
         dialog.getDialogPane().setContent(box);
@@ -2181,6 +2199,8 @@ public final class MainView extends BorderPane {
             if (language != null) {
                 config.set("language", language);
             }
+            SoundPlayer.setEnabled(soundBox.isSelected());
+            config.set("sound.enabled", String.valueOf(soundBox.isSelected()));
             config.save();
             binaries = FfmpegLocator.locate(path);
             refreshSidebarFfmpeg();

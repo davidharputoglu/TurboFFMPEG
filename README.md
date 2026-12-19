@@ -31,6 +31,7 @@ La version reste sur 0.1.1 jusqu'à nouvel ordre explicite de l'auteur.
 - **Fiche média enrichie** : format, taille, débit, pistes audio et sous-titres, avec une miniature de la vidéo.
 - **Filtres d’amélioration** : rotation, rognage, netteté, réduction du bruit et stabilisation.
 - **File d’attente avec pause, reprise et arrêt** : mettre en pause, reprendre ou arrêter la conversion en cours.
+- **Sons discrets** : courts sons au démarrage, à la fin, en cas d’erreur, de pause, de reprise ou d’annulation. Ils se coupent dans les réglages.
 - **Mises à jour** : vérification de la dernière version et lien de téléchargement dans l’application.
 - **Mode serveur web** : utiliser l’application depuis un navigateur (Docker et Raspberry Pi), avec `--web` en ligne de commande ou `WEB=1` dans Docker.
 - **Moteur** : suivi de progression, bouton Annuler, journal des messages FFmpeg, affichage de la commande complète, analyse des fichiers avec `ffprobe`.
