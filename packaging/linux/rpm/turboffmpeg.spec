@@ -1,7 +1,7 @@
 %global appdir /opt/turboffmpeg
 
 Name:           turboffmpeg
-Version:        0.1.9
+Version:        0.1.10
 Release:        1
 Summary:        Interface graphique moderne pour FFmpeg
 License:        AGPL-3.0-or-later
@@ -61,5 +61,5 @@ EOF
 %{_datadir}/doc/turboffmpeg
 
 %changelog
-* Fri Dec 19 2026 David HARPUTOGLU <kasparof57@gmail.com> - 0.1.9-1
-- Version 0.1.9
+* Fri Dec 19 2026 David HARPUTOGLU <kasparof57@gmail.com> - 0.1.10-1
+- Version 0.1.10

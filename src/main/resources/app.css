@@ -31,12 +31,23 @@
 }
 
 /* Barre latérale */
+.sidebar-scroll {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+}
+
+.sidebar-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
 .sidebar {
     -fx-background-color: -t-surface;
     -fx-border-color: transparent -t-border transparent transparent;
     -fx-border-width: 0 1 0 0;
     -fx-padding: 20 14 16 14;
-    -fx-min-width: 220;
+    -fx-min-width: 0;
     -fx-pref-width: 230;
 }
 

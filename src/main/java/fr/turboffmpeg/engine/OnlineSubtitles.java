@@ -21,6 +21,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
@@ -44,8 +47,9 @@ public final class OnlineSubtitles {
     private static final String LIBRESUBS_API = "https://subs.afterstream.org/search";
     private static final String CINEMETA_API = "https://v3-cinemeta.strem.io/catalog/";
 
-    private static final long REQUEST_TIMEOUT_MS = 8_000;
-    private static final long MYSUBS_BUDGET_NS = 8_000_000_000L;
+    private static final long REQUEST_TIMEOUT_MS = 6_000;
+    private static final long MYSUBS_BUDGET_NS = 6_000_000_000L;
+    private static final long SEARCH_DEADLINE_NS = 10_000_000_000L;
     private static final Pattern EPISODE_SE = Pattern.compile("(?i)(?:^|[ ._\\-\\[]*)s(\\d{1,2})[ ._\\-]*e(\\d{1,3})(?:$|[ ._\\-\\]]*)");
     private static final Pattern EPISODE_X = Pattern.compile("(?i)(?:^|[ ._\\-])(\\d{1,2})x(\\d{1,3})(?:$|[ ._\\-])");
     private static final Pattern QUALITY_TOKEN = Pattern.compile(
@@ -113,40 +117,108 @@ public final class OnlineSubtitles {
             return List.of();
         }
         String key = apiKey == null ? "" : apiKey.trim();
-        if (!key.isEmpty()) {
-            try {
-                List<Result> found = searchOpenSubtitles(key, q, lang);
-                if (!found.isEmpty()) {
-                    return found;
-                }
-            } catch (IOException | RuntimeException ignored) {
-                // On tente les sources gratuites en secours.
-            }
-        }
-        List<Result> out = new ArrayList<>();
-        IOException lastError = null;
+        // Les sources sont interrogees en parallele avec une limite de temps globale :
+        // l'interface recoit toujours une reponse en moins de 10 secondes.
+        ExecutorService pool = Executors.newCachedThreadPool(r -> {
+            Thread t = new Thread(r, "subs-search");
+            t.setDaemon(true);
+            return t;
+        });
+        long deadline = System.nanoTime() + SEARCH_DEADLINE_NS;
+        List<String> errors = new ArrayList<>();
         boolean anyOk = false;
         try {
-            out.addAll(searchLibreSubs(raw, q, lang));
-            anyOk = true;
-        } catch (IOException | RuntimeException e) {
-            lastError = e instanceof IOException io ? io : new IOException(e.getMessage(), e);
+            Future<List<Result>> osFuture = key.isEmpty() ? null
+                    : pool.submit(() -> searchOpenSubtitles(key, q, lang));
+            Future<List<Result>> libreFuture = pool.submit(() -> searchLibreSubs(raw, q, lang));
+            Future<List<Result>> mysubsFuture = pool.submit(() -> searchMySubs(q, lang));
+            if (osFuture != null) {
+                try {
+                    List<Result> found = await(osFuture, deadline);
+                    if (found != null) {
+                        anyOk = true;
+                        if (!found.isEmpty()) {
+                            return limit(found);
+                        }
+                    } else {
+                        errors.add("OpenSubtitles : delai depasse");
+                    }
+                } catch (IOException | RuntimeException e) {
+                    errors.add("OpenSubtitles : " + message(e));
+                }
+            }
+            List<Result> out = new ArrayList<>();
+            try {
+                List<Result> found = await(libreFuture, deadline);
+                if (found != null) {
+                    anyOk = true;
+                    out.addAll(found);
+                } else {
+                    errors.add("LibreSubs : delai depasse");
+                }
+            } catch (IOException | RuntimeException e) {
+                errors.add("LibreSubs : " + message(e));
+            }
+            try {
+                List<Result> found = await(mysubsFuture, deadline);
+                if (found != null) {
+                    anyOk = true;
+                    for (Result r : found) {
+                        if (out.size() >= 25) {
+                            break;
+                        }
+                        out.add(r);
+                    }
+                } else {
+                    errors.add("MySubs : delai depasse");
+                }
+            } catch (IOException | RuntimeException e) {
+                errors.add("MySubs : " + message(e));
+            }
+            if (!anyOk) {
+                String detail = errors.isEmpty() ? "aucune reponse" : String.join(" ; ", errors);
+                throw new IOException(detail);
+            }
+            return limit(out);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private static List<Result> limit(List<Result> list) {
+        return list.size() > 25 ? new ArrayList<>(list.subList(0, 25)) : list;
+    }
+
+    private static String message(Throwable e) {
+        return e.getMessage() == null || e.getMessage().isBlank() ? e.getClass().getSimpleName() : e.getMessage();
+    }
+
+    /** Attend un resultat jusqu'a l'echeance. Renvoie null si le delai est depasse. */
+    private static <T> T await(Future<T> future, long deadlineNanos) throws IOException {
+        long remaining = deadlineNanos - System.nanoTime();
+        if (remaining <= 0) {
+            future.cancel(true);
+            return null;
         }
         try {
-            for (Result r : searchMySubs(q, lang)) {
-                if (out.size() >= 25) {
-                    break;
-                }
-                out.add(r);
+            return future.get(remaining, TimeUnit.NANOSECONDS);
+        } catch (TimeoutException e) {
+            future.cancel(true);
+            return null;
+        } catch (InterruptedException e) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new IOException("Recherche interrompue.", e);
+        } catch (ExecutionException e) {
+            Throwable c = e.getCause();
+            if (c instanceof RuntimeException re) {
+                throw re;
             }
-            anyOk = true;
-        } catch (IOException | RuntimeException e) {
-            lastError = e instanceof IOException io ? io : new IOException(e.getMessage(), e);
+            if (c instanceof IOException io) {
+                throw io;
+            }
+            throw new IOException(c == null ? e.toString() : message(c), c);
         }
-        if (!anyOk && lastError != null) {
-            throw lastError;
-        }
-        return out.size() > 25 ? new ArrayList<>(out.subList(0, 25)) : out;
     }
 
     /** Enleve l'annee, les tags de qualite et le code episode pour garder un titre propre. */

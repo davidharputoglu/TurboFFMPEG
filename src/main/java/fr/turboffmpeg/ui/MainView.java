@@ -112,6 +112,7 @@ public final class MainView extends BorderPane {
     private final Label pageSubtitle = new Label();
     private final StackPane contentHolder = new StackPane();
     private VBox sidebar;
+    private ScrollPane sidebarScroll;
 
     // Bas de fenêtre
     private final ProgressBar progressBar = new ProgressBar(0);
@@ -391,8 +392,15 @@ public final class MainView extends BorderPane {
         }
         double width = getScene() == null ? 1120 : getScene().getWidth();
         boolean compact = width > 0 && width < 1080;
-        sidebar.setMinWidth(compact ? 206 : 220);
-        sidebar.setPrefWidth(compact ? 216 : 230);
+        double minW = compact ? 206 : 220;
+        double prefW = compact ? 216 : 230;
+        sidebar.setMinWidth(0);
+        sidebar.setPrefWidth(prefW);
+        if (sidebarScroll != null) {
+            sidebarScroll.setMinWidth(minW);
+            sidebarScroll.setPrefWidth(prefW);
+            sidebarScroll.setMaxWidth(prefW);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -455,9 +463,20 @@ public final class MainView extends BorderPane {
         VBox box = new VBox(8, brandRow, sub, section, nav, spacer,
                 new Label(t("ffmpeg.label")), ffmpegStatus, settingsHint, settings, about);
         box.getStyleClass().add("sidebar");
-        box.setMinHeight(0);
+        // La barre laterale defile si la fenetre est petite : les boutons du bas
+        // (Reglages, A propos) restent toujours accessibles et ne sont plus coupes.
+        box.setMinHeight(Region.USE_PREF_SIZE);
         sidebar = box;
-        return box;
+        ScrollPane scroll = new ScrollPane(box);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scroll.getStyleClass().add("sidebar-scroll");
+        scroll.setMinWidth(220);
+        scroll.setPrefWidth(230);
+        scroll.setMaxWidth(230);
+        sidebarScroll = scroll;
+        return scroll;
     }
 
     private ToggleButton navButton(String text, String iconPath, Page page, ToggleGroup group) {
