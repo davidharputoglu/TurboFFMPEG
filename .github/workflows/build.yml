@@ -201,7 +201,7 @@ jobs:
       - name: Verifier la presence de tous les fichiers
         run: |
           ls -la release
-          for f in *.deb *.rpm *.AppImage *.sh *.tar.gz TurboFFMPEG*.exe TurboFFMPEG*.zip; do
+          for f in *.deb *.rpm *.AppImage *.sh *.tar.gz *.exe *.zip; do
             ls release/$f >/dev/null 2>&1 || { echo "Fichier manquant : $f"; exit 1; }
           done
 
