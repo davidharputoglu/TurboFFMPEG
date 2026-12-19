@@ -540,6 +540,9 @@ public final class OnlineSubtitles {
         if (bytes == null || bytes.length == 0) {
             throw new IOException("Fichier de sous-titres vide.");
         }
+        // Les fichiers telecharges sont souvent en Windows-1252 ou Windows-1254 :
+        // on les convertit en UTF-8 pour que les accents s'affichent correctement.
+        bytes = SubtitleText.toUtf8(bytes, result.language());
         Path target = destination.toAbsolutePath();
         if (target.getParent() != null) {
             Files.createDirectories(target.getParent());

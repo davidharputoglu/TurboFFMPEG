@@ -10,6 +10,8 @@ import fr.turboffmpeg.engine.HardwareEncoder;
 import fr.turboffmpeg.engine.MediaInfo;
 import fr.turboffmpeg.engine.OnlineSubtitles;
 import fr.turboffmpeg.engine.ProbeService;
+import fr.turboffmpeg.engine.SubtitleArchive;
+import fr.turboffmpeg.engine.SubtitleText;
 import fr.turboffmpeg.engine.UpdateChecker;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -2300,15 +2302,41 @@ public final class MainView extends BorderPane {
     private void chooseSubtitleFiles() {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(t("subs.choose"));
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
-                "Sous-titres", "*.srt", "*.ass", "*.ssa", "*.vtt", "*.sub"));
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Sous-titres et archives",
+                        "*.srt", "*.SRT", "*.ass", "*.ASS", "*.ssa", "*.SSA", "*.vtt", "*.VTT", "*.sub", "*.SUB",
+                        "*.zip", "*.ZIP", "*.rar", "*.RAR", "*.7z", "*.7Z"),
+                new FileChooser.ExtensionFilter("Tous les fichiers", "*.*"));
         javafx.stage.Window owner = getScene() == null ? null : getScene().getWindow();
         List<File> files = chooser.showOpenMultipleDialog(owner);
         if (files == null || files.isEmpty()) {
             return;
         }
+        addSubtitleFiles(files);
+    }
+
+    /** Ajoute des fichiers de sous-titres ou le contenu des archives .zip / .rar / .7z. */
+    private void addSubtitleFiles(List<File> files) {
         for (File f : files) {
-            addSubtitleEntry(f.toPath(), guessSubLanguage(f.getName()), "");
+            Path p = f.toPath();
+            String name = f.getName() == null ? "" : f.getName();
+            if (SubtitleArchive.isArchive(name)) {
+                try {
+                    List<Path> extracted = SubtitleArchive.extractSubtitles(p, null);
+                    for (Path sub : extracted) {
+                        String subName = sub.getFileName() == null ? "" : sub.getFileName().toString();
+                        addSubtitleEntry(sub, guessSubLanguage(subName), "");
+                    }
+                } catch (IOException e) {
+                    if (subInfo != null) {
+                        subInfo.setError(f("subs.archiveError", name, e.getMessage() == null ? e.toString() : e.getMessage()));
+                    }
+                }
+            } else if (CommandBuilder.isTextSubtitle(name)) {
+                addSubtitleEntry(p, guessSubLanguage(name), "");
+            } else if (subInfo != null) {
+                subInfo.setError(f("subs.notSubtitle", name));
+            }
         }
     }
 
@@ -2938,7 +2966,13 @@ public final class MainView extends BorderPane {
                     setStatus(t("error.subsType"), true);
                     return;
                 }
-                inputs.add(new CommandBuilder.SubtitleInput(entry.file, entry.language, entry.title));
+                Path prepared;
+                try {
+                    prepared = SubtitleText.ensureUtf8(entry.file, entry.language);
+                } catch (IOException e) {
+                    prepared = entry.file;
+                }
+                inputs.add(new CommandBuilder.SubtitleInput(prepared, entry.language, entry.title));
             }
             boolean mp4 = output.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp4");
             int existing = subExistingCount;
@@ -3772,6 +3806,16 @@ public final class MainView extends BorderPane {
                 for (Path s : subFiles) {
                     String name = s.getFileName() == null ? "" : s.getFileName().toString();
                     addSubtitleEntry(s, guessSubLanguage(name), "");
+                }
+                List<File> archives = new ArrayList<>();
+                for (Path p : paths) {
+                    String name = p.getFileName() == null ? "" : p.getFileName().toString();
+                    if (SubtitleArchive.isArchive(name)) {
+                        archives.add(p.toFile());
+                    }
+                }
+                if (!archives.isEmpty()) {
+                    addSubtitleFiles(archives);
                 }
             }
             case BATCH -> addBatchFiles(files);
