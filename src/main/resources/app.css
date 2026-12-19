@@ -474,3 +474,22 @@
     -fx-border-width: 1;
     -fx-padding: 12;
 }
+
+/* Pistes audio et sous-titres de la page Convertir */
+.track-chip {
+    -fx-background-color: -t-surface-alt;
+    -fx-text-fill: -t-text;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-color: -t-accent;
+    -fx-border-width: 1;
+    -fx-padding: 5 12 5 12;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+
+.track-chip.track-removed {
+    -fx-text-fill: -t-danger;
+    -fx-border-color: -t-danger;
+    -fx-background-color: transparent;
+}

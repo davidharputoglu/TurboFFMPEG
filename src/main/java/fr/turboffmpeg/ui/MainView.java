@@ -201,6 +201,14 @@ public final class MainView extends BorderPane {
     private FlowPane convSummary;
     private Label convSummarySource;
     private Label convSummaryTarget;
+    private VBox convTracksBox;
+    private VBox convAudioTracksSection;
+    private VBox convSubTracksSection;
+    private FlowPane convAudioTrackList;
+    private FlowPane convSubTrackList;
+    private final List<ToggleButton> convAudioTrackButtons = new ArrayList<>();
+    private final List<ToggleButton> convSubTrackButtons = new ArrayList<>();
+    private double lastEtaSeconds = -1;
     private ComboBox<String> convResolution;
     private HBox convUpscaleBox;
     private TextField convUpscaleField;
@@ -963,7 +971,21 @@ public final class MainView extends BorderPane {
         filterChecks.setAlignment(Pos.CENTER_LEFT);
         VBox filterCard = card(t("convert.filters"), filterGrid, filterChecks);
 
-        VBox fileCard = card(t("convert.card.file"), inputRow, outputRow, convMediaRow, convSummary);
+        convAudioTrackList = new FlowPane(8, 8);
+        convSubTrackList = new FlowPane(8, 8);
+        Label tracksHint = new Label(t("convert.tracks.hint"));
+        tracksHint.getStyleClass().add("hint");
+        tracksHint.setWrapText(true);
+        Label audioTracksTitle = label(t("convert.tracks.audio"));
+        Label subTracksTitle = label(t("convert.tracks.subs"));
+        convAudioTracksSection = new VBox(6, audioTracksTitle, convAudioTrackList);
+        convSubTracksSection = new VBox(6, subTracksTitle, convSubTrackList);
+        convTracksBox = new VBox(10, convAudioTracksSection, convSubTracksSection, tracksHint);
+        show(convAudioTracksSection, false);
+        show(convSubTracksSection, false);
+        show(convTracksBox, false);
+
+        VBox fileCard = card(t("convert.card.file"), inputRow, outputRow, convMediaRow, convTracksBox, convSummary);
         VBox settingsCard = card(t("settings.title"), presetRow, new Separator(), grid, hint);
         return new VBox(16, fileCard, settingsCard, filterCard);
     }
@@ -983,6 +1005,7 @@ public final class MainView extends BorderPane {
         }
         convAnalyzed = key;
         convSourceInfo = null;
+        updateConvTrackPickers(null);
         convInfo.setMessage(t("common.info.chooseFile"), "info");
         show(convThumb, false);
         updateConvSuggestion();
@@ -992,6 +1015,7 @@ public final class MainView extends BorderPane {
             }
             if (key.equals(convAnalyzed)) {
                 convSourceInfo = info;
+                updateConvTrackPickers(info);
             }
             updateConvSuggestion();
         }), err -> Platform.runLater(() -> {
@@ -1263,6 +1287,65 @@ public final class MainView extends BorderPane {
         } else if (!as.contains(acodec.getValue()) || (audioOnly && "copy".equals(acodec.getValue()))) {
             acodec.setValue(CommandBuilder.defaultAudioCodecFor(container));
         }
+    }
+
+    /** Affiche les pistes audio et sous-titres de la source ; un clic sur une piste la retire. */
+    private void updateConvTrackPickers(MediaInfo info) {
+        if (convTracksBox == null || convAudioTrackList == null || convSubTrackList == null) {
+            return;
+        }
+        convAudioTrackList.getChildren().clear();
+        convSubTrackList.getChildren().clear();
+        convAudioTrackButtons.clear();
+        convSubTrackButtons.clear();
+        if (info != null) {
+            int n = 0;
+            for (MediaInfo.Stream s : info.audios()) {
+                n++;
+                convAudioTrackButtons.add(trackToggle(trackLabel(n, s)));
+                convAudioTrackList.getChildren().add(convAudioTrackButtons.get(convAudioTrackButtons.size() - 1));
+            }
+            n = 0;
+            for (MediaInfo.Stream s : info.subtitles()) {
+                n++;
+                convSubTrackButtons.add(trackToggle(trackLabel(n, s)));
+                convSubTrackList.getChildren().add(convSubTrackButtons.get(convSubTrackButtons.size() - 1));
+            }
+        }
+        show(convAudioTracksSection, !convAudioTrackButtons.isEmpty());
+        show(convSubTracksSection, !convSubTrackButtons.isEmpty());
+        show(convTracksBox, !convAudioTrackButtons.isEmpty() || !convSubTrackButtons.isEmpty());
+    }
+
+    private String trackLabel(int number, MediaInfo.Stream s) {
+        return f("subs.trackLabel", number, s.codec())
+                + (s.language().isBlank() ? "" : " [" + s.language() + "]")
+                + (s.title().isBlank() ? "" : " " + s.title());
+    }
+
+    private ToggleButton trackToggle(String baseText) {
+        ToggleButton b = new ToggleButton(baseText);
+        b.setSelected(true);
+        b.getStyleClass().add("track-chip");
+        b.setTooltip(new Tooltip(t("convert.tracks.tip")));
+        b.selectedProperty().addListener((o, old, selected) -> {
+            b.setText(selected ? baseText : "✕ " + baseText);
+            b.getStyleClass().remove("track-removed");
+            if (!selected) {
+                b.getStyleClass().add("track-removed");
+            }
+        });
+        return b;
+    }
+
+    private List<Integer> removedTrackIndexes(List<ToggleButton> buttons) {
+        List<Integer> removed = new ArrayList<>();
+        for (int i = 0; i < buttons.size(); i++) {
+            if (!buttons.get(i).isSelected()) {
+                removed.add(i);
+            }
+        }
+        return removed;
     }
 
     private void updateConvSuggestion() {
@@ -2226,15 +2309,22 @@ public final class MainView extends BorderPane {
         if (resolution == null) {
             return;
         }
+        List<Integer> removedAudio = removedTrackIndexes(convAudioTrackButtons);
+        List<Integer> removedSubs = removedTrackIndexes(convSubTrackButtons);
+        if (CommandBuilder.isAudioContainer(container) && convSourceInfo != null
+                && !convSourceInfo.audios().isEmpty() && removedAudio.size() >= convSourceInfo.audios().size()) {
+            setStatus(t("error.allAudioRemoved"), true);
+            return;
+        }
         startJob(input, output,
                 () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
                         input, output, container, convVideoCodec.getValue(), convAudioCodec.getValue(), crf,
                         resolution, convFps.getValue(), convBitrate.getValue(), convSubs.isSelected(),
-                        target, dur, hwCodec, filters)),
+                        target, dur, hwCodec, filters, removedAudio, removedSubs)),
                 useHw ? () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
                         input, output, container, convVideoCodec.getValue(), convAudioCodec.getValue(), crf,
                         resolution, convFps.getValue(), convBitrate.getValue(), convSubs.isSelected(),
-                        target, dur, null, filters)) : null,
+                        target, dur, null, filters, removedAudio, removedSubs)) : null,
                 null);
     }
 
@@ -2422,14 +2512,34 @@ public final class MainView extends BorderPane {
     }
 
     private void updateQueueUi() {
-        int count = pendingJobs.size();
-        queueLabel.setText(count > 0 ? f("queue.count", count) : "");
-        show(queueLabel, count > 0);
+        updateQueueLabel();
         boolean batchBlocked = running && currentPage == Page.BATCH;
         runButton.setDisable(batchRunning || batchBlocked);
         boolean adding = running && !batchRunning && currentPage != Page.BATCH;
         runButton.setText(adding ? t("bottom.queue") : t("bottom.run"));
         runButton.setGraphic(Icons.icon(adding ? Icons.PLUS : Icons.PLAY, 15));
+    }
+
+    private int batchWaitingCount() {
+        if (!batchRunning || activeBatchItem == null || batchIndex < 0) {
+            return 0;
+        }
+        return Math.max(0, batchItems.size() - batchIndex - 1);
+    }
+
+    private void updateQueueLabel() {
+        int waiting = pendingJobs.size() + batchWaitingCount();
+        if (waiting <= 0) {
+            queueLabel.setText("");
+            show(queueLabel, false);
+            return;
+        }
+        if (lastEtaSeconds > 0) {
+            queueLabel.setText(f("queue.countEta", waiting, formatDuration(lastEtaSeconds * (1 + waiting))));
+        } else {
+            queueLabel.setText(f("queue.count", waiting));
+        }
+        show(queueLabel, true);
     }
 
     private void startJobNow(QueuedJob job) {
@@ -2454,6 +2564,7 @@ public final class MainView extends BorderPane {
         progressPercent.setText("0%");
         progressText.getStyleClass().removeAll("status-ok", "status-err");
         progressText.setText(t("status.starting"));
+        lastEtaSeconds = -1;
         logArea.clear();
         SoundPlayer.play(SoundPlayer.Cue.START);
 
@@ -2527,11 +2638,21 @@ public final class MainView extends BorderPane {
     }
 
     private final class ProgressListenerUi implements fr.turboffmpeg.engine.ProgressListener {
+        private final long startNanos = System.nanoTime();
+
         @Override
         public void onProgress(double fraction, long outMicros) {
             String time = formatDuration(outMicros / 1_000_000.0);
             BatchItem batchItem = activeBatchItem;
             long pct = fraction >= 0 ? Math.round(fraction * 100) : -1;
+            double etaSeconds = -1;
+            if (fraction > 0.005 && fraction < 1.0) {
+                double elapsed = (System.nanoTime() - startNanos) / 1_000_000_000.0;
+                if (elapsed >= 0.5) {
+                    etaSeconds = elapsed * (1.0 - fraction) / fraction;
+                }
+            }
+            double eta = etaSeconds;
             Platform.runLater(() -> {
                 if (batchItem != null) {
                     batchItem.percent = (int) Math.max(0, pct);
@@ -2540,15 +2661,21 @@ public final class MainView extends BorderPane {
                         batchList.refresh();
                     }
                 }
+                lastEtaSeconds = eta;
                 if (fraction >= 0) {
                     progressBar.setProgress(fraction);
                     progressPercent.setText(pct + "%");
-                    progressText.setText(f("status.running", pct, time));
+                    if (eta >= 1) {
+                        progressText.setText(f("status.runningEta", pct, time, formatDuration(eta)));
+                    } else {
+                        progressText.setText(f("status.running", pct, time));
+                    }
                 } else {
                     progressBar.setProgress(ProgressBar.INDETERMINATE_PROGRESS);
                     progressPercent.setText("");
                     progressText.setText(f("status.runningUnknown", time));
                 }
+                updateQueueLabel();
             });
         }
 
@@ -2560,6 +2687,7 @@ public final class MainView extends BorderPane {
 
     private void finishJob(FfmpegTask.Result result, Path output) {
         running = false;
+        lastEtaSeconds = -1;
         currentTask = null;
         paused = false;
         updateQueueUi();

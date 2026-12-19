@@ -169,7 +169,19 @@ public final class CommandBuilder {
             Double targetSizeMb,
             Double durationSeconds,
             String hardwareEncoder,
-            FilterSpec filters) {
+            FilterSpec filters,
+            List<Integer> removedAudioStreams,
+            List<Integer> removedSubtitleStreams) {
+
+        /**
+         * Constructeur sans suppression de pistes.
+         */
+        public ConvertSpec(Path input, Path output, String container, String videoCodec, String audioCodec,
+                           int crf, String resolution, String fps, String audioBitrate, boolean copySubs,
+                           Double targetSizeMb, Double durationSeconds, String hardwareEncoder, FilterSpec filters) {
+            this(input, output, container, videoCodec, audioCodec, crf, resolution, fps, audioBitrate,
+                    copySubs, targetSizeMb, durationSeconds, hardwareEncoder, filters, List.of(), List.of());
+        }
 
         /**
          * Constructeur simple (sans taille cible, ni accélération matérielle, ni filtres).
@@ -301,6 +313,35 @@ public final class CommandBuilder {
                     && !"pcm_s16be".equals(s.audioCodec())) {
                 a.add("-b:a");
                 a.add(s.audioBitrate().trim());
+            }
+        }
+
+        // Garde toutes les pistes audio et sous-titres, sauf celles retirees par l'utilisateur.
+        List<Integer> removedAudio = s.removedAudioStreams() == null ? List.of() : s.removedAudioStreams();
+        List<Integer> removedSubs = s.removedSubtitleStreams() == null ? List.of() : s.removedSubtitleStreams();
+        if (audioOnly) {
+            a.add("-map");
+            a.add("0:a?");
+            for (int i : removedAudio) {
+                a.add("-map");
+                a.add("-0:a:" + i);
+            }
+        } else if (!gif) {
+            a.add("-map");
+            a.add("0:v?");
+            a.add("-map");
+            a.add("0:a?");
+            for (int i : removedAudio) {
+                a.add("-map");
+                a.add("-0:a:" + i);
+            }
+            if (s.copySubs()) {
+                a.add("-map");
+                a.add("0:s?");
+                for (int i : removedSubs) {
+                    a.add("-map");
+                    a.add("-0:s:" + i);
+                }
             }
         }
 

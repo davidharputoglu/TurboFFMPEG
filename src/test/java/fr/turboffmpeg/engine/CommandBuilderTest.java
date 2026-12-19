@@ -30,6 +30,26 @@ class CommandBuilderTest {
     }
 
     @Test
+    void convertKeepsAllTracksExceptRemovedOnes() {
+        List<String> args = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mkv", "libx264", "copy", 23, "auto", "auto", "192k", true,
+                null, null, null, CommandBuilder.FilterSpec.NONE, List.of(1), List.of(0)));
+        int i = args.indexOf("-map");
+        assertTrue(i >= 0);
+        assertEquals(List.of("-map", "0:v?", "-map", "0:a?", "-map", "-0:a:1",
+                "-map", "0:s?", "-map", "-0:s:0"), args.subList(i, i + 10));
+    }
+
+    @Test
+    void convertAudioOnlyMapsAllAudioTracksExceptRemovedOne() {
+        List<String> args = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, Path.of("/media/sortie.m4a"), "m4a", "copy", "aac", 23, "auto", "auto", "192k", false,
+                null, null, null, CommandBuilder.FilterSpec.NONE, List.of(0), List.of()));
+        int i = args.indexOf("-map");
+        assertEquals(List.of("-map", "0:a?", "-map", "-0:a:0"), args.subList(i, args.size() - 1));
+    }
+
+    @Test
     void resolutionLabelsUseShortNames() {
         assertEquals("auto", CommandBuilder.resolutionLabel("auto", "auto"));
         assertEquals("1080p (Full HD) — 1920×1080", CommandBuilder.resolutionLabel("1920x1080", "auto"));
