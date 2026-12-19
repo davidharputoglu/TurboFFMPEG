@@ -4,12 +4,20 @@
 # Utilisation :
 #   curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh
 #
+# Le script detecte la distribution et propose un choix :
+#   - Debian et derives (Ubuntu, Mint, ...) : .deb, AppImage ou code source
+#   - Red Hat et derives (Fedora, Rocky, ...) : .rpm, AppImage ou code source
+#   - Autres distributions : AppImage ou code source
+# Sans terminal interactif, le choix recommande est utilise.
+#
 # Options (apres le pipe) :
 #   curl ... | sh -s -- [option]
 #   --deb             installer le paquet .deb (Debian, Ubuntu, Mint...)
 #   --rpm             installer le paquet .rpm (Fedora, RHEL...)
 #   --appimage [DIR]  telecharger l'AppImage dans DIR (defaut : ~/.local/bin)
+#   --source [DIR]    extraire le code source dans DIR (defaut : dossier courant)
 #   --portable [DIR]  version portable dans DIR (defaut : ./TurboFFMPEG-<version>-portable)
+#   --sh              paquet autonome .sh, sans question
 #   --dir DIR         dossier d'installation du paquet autonome
 #                     (defaut : ~/.local/share/TurboFFMPEG)
 #   --no-shortcuts    ne pas creer le lanceur ni l'entree de menu
@@ -26,7 +34,7 @@ REPO="davidharputoglu/TurboFFMPEG"
 RAW="https://raw.githubusercontent.com/${REPO}/main"
 RELEASES="https://github.com/${REPO}/releases/download"
 
-MODE="sh"
+MODE=""
 VERSION="${TURBOFFMPEG_VERSION:-}"
 DEST=""
 DEST_SET="no"
@@ -46,18 +54,23 @@ die() {
 usage() {
   cat <<'EOF'
 TurboFFMPEG - installation en une commande (Linux x86_64 et ARM64)
-  --deb             installer le paquet .deb (Debian, Ubuntu, Mint...)
-  --rpm             installer le paquet .rpm (Fedora, RHEL...)
+Le script detecte la distribution et propose un choix :
+  Debian/Ubuntu/Mint : .deb, AppImage ou code source
+  Fedora/RHEL        : .rpm, AppImage ou code source
+  Autres             : AppImage ou code source
+
+Options :
+  --deb             installer le paquet .deb
+  --rpm             installer le paquet .rpm
   --appimage [DIR]  telecharger l'AppImage dans DIR (defaut : ~/.local/bin)
-  --portable [DIR]  version portable dans DIR (defaut : ./TurboFFMPEG-<version>-portable)
+  --source [DIR]    extraire le code source dans DIR (defaut : dossier courant)
+  --portable [DIR]  version portable dans DIR
+  --sh              paquet autonome .sh, sans question
   --dir DIR         dossier d'installation du paquet autonome
-                    (defaut : ~/.local/share/TurboFFMPEG)
   --no-shortcuts    ne pas creer le lanceur ni l'entree de menu
   --run             lancer l'application apres l'installation
-  --version X.Y.Z   installer une version precise (defaut : derniere version)
+  --version X.Y.Z   installer une version precise
   --help            afficher cette aide
-
-Exemple : curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --deb
 EOF
 }
 
@@ -77,6 +90,14 @@ while [ $# -gt 0 ]; do
         shift
       fi
       ;;
+    --source)
+      MODE="source"
+      if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then
+        DEST="$2"
+        DEST_SET="yes"
+        shift
+      fi
+      ;;
     --portable)
       MODE="sh"
       PORTABLE="yes"
@@ -85,6 +106,9 @@ while [ $# -gt 0 ]; do
         DEST_SET="yes"
         shift
       fi
+      ;;
+    --sh)
+      MODE="sh"
       ;;
     --dir)
       shift
@@ -165,6 +189,118 @@ case "$MACHINE" in
     ;;
 esac
 
+# ------------------------------------------------------------------
+# Detection de la distribution
+# ------------------------------------------------------------------
+
+os_field() {
+  sed -n "s/^$1=//p" /etc/os-release 2>/dev/null | head -n 1 | tr -d '"' | tr -d "'"
+}
+
+DISTRO_ID=$(os_field ID | tr 'A-Z' 'a-z')
+DISTRO_LIKE=$(os_field ID_LIKE | tr 'A-Z' 'a-z')
+DISTRO_NAME=$(os_field PRETTY_NAME)
+[ -n "$DISTRO_NAME" ] || DISTRO_NAME="${DISTRO_ID:-Linux}"
+
+FAMILY="other"
+case " ${DISTRO_ID} ${DISTRO_LIKE} " in
+  *" debian "*|*" ubuntu "*|*" linuxmint "*|*" raspbian "*|*" kali "*|*" pop "*|*" elementary "*|*" devuan "*|*" zorin "*|*" mx "*|*" neon "*|*" parrot "*|*" deepin "*|*" trisquel "*|*" bodhi "*)
+    FAMILY="debian"
+    ;;
+  *" rhel "*|*" fedora "*|*" centos "*|*" rocky "*|*" almalinux "*|*" ol "*|*" oracle "*|*" amzn "*|*" scientific "*|*" mageia "*|*" opensuse "*|*" suse "*|*" sles "*|*" nobara "*|*" ultramarine "*|*" circle "*)
+    FAMILY="rhel"
+    ;;
+esac
+if [ "$FAMILY" = "other" ]; then
+  if need apt-get; then
+    FAMILY="debian"
+  elif need dnf || need yum; then
+    FAMILY="rhel"
+  fi
+fi
+
+if [ -n "${TURBOFFMPEG_FAMILY:-}" ]; then
+  FAMILY="$TURBOFFMPEG_FAMILY"
+fi
+
+case "$FAMILY" in
+  debian) FAMILY_LABEL="Debian et derives" ;;
+  rhel) FAMILY_LABEL="Red Hat et derives" ;;
+  *) FAMILY_LABEL="autre distribution" ;;
+esac
+say "Distribution detectee : ${DISTRO_NAME} (${FAMILY_LABEL})"
+
+# ------------------------------------------------------------------
+# Choix du type d'installation
+# ------------------------------------------------------------------
+
+can_ask() {
+  [ -t 0 ] && return 0
+  (exec 3</dev/tty) 2>/dev/null
+}
+
+ask() {
+  prompt="$1"
+  ANSWER=""
+  if [ -t 0 ]; then
+    printf '%s' "$prompt"
+    IFS= read -r ANSWER || ANSWER=""
+  else
+    printf '%s' "$prompt" > /dev/tty
+    IFS= read -r ANSWER < /dev/tty || ANSWER=""
+  fi
+}
+
+choose_mode() {
+  if [ "$FAMILY" = "debian" ]; then
+    default_mode="deb"
+    default_label="paquet .deb"
+    menu_text="1) Paquet .deb (recommande)
+2) AppImage
+3) Code source"
+  elif [ "$FAMILY" = "rhel" ]; then
+    default_mode="rpm"
+    default_label="paquet .rpm"
+    menu_text="1) Paquet .rpm (recommande)
+2) AppImage
+3) Code source"
+  else
+    default_mode="appimage"
+    default_label="AppImage"
+    menu_text="1) AppImage (recommande)
+2) Code source"
+  fi
+
+  if ! can_ask; then
+    MODE="$default_mode"
+    say "Aucun terminal interactif : choix par defaut (${default_label}). Utilisez --deb, --rpm, --appimage ou --source pour choisir."
+    return 0
+  fi
+
+  while :; do
+    say "Type d'installation :"
+    printf '%s\n' "$menu_text"
+    ask "Votre choix [1] : "
+    answer="$ANSWER"
+    [ -n "$answer" ] || answer="1"
+    case "$FAMILY:$answer" in
+      debian:1|debian:deb) MODE="deb"; return 0 ;;
+      debian:2|debian:appimage) MODE="appimage"; return 0 ;;
+      debian:3|debian:source) MODE="source"; return 0 ;;
+      rhel:1|rhel:rpm) MODE="rpm"; return 0 ;;
+      rhel:2|rhel:appimage) MODE="appimage"; return 0 ;;
+      rhel:3|rhel:source) MODE="source"; return 0 ;;
+      other:1|other:appimage) MODE="appimage"; return 0 ;;
+      other:2|other:source) MODE="source"; return 0 ;;
+      *) say "Choix invalide. Repondez par un numero du menu." ;;
+    esac
+  done
+}
+
+if [ -z "$MODE" ]; then
+  choose_mode
+fi
+
 if [ -z "$VERSION" ]; then
   VERSION=$(fetch "$RAW/VERSION" 2>/dev/null | tr -d '[:space:]' || true)
 fi
@@ -239,7 +375,7 @@ case "$MODE" in
         die "Droits administrateur requis. Relancez avec sudo ou installez le fichier .deb manuellement."
       fi
     else
-      die "apt-get ou dpkg est introuvable. Utilisez l'installation par defaut (sans --deb)."
+      die "apt-get ou dpkg est introuvable. Utilisez --appimage ou --source."
     fi
     say "TurboFFMPEG ${VERSION} est installe. Lancez : turboffmpeg"
     ;;
@@ -263,7 +399,7 @@ case "$MODE" in
         die "Droits administrateur requis. Relancez avec sudo ou installez le fichier .rpm manuellement."
       fi
     else
-      die "dnf ou rpm est introuvable. Utilisez l'installation par defaut (sans --rpm)."
+      die "dnf ou rpm est introuvable. Utilisez --appimage ou --source."
     fi
     say "TurboFFMPEG ${VERSION} est installe. Lancez : turboffmpeg"
     ;;
@@ -276,6 +412,36 @@ case "$MODE" in
     chmod +x "$target/TurboFFMPEG.AppImage"
     say "TurboFFMPEG ${VERSION} est installe : $target/TurboFFMPEG.AppImage"
     say "Lancez : $target/TurboFFMPEG.AppImage"
+    ;;
+  source)
+    asset="turboffmpeg-${VERSION}-source.tar.gz"
+    download_asset "$asset"
+    target="${DEST:-$PWD}"
+    mkdir -p "$target"
+    say "Extraction du code source dans ${target}..."
+    tar -xzf "$TMP/$asset" -C "$target" || die "Extraction impossible."
+    srcdir="$target/turboffmpeg-${VERSION}-source"
+    say "Code source extrait dans : $srcdir"
+    say ""
+    say "Pour compiler et installer TurboFFMPEG depuis les sources :"
+    say "  cd \"$srcdir\""
+    say "  mvn test"
+    say "  ./build.sh"
+    say "Le jar unique est produit dans installer/target/turboffmpeg-installer-0.1.1.jar (adaptez le numero de version)."
+    java_ok="no"
+    if need java; then
+      java_ver=$(java -version 2>&1 | head -n 1 || true)
+      say "Java detecte : ${java_ver}"
+      case "$java_ver" in
+        *\"2[1-9]*|*\"[3-9][0-9]*) java_ok="yes" ;;
+      esac
+    fi
+    if [ "$java_ok" = "no" ]; then
+      say "Remarque : JDK 21 est requis pour compiler (paquet openjdk-21-jdk ou equivalent)."
+    fi
+    if ! need mvn; then
+      say "Remarque : Maven 3.9+ est requis pour compiler (paquet maven ou equivalent)."
+    fi
     ;;
 esac
 

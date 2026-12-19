@@ -58,9 +58,22 @@ The application looks for FFmpeg in this order:
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh
 ```
 
-The script detects your system, downloads the right package from GitHub Releases, checks its SHA256 sum and installs the application in `~/.local/share/TurboFFMPEG`. The command `turboffmpeg` is added in `~/.local/bin`. No administrator rights are needed.
+The script detects the Linux distribution and asks what to install:
 
-Options:
+| Distribution | Choices |
+| --- | --- |
+| Debian and derivatives (Ubuntu, Mint, Raspberry Pi OS...) | `.deb` (recommended), AppImage, source code |
+| Red Hat and derivatives (Fedora, Rocky, AlmaLinux...) | `.rpm` (recommended), AppImage, source code |
+| Other distributions | AppImage (recommended), source code |
+
+Then it downloads the file from GitHub Releases and checks its SHA256 sum:
+
+- **.deb / .rpm**: installed with the system package manager (administrator password asked).
+- **AppImage**: saved in `~/.local/bin/TurboFFMPEG.AppImage`, no administrator rights.
+- **Source code**: extracted in the current folder, with the build instructions.
+- **`.sh` package** (option `--sh`): installed in `~/.local/share/TurboFFMPEG`, command `turboffmpeg` in `~/.local/bin`, no administrator rights.
+
+If there is no interactive terminal, the recommended choice is used. An option forces a choice:
 
 ```sh
 # Debian, Ubuntu, Mint: install the .deb package
@@ -71,6 +84,12 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/in
 
 # Download the AppImage in ~/.local/bin
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --appimage
+
+# Extract the source code in a folder
+curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --source /path/to/folder
+
+# Standalone .sh package, no question and no administrator rights
+curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --sh
 
 # Portable version in a folder
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --portable /path/to/folder
@@ -276,9 +295,22 @@ L’application cherche FFmpeg dans cet ordre :
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh
 ```
 
-Le script détecte votre système, télécharge le bon paquet depuis les Releases GitHub, vérifie sa somme SHA256 et installe l’application dans `~/.local/share/TurboFFMPEG`. La commande `turboffmpeg` est ajoutée dans `~/.local/bin`. Aucun droit administrateur n’est nécessaire.
+Le script détecte la distribution Linux et demande ce qu’il faut installer :
 
-Options :
+| Distribution | Choix proposés |
+| --- | --- |
+| Debian et dérivés (Ubuntu, Mint, Raspberry Pi OS...) | `.deb` (recommandé), AppImage, code source |
+| Red Hat et dérivés (Fedora, Rocky, AlmaLinux...) | `.rpm` (recommandé), AppImage, code source |
+| Autres distributions | AppImage (recommandé), code source |
+
+Ensuite, il télécharge le fichier depuis les Releases GitHub et vérifie sa somme SHA256 :
+
+- **.deb / .rpm** : installé avec le gestionnaire de paquets du système (mot de passe administrateur demandé).
+- **AppImage** : enregistré dans `~/.local/bin/TurboFFMPEG.AppImage`, sans droit administrateur.
+- **Code source** : extrait dans le dossier courant, avec les instructions de compilation.
+- **Paquet `.sh`** (option `--sh`) : installé dans `~/.local/share/TurboFFMPEG`, commande `turboffmpeg` dans `~/.local/bin`, sans droit administrateur.
+
+Sans terminal interactif, le choix recommandé est utilisé. Une option force un choix :
 
 ```sh
 # Debian, Ubuntu, Mint : installer le paquet .deb
@@ -289,6 +321,12 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/in
 
 # Télécharger l’AppImage dans ~/.local/bin
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --appimage
+
+# Extraire le code source dans un dossier
+curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --source /chemin/dossier
+
+# Paquet .sh autonome, sans question et sans droit administrateur
+curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --sh
 
 # Version portable dans un dossier
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --portable /chemin/dossier
@@ -494,9 +532,22 @@ Uygulama FFmpeg’i şu sırayla arar:
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh
 ```
 
-Betik sisteminizi algılar, doğru paketi GitHub Releases sayfasından indirir, SHA256 özetini denetler ve uygulamayı `~/.local/share/TurboFFMPEG` klasörüne kurar. `turboffmpeg` komutu `~/.local/bin` klasörüne eklenir. Yönetici izni gerekmez.
+Betik Linux dağıtımını algılar ve ne kurulacağını sorar:
 
-Seçenekler:
+| Dağıtım | Seçenekler |
+| --- | --- |
+| Debian ve türevleri (Ubuntu, Mint, Raspberry Pi OS...) | `.deb` (önerilen), AppImage, kaynak kodu |
+| Red Hat ve türevleri (Fedora, Rocky, AlmaLinux...) | `.rpm` (önerilen), AppImage, kaynak kodu |
+| Diğer dağıtımlar | AppImage (önerilen), kaynak kodu |
+
+Ardından dosyayı GitHub Releases sayfasından indirir ve SHA256 özetini denetler:
+
+- **.deb / .rpm** : sistem paket yöneticisiyle kurulur (yönetici parolası istenir).
+- **AppImage** : `~/.local/bin/TurboFFMPEG.AppImage` konumuna kaydedilir, yönetici izni gerekmez.
+- **Kaynak kodu** : geçerli klasöre çıkarılır ve derleme adımları gösterilir.
+- **`.sh` paketi** (`--sh` seçeneği) : `~/.local/share/TurboFFMPEG` klasörüne kurulur, `turboffmpeg` komutu `~/.local/bin` klasörüne eklenir, yönetici izni gerekmez.
+
+Etkileşimli terminal yoksa önerilen seçenek kullanılır. Bir seçenek bir seçimi zorlar:
 
 ```sh
 # Debian, Ubuntu, Mint: .deb paketini kur
@@ -507,6 +558,12 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/in
 
 # AppImage dosyasını ~/.local/bin klasörüne indir
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --appimage
+
+# Kaynak kodunu bir klasöre çıkar
+curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --source /klasör/yolu
+
+# Bağımsız .sh paketi, soru sorulmaz ve yönetici izni gerekmez
+curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --sh
 
 # Taşınabilir sürümü bir klasöre kur
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/TurboFFMPEG/main/install.sh | sh -s -- --portable /klasör/yolu
