@@ -50,6 +50,30 @@ class CommandBuilderTest {
     }
 
     @Test
+    void convertUpscaleUsesTheTypedFactor() {
+        List<String> args = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "upscale:3", "auto", "192k", false));
+        assertEquals("scale=iw*3:ih*3:flags=lanczos", args.get(args.indexOf("-vf") + 1));
+        List<String> args5 = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "upscale:5", "auto", "192k", false));
+        assertEquals("scale=iw*5:ih*5:flags=lanczos", args5.get(args5.indexOf("-vf") + 1));
+        List<String> argsDecimal = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "upscale:1,5", "auto", "192k", false));
+        assertEquals("scale=iw*1.5:ih*1.5:flags=lanczos",
+                argsDecimal.get(argsDecimal.indexOf("-vf") + 1));
+    }
+
+    @Test
+    void convertUpscaleRejectsInvalidFactor() {
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "upscale:0", "auto", "192k", false)));
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "upscale:abc", "auto", "192k", false)));
+        assertThrows(IllegalArgumentException.class, () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
+                IN, OUT, "mp4", "libx264", "aac", 23, "upscale:-2", "auto", "192k", false)));
+    }
+
+    @Test
     void convertAudioOnlyDisablesVideoAndRequiresAudioCodec() {
         List<String> args = CommandBuilder.convert(new CommandBuilder.ConvertSpec(
                 IN, Path.of("/media/sortie.mp3"), "mp3", "copy", "libmp3lame", 23, "auto", "auto", "192k", false));

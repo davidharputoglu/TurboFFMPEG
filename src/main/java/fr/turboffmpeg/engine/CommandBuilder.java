@@ -430,15 +430,43 @@ public final class CommandBuilder {
             }
         }
         if (resolution != null && !"auto".equals(resolution.trim())) {
-            if ("upscale".equals(resolution.trim())) {
-                vf.add("scale=iw*2:ih*2:flags=lanczos");
+            String r = resolution.trim();
+            if ("upscale".equals(r) || r.startsWith("upscale:")) {
+                double factor = parseUpscaleFactor(r);
+                String f = formatFactor(factor);
+                vf.add("scale=iw*" + f + ":ih*" + f + ":flags=lanczos");
             } else {
-                String[] wh = resolution.trim().split("x");
+                String[] wh = r.split("x");
                 vf.add("scale=" + wh[0] + ":" + wh[1]
                         + ":force_original_aspect_ratio=decrease:force_divisible_by=2");
             }
         }
         return vf;
+    }
+
+    /** Facteur d'agrandissement : "upscale" donne 2, "upscale:3" donne 3. */
+    private static double parseUpscaleFactor(String resolution) {
+        if ("upscale".equals(resolution)) {
+            return 2.0;
+        }
+        String text = resolution.substring("upscale:".length()).trim().replace(',', '.');
+        double factor;
+        try {
+            factor = Double.parseDouble(text);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Facteur d'agrandissement invalide : " + text);
+        }
+        if (!(factor > 0) || Double.isNaN(factor) || Double.isInfinite(factor)) {
+            throw new IllegalArgumentException("Facteur d'agrandissement invalide : " + text);
+        }
+        return factor;
+    }
+
+    private static String formatFactor(double factor) {
+        if (factor == Math.rint(factor) && Math.abs(factor) < 1_000_000) {
+            return String.valueOf((long) factor);
+        }
+        return String.format(Locale.ROOT, "%s", factor);
     }
 
     // ---------- Découpe ----------

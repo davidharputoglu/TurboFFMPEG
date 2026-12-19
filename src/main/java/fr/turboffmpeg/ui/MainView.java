@@ -198,6 +198,8 @@ public final class MainView extends BorderPane {
     private Slider convCrf;
     private Label convCrfLabel;
     private ComboBox<String> convResolution;
+    private HBox convUpscaleBox;
+    private TextField convUpscaleField;
     private ComboBox<String> convFps;
     private ComboBox<String> convBitrate;
     private CheckBox convSubs;
@@ -779,6 +781,19 @@ public final class MainView extends BorderPane {
             }
         });
         convResolution.setValue("auto");
+        convUpscaleField = new TextField("2");
+        convUpscaleField.setPrefWidth(64);
+        convUpscaleField.setMaxWidth(64);
+        convUpscaleField.setPromptText("2");
+        Label upscaleTimes = new Label("×");
+        convUpscaleBox = new HBox(6, upscaleTimes, convUpscaleField);
+        convUpscaleBox.setAlignment(Pos.CENTER_LEFT);
+        HBox resolutionRow = new HBox(8, convResolution, convUpscaleBox);
+        resolutionRow.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(convResolution, Priority.ALWAYS);
+        convResolution.setMaxWidth(Double.MAX_VALUE);
+        convResolution.valueProperty().addListener((o, a, b) -> syncUpscaleBox());
+        syncUpscaleBox();
         convFps = new ComboBox<>();
         convFps.getItems().setAll("auto", "24", "25", "30", "50", "60");
         convFps.setValue("auto");
@@ -820,7 +835,7 @@ public final class MainView extends BorderPane {
         crfScale.setMaxWidth(220);
         VBox crfBlock = new VBox(4, new HBox(10, convCrf, convCrfLabel), crfScale);
         addRow(grid, r++, t("convert.quality"), crfBlock);
-        addRow(grid, r++, t("convert.resolution"), convResolution);
+        addRow(grid, r++, t("convert.resolution"), resolutionRow);
         addRow(grid, r++, t("convert.fps"), convFps);
         addRow(grid, r++, t("convert.acodec"), convAudioCodec);
         addRow(grid, r++, t("convert.bitrate"), convBitrate);
@@ -966,7 +981,16 @@ public final class MainView extends BorderPane {
         convVideoCodec.setValue(p.videoCodec());
         convAudioCodec.setValue(p.audioCodec());
         convCrf.setValue(p.crf());
-        convResolution.setValue(p.resolution());
+        String presetRes = p.resolution();
+        if (presetRes != null && presetRes.startsWith("upscale:")) {
+            convResolution.setValue("upscale");
+            if (convUpscaleField != null) {
+                convUpscaleField.setText(presetRes.substring("upscale:".length()));
+            }
+        } else {
+            convResolution.setValue(presetRes);
+        }
+        syncUpscaleBox();
         convFps.setValue(p.fps());
         convBitrate.setValue(p.audioBitrate());
         convSubs.setSelected(p.copySubs());
@@ -986,7 +1010,7 @@ public final class MainView extends BorderPane {
             }
             try {
                 presets.save(new PresetStore.Preset(n, convContainer.getValue(), convVideoCodec.getValue(),
-                        convAudioCodec.getValue(), (int) Math.round(convCrf.getValue()), convResolution.getValue(),
+                        convAudioCodec.getValue(), (int) Math.round(convCrf.getValue()), presetResolution(),
                         convFps.getValue(), convBitrate.getValue(), convSubs.isSelected()));
                 refreshPresetBox();
                 presetBox.setValue(n);
@@ -1012,12 +1036,54 @@ public final class MainView extends BorderPane {
         });
     }
 
+    /** Affiche le champ du facteur seulement quand « Agrandir » est choisi. */
+    private void syncUpscaleBox() {
+        if (convUpscaleBox == null || convResolution == null) {
+            return;
+        }
+        show(convUpscaleBox, "upscale".equals(convResolution.getValue()));
+    }
+
+    /** Resolution a passer a ffmpeg, ou null si le facteur d'agrandissement est invalide. */
+    private String requestedResolution() {
+        String value = convResolution.getValue();
+        if (!"upscale".equals(value)) {
+            return value;
+        }
+        String text = convUpscaleField == null || convUpscaleField.getText() == null
+                ? "" : convUpscaleField.getText().trim().replace(',', '.');
+        try {
+            double factor = Double.parseDouble(text);
+            if (!(factor > 0) || Double.isNaN(factor) || Double.isInfinite(factor)) {
+                throw new NumberFormatException();
+            }
+        } catch (NumberFormatException e) {
+            setStatus(t("error.upscaleFactor"), true);
+            return null;
+        }
+        return "upscale:" + text;
+    }
+
+    /** Valeur enregistree dans le prereglage (le facteur d'agrandissement fait partie de la resolution). */
+    private String presetResolution() {
+        if ("upscale".equals(convResolution.getValue())) {
+            String text = convUpscaleField == null || convUpscaleField.getText() == null
+                    ? "" : convUpscaleField.getText().trim().replace(',', '.');
+            return "upscale:" + (text.isEmpty() ? "2" : text);
+        }
+        return convResolution.getValue();
+    }
+
     private void onContainerChanged() {
         String c = convContainer.getValue();
         boolean audioOnly = CommandBuilder.isAudioContainer(c);
         boolean gif = "gif".equals(c);
         convVideoCodec.setDisable(audioOnly || gif);
         convResolution.setDisable(audioOnly || gif);
+        if (convUpscaleBox != null) {
+            convUpscaleBox.setDisable(audioOnly || gif);
+        }
+        syncUpscaleBox();
         convFps.setDisable(audioOnly || gif);
         convCrf.setDisable(audioOnly || gif);
         convSubs.setDisable(audioOnly || gif);
@@ -1812,14 +1878,18 @@ public final class MainView extends BorderPane {
         Double dur = durationSeconds;
         boolean useHw = convHardware != null && convHardware.isSelected() && hardware != null;
         String hwCodec = useHw ? hardware.codec() : null;
+        String resolution = requestedResolution();
+        if (resolution == null) {
+            return;
+        }
         startJob(input, output,
                 () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
                         input, output, container, convVideoCodec.getValue(), convAudioCodec.getValue(), crf,
-                        convResolution.getValue(), convFps.getValue(), convBitrate.getValue(), convSubs.isSelected(),
+                        resolution, convFps.getValue(), convBitrate.getValue(), convSubs.isSelected(),
                         target, dur, hwCodec, filters)),
                 useHw ? () -> CommandBuilder.convert(new CommandBuilder.ConvertSpec(
                         input, output, container, convVideoCodec.getValue(), convAudioCodec.getValue(), crf,
-                        convResolution.getValue(), convFps.getValue(), convBitrate.getValue(), convSubs.isSelected(),
+                        resolution, convFps.getValue(), convBitrate.getValue(), convSubs.isSelected(),
                         target, dur, null, filters)) : null,
                 null);
     }
