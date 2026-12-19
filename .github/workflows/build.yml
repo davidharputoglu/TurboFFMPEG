@@ -138,8 +138,15 @@ jobs:
         shell: pwsh
         run: |
           if (Test-Path dist) { Remove-Item -Recurse -Force dist }
-          powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\build-windows.ps1
+          powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\build-windows.ps1 *>&1 | Tee-Object -FilePath build-log.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Journal Windows (si echec)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-log
+          path: build-log.txt
 
       - name: Publier les fichiers Windows x64
         uses: actions/upload-artifact@v4
