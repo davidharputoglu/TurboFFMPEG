@@ -263,7 +263,7 @@ public final class AutoUpdater {
         return false;
     }
 
-    private static void replaceAppImage(Path downloaded, Path target) throws IOException {
+    static void replaceAppImage(Path downloaded, Path target) throws IOException {
         Path temp = target.resolveSibling(target.getFileName().toString() + ".update");
         Files.copy(downloaded, temp, StandardCopyOption.REPLACE_EXISTING);
         temp.toFile().setExecutable(true, false);

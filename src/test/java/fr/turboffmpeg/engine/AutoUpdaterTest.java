@@ -105,4 +105,16 @@ class AutoUpdaterTest {
         assertTrue(AutoUpdater.checksumFor("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  file.bin\n",
                 "file.bin").equalsIgnoreCase(AutoUpdater.sha256(file)));
     }
+
+    @Test
+    void replacesAppImageAndKeepsItExecutable(@TempDir Path dir) throws Exception {
+        Path downloaded = dir.resolve("download-new.AppImage");
+        Path target = dir.resolve("TurboFFMPEG.AppImage");
+        Files.writeString(downloaded, "nouvelle version");
+        Files.writeString(target, "ancienne version");
+        AutoUpdater.replaceAppImage(downloaded, target);
+        assertEquals("nouvelle version", Files.readString(target));
+        assertTrue(Files.isExecutable(target));
+        assertFalse(Files.exists(dir.resolve("TurboFFMPEG.AppImage.update")));
+    }
 }
