@@ -743,23 +743,57 @@ public final class MainView extends BorderPane {
     }
 
     private void openOutputFolder() {
-        Path dir = lastOutput == null ? null : lastOutput.getParent();
-        if (dir == null) {
-            return;
-        }
         try {
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-                Desktop.getDesktop().open(dir.toFile());
+            Path dir = lastOutput == null ? null : lastOutput.getParent();
+            if (dir == null) {
                 return;
             }
-        } catch (Exception ignored) {
-            // Affichage du chemin ci-dessous.
+            if (openExternal(dir.toString())) {
+                return;
+            }
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle(t("about.title"));
+            alert.setHeaderText(null);
+            alert.setContentText(dir.toString());
+            alert.showAndWait();
+        } catch (Throwable e) {
+            // Un clic sur ce bouton ne doit jamais faire planter l'application.
+            appendLog("Ouvrir le dossier : " + e);
         }
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(t("about.title"));
-        alert.setHeaderText(null);
-        alert.setContentText(dir.toString());
-        alert.showAndWait();
+    }
+
+    /**
+     * Ouvre un dossier ou un lien avec l'outil du système (xdg-open, gio, explorer, open).
+     * N'utilise pas java.awt.Desktop : sous Linux, le chargement d'AWT peut faire planter la JVM
+     * (incompatibilité GTK/X11 entre le JDK et le système).
+     */
+    private static boolean openExternal(String target) {
+        if (target == null || target.isBlank()) {
+            return false;
+        }
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        List<String[]> commands = new ArrayList<>();
+        if (os.contains("win")) {
+            commands.add(new String[]{"rundll32", "url.dll,FileProtocolHandler", target});
+            commands.add(new String[]{"explorer.exe", target});
+        } else if (os.contains("mac")) {
+            commands.add(new String[]{"open", target});
+        } else {
+            commands.add(new String[]{"xdg-open", target});
+            commands.add(new String[]{"gio", "open", target});
+        }
+        for (String[] cmd : commands) {
+            try {
+                ProcessBuilder pb = new ProcessBuilder(cmd);
+                pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+                pb.redirectError(ProcessBuilder.Redirect.DISCARD);
+                pb.start();
+                return true;
+            } catch (Exception ignored) {
+                // Essayer l'outil suivant.
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------
@@ -4582,11 +4616,10 @@ public final class MainView extends BorderPane {
 
     private void openUrl(String url) {
         try {
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-                Desktop.getDesktop().browse(URI.create(url));
+            if (openExternal(url)) {
                 return;
             }
-        } catch (Exception ignored) {
+        } catch (Throwable ignored) {
             // Affichage de l'adresse ci-dessous.
         }
         Alert alert = new Alert(Alert.AlertType.INFORMATION);

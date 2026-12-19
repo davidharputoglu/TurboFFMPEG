@@ -75,11 +75,28 @@ public final class LegalLinks {
 
     private static void openUrl(String url) {
         try {
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-                Desktop.getDesktop().browse(URI.create(url));
-                return;
+            // Sans java.awt.Desktop : sous Linux, AWT peut faire planter la JVM selon le système.
+            String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
+            String[][] commands;
+            if (os.contains("win")) {
+                commands = new String[][]{{"rundll32", "url.dll,FileProtocolHandler", url}};
+            } else if (os.contains("mac")) {
+                commands = new String[][]{{"open", url}};
+            } else {
+                commands = new String[][]{{"xdg-open", url}, {"gio", "open", url}};
             }
-        } catch (Exception ignored) {
+            for (String[] cmd : commands) {
+                try {
+                    ProcessBuilder pb = new ProcessBuilder(cmd);
+                    pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+                    pb.redirectError(ProcessBuilder.Redirect.DISCARD);
+                    pb.start();
+                    return;
+                } catch (Exception ignored) {
+                    // Essayer l'outil suivant.
+                }
+            }
+        } catch (Throwable ignored) {
             // Pas de navigateur disponible : l'adresse est affichée ci-dessous.
         }
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
