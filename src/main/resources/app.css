@@ -5,22 +5,29 @@
  */
 
 .root {
-    -t-bg: #F4F6FB;
+    -t-bg: #F0FBFA;
     -t-surface: #FFFFFF;
-    -t-surface-alt: #E9EEF7;
-    -t-border: #D5DDEC;
-    -t-text: #111827;
-    -t-text-muted: #64748B;
-    -t-accent: #2563EB;
+    -t-surface-alt: #DDF5F2;
+    -t-border: #A7E3DC;
+    -t-text: #0B3B3A;
+    -t-text-muted: #4B7C7A;
+    -t-accent: #0D9488;
     -t-accent-text: #FFFFFF;
-    -t-danger: #DC2626;
-    -t-success: #16A34A;
+    -t-danger: #E11D48;
+    -t-success: #059669;
     -fx-font-family: "Segoe UI", "Inter", "Noto Sans", "DejaVu Sans", sans-serif;
     -fx-font-size: 13px;
 }
 
 .background-root {
     -fx-background-color: -t-bg;
+}
+
+.drag-over {
+    -fx-border-color: -t-accent;
+    -fx-border-width: 3;
+    -fx-border-insets: 2;
+    -fx-border-radius: 10;
 }
 
 /* Barre latérale */

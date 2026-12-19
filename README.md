@@ -59,7 +59,10 @@
 - **Media details**: format, size, bitrate, audio and subtitle tracks, plus a video thumbnail.
 - **Pause, resume and cancel** the current job.
 - **Subtle sounds** for start, done, error, pause, resume and cancel. They can be turned off in Settings.
-- **Themes**: built-in themes and custom themes.
+- **Drag and drop**: drop files onto the window to fill the current page (several files for batch or subtitle mode).
+- **Task queue**: while a task runs, click **Add to queue** to line up more tasks (convert, trim, audio, subtitles). They run one after another. **Cancel** stops the current task and clears the queue.
+- **Output folder**: outputs are saved in the same folder as the source file by default. In Settings, you can choose a default output folder instead.
+- **Themes**: the main theme is turquoise; other built-in themes and custom themes are available.
 - **19 languages**: English, French, Portuguese, Spanish, Italian, Arabic, Turkish, Azerbaijani, Kazakh, Uzbek, Turkmen, Kyrgyz, Tatar, Bashkir, Uyghur, Crimean Tatar, Karakalpak, Chuvash and Sakha. Arabic and Uyghur are right-to-left.
 - **Web server mode**: use the application from a browser (Docker and Raspberry Pi) with `--web` or `WEB=1` in Docker.
 - **Updates**: the application checks for a newer release and shows a download link.
@@ -302,8 +305,11 @@ Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
 - **Encodage matériel** : détection de NVIDIA, Intel, AMD et Apple, avec retour automatique au processeur si l’encodeur matériel échoue.
 - **Fiche média enrichie** : format, taille, débit, pistes audio et sous-titres, avec une miniature de la vidéo.
 - **Pause, reprise et annulation** de la tâche en cours.
+- **Glisser-déposer** : déposer des fichiers sur la fenêtre pour remplir la page en cours (plusieurs fichiers pour les lots ou les sous-titres).
+- **File d’attente de tâches** : pendant qu’une tâche tourne, le bouton devient **Ajouter à la file** pour enchaîner d’autres tâches (convertir, couper, audio, sous-titres). **Annuler** arrête la tâche en cours et vide la file.
+- **Dossier de sortie** : les sorties sont enregistrées dans le dossier du fichier source par défaut. Dans les réglages, vous pouvez choisir un dossier de sortie par défaut.
 - **Sons discrets** au démarrage, à la fin, en cas d’erreur, de pause, de reprise ou d’annulation. Ils se coupent dans les réglages.
-- **Thèmes** : thèmes fournis et thèmes personnalisés.
+- **Thèmes** : le thème principal est turquoise ; autres thèmes fournis et thèmes personnalisés.
 - **19 langues** : français, anglais, portugais, espagnol, italien, arabe, turc, azéri, kazakh, ouzbek, turkmène, kirghize, tatar, bachkir, ouïghour, tatar de Crimée, karakalpak, tchouvache et sakha. L’arabe et l’ouïghour s’affichent de droite à gauche.
 - **Mode serveur web** : utiliser l’application depuis un navigateur (Docker et Raspberry Pi) avec `--web` ou `WEB=1` dans Docker.
 - **Mises à jour** : l’application vérifie la dernière version et affiche un lien de téléchargement.
@@ -546,8 +552,11 @@ Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
 - **Donanım kodlama** : NVIDIA, Intel, AMD ve Apple algılama; donanım kodlayıcı başarısız olursa otomatik olarak işlemciye dönüş.
 - **Ayrıntılı medya bilgisi** : biçim, boyut, bit hızı, ses ve altyazı parçaları ve video küçük resmi.
 - **Geçerli görevi duraklatma, sürdürme ve iptal etme**.
+- **Sürükle ve bırak** : dosyaları pencereye bırakarak geçerli sayfayı doldurun (toplu işlem veya altyazı modu için birkaç dosya).
+- **Görev kuyruğu** : bir görev çalışırken düğme **Kuyruğa ekle** olur; dönüştürme, kesme, ses ve altyazı görevlerini sıraya ekleyebilirsiniz. Görevler art arda çalışır. **İptal** geçerli görevi durdurur ve kuyruğu temizler.
+- **Çıktı klasörü** : çıktılar varsayılan olarak kaynak dosyanın klasörüne kaydedilir. Ayarlardan varsayılan bir çıktı klasörü seçebilirsiniz.
 - **Hafif sesler** : başlangıç, bitiş, hata, duraklatma, sürdürme ve iptal için. Ayarlardan kapatılabilir.
-- **Temalar** : hazır temalar ve özel temalar.
+- **Temalar** : ana tema turkuazdır; diğer hazır temalar ve özel temalar da vardır.
 - **19 dil** : İngilizce, Fransızca, Portekizce, İspanyolca, İtalyanca, Arapça, Türkçe, Azerice, Kazakça, Özbekçe, Türkmence, Kırgızca, Tatarca, Başkurtça, Uygurca, Kırım Tatarcası, Karakalpakça, Çuvaşça ve Saha Türkçesi. Arapça ve Uygurca sağdan sola görüntülenir.
 - **Web sunucu modu** : uygulamayı tarayıcıdan kullanma (Docker ve Raspberry Pi) için `--web` veya Docker içinde `WEB=1`.
 - **Güncellemeler** : uygulama en son sürümü denetler ve indirme bağlantısı gösterir.

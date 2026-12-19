@@ -36,9 +36,6 @@ public final class ThemeManager {
     public static List<Theme> builtins() {
         return List.of(
                 new Theme("principal", "Principal", true,
-                        "#F4F6FB", "#FFFFFF", "#E9EEF7", "#D5DDEC",
-                        "#111827", "#64748B", "#2563EB", "#FFFFFF", "#DC2626", "#16A34A"),
-                new Theme("turquoise", "Turquoise", true,
                         "#F0FBFA", "#FFFFFF", "#DDF5F2", "#A7E3DC",
                         "#0B3B3A", "#4B7C7A", "#0D9488", "#FFFFFF", "#E11D48", "#059669"),
                 new Theme("aigue-marine", "Aigue-marine", true,

@@ -71,7 +71,9 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -114,6 +116,10 @@ public final class MainView extends BorderPane {
     private final ProgressBar progressBar = new ProgressBar(0);
     private final Label progressPercent = new Label("");
     private final Label progressText = new Label(t("status.ready"));
+    private final Label queueLabel = new Label("");
+    private final Deque<QueuedJob> pendingJobs = new ArrayDeque<>();
+    private boolean sameOutputFolder = true;
+    private Path defaultOutputDir;
     private final Label plannedOutput = new Label("");
     private HBox plannedOutputRow;
     private final Button openOutputButton = new Button();
@@ -249,6 +255,15 @@ public final class MainView extends BorderPane {
         this.themes = themes;
         this.presets = new PresetStore(config.dir());
         SoundPlayer.setEnabled(!"false".equalsIgnoreCase(config.get("sound.enabled", "true")));
+        sameOutputFolder = !"false".equalsIgnoreCase(config.get("output.sameFolder", "true"));
+        String configuredOutDir = config.get("output.dir", "");
+        if (configuredOutDir != null && !configuredOutDir.isBlank()) {
+            try {
+                defaultOutputDir = Path.of(configuredOutDir.trim()).toAbsolutePath().normalize();
+            } catch (RuntimeException ignored) {
+                defaultOutputDir = null;
+            }
+        }
         getStyleClass().add("background-root");
         setNodeOrientation(I18n.isRtl(I18n.current()) ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT);
 
@@ -257,10 +272,15 @@ public final class MainView extends BorderPane {
         addEventFilter(DragEvent.DRAG_OVER, e -> {
             if (e.getDragboard().hasFiles()) {
                 e.acceptTransferModes(TransferMode.COPY);
+                if (!getStyleClass().contains("drag-over")) {
+                    getStyleClass().add("drag-over");
+                }
             }
             e.consume();
         });
+        addEventFilter(DragEvent.DRAG_EXITED, e -> getStyleClass().remove("drag-over"));
         addEventFilter(DragEvent.DRAG_DROPPED, e -> {
+            getStyleClass().remove("drag-over");
             if (e.getDragboard().hasFiles()) {
                 handleDroppedFiles(e.getDragboard().getFiles());
                 e.setDropCompleted(true);
@@ -498,6 +518,10 @@ public final class MainView extends BorderPane {
         progressText.getStyleClass().add("field-label");
         progressText.setMaxWidth(260);
 
+        queueLabel.getStyleClass().add("field-label");
+        queueLabel.setStyle("-fx-text-fill: -t-accent; -fx-font-weight: bold;");
+        show(queueLabel, false);
+
         plannedOutput.getStyleClass().add("planned-output");
         plannedOutput.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(plannedOutput, Priority.ALWAYS);
@@ -538,7 +562,7 @@ public final class MainView extends BorderPane {
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox row = new HBox(10, progressBar, progressPercent, progressText, spacer,
+        HBox row = new HBox(10, progressBar, progressPercent, progressText, queueLabel, spacer,
                 openOutputButton, runButton, pauseButton, cancelButton, clearLog);
         row.setAlignment(Pos.CENTER_LEFT);
 
@@ -548,6 +572,10 @@ public final class MainView extends BorderPane {
     }
 
     public void cancelCurrentTask() {
+        if (!pendingJobs.isEmpty()) {
+            pendingJobs.clear();
+            updateQueueUi();
+        }
         if (batchRunning) {
             batchRunning = false;
         }
@@ -633,6 +661,7 @@ public final class MainView extends BorderPane {
             }
         }
         refreshPlannedOutput();
+        updateQueueUi();
     }
 
     public void openFileForCurrentPage() {
@@ -1543,6 +1572,7 @@ public final class MainView extends BorderPane {
         batchIndex = -1;
         batchRunning = true;
         cancelRequested = false;
+        updateQueueUi();
         for (BatchItem it : batchItems) {
             it.status = t("batch.status.waiting");
             it.percent = 0;
@@ -1569,7 +1599,7 @@ public final class MainView extends BorderPane {
         if (next == null) {
             batchRunning = false;
             activeBatchItem = null;
-            runButton.setDisable(false);
+            updateQueueUi();
             setStatus(f("batch.complete", batchSuccess, batchFailed), batchFailed > 0);
             return;
         }
@@ -1620,7 +1650,7 @@ public final class MainView extends BorderPane {
                         batchList.refresh();
                     }
                     if (result.cancelled()) {
-                        runButton.setDisable(false);
+                        updateQueueUi();
                         setStatus(t("status.cancelled"), true, false);
                     } else {
                         runBatchNext();
@@ -1846,6 +1876,12 @@ public final class MainView extends BorderPane {
         startJob(input, output, commandSupplier, null, null);
     }
 
+    /** Tache en attente dans la file : lancee des que la tache en cours est terminee. */
+    private record QueuedJob(Path input, Path output, List<String> args,
+                             Supplier<List<String>> fallbackSupplier,
+                             Consumer<FfmpegTask.Result> afterFinish) {
+    }
+
     private void startJob(Path input, Path output, Supplier<List<String>> commandSupplier,
                           Supplier<List<String>> fallbackSupplier, Consumer<FfmpegTask.Result> afterFinish) {
         if (input.equals(output)) {
@@ -1865,13 +1901,47 @@ public final class MainView extends BorderPane {
             }
             return;
         }
+        if (running) {
+            pendingJobs.addLast(new QueuedJob(input, output, args, fallbackSupplier, afterFinish));
+            updateQueueUi();
+            appendLog(f("queue.added", output.getFileName()));
+            return;
+        }
+        startJobNow(new QueuedJob(input, output, args, fallbackSupplier, afterFinish));
+    }
+
+    private void startNextQueuedJob() {
+        if (running || batchRunning || pendingJobs.isEmpty()) {
+            updateQueueUi();
+            return;
+        }
+        startJobNow(pendingJobs.removeFirst());
+    }
+
+    private void updateQueueUi() {
+        int count = pendingJobs.size();
+        queueLabel.setText(count > 0 ? f("queue.count", count) : "");
+        show(queueLabel, count > 0);
+        boolean batchBlocked = running && currentPage == Page.BATCH;
+        runButton.setDisable(batchRunning || batchBlocked);
+        boolean adding = running && !batchRunning && currentPage != Page.BATCH;
+        runButton.setText(adding ? t("bottom.queue") : t("bottom.run"));
+        runButton.setGraphic(Icons.icon(adding ? Icons.PLUS : Icons.PLAY, 15));
+    }
+
+    private void startJobNow(QueuedJob job) {
+        Path input = job.input();
+        Path output = job.output();
+        List<String> args = job.args();
+        Supplier<List<String>> fallbackSupplier = job.fallbackSupplier();
+        Consumer<FfmpegTask.Result> afterFinish = job.afterFinish();
 
         running = true;
         cancelRequested = false;
         paused = false;
         currentTask = null;
         lastOutput = output;
-        runButton.setDisable(true);
+        updateQueueUi();
         pauseButton.setDisable(false);
         pauseButton.setText(t("bottom.pause"));
         cancelButton.setDisable(false);
@@ -1930,23 +2000,16 @@ public final class MainView extends BorderPane {
                     if (afterFinish != null) {
                         afterFinish.accept(finalResult);
                     }
+                    startNextQueuedJob();
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
-                    running = false;
-                    currentTask = null;
-                    paused = false;
-                    runButton.setDisable(false);
-                    pauseButton.setDisable(true);
-                    pauseButton.setText(t("bottom.pause"));
-                    cancelButton.setDisable(true);
-                    progressPercent.setText("");
-                    openOutputButton.setVisible(false);
-                    openOutputButton.setManaged(false);
-                    setStatus(f("status.error", e.getMessage()), true);
+                    finishJob(new FfmpegTask.Result(-1, false, String.valueOf(e.getMessage())), output);
+                    appendLog(f("status.error", e.getMessage()));
                     if (afterFinish != null) {
                         afterFinish.accept(new FfmpegTask.Result(-1, false, String.valueOf(e.getMessage())));
                     }
+                    startNextQueuedJob();
                 });
             }
         }, "ffmpeg-job");
@@ -1990,7 +2053,7 @@ public final class MainView extends BorderPane {
         running = false;
         currentTask = null;
         paused = false;
-        runButton.setDisable(batchRunning);
+        updateQueueUi();
         pauseButton.setDisable(true);
         pauseButton.setText(t("bottom.pause"));
         cancelButton.setDisable(true);
@@ -2186,6 +2249,42 @@ public final class MainView extends BorderPane {
         CheckBox soundBox = new CheckBox(t("settings.sounds"));
         soundBox.setSelected(SoundPlayer.isEnabled());
 
+        CheckBox sameFolderBox = new CheckBox(t("settings.sameFolder"));
+        sameFolderBox.setSelected(sameOutputFolder);
+        TextField outDirField = new TextField(config.get("output.dir", ""));
+        outDirField.setPromptText(t("settings.outputDir"));
+        outDirField.setPrefWidth(360);
+        Button chooseOutDir = new Button(t("batch.chooseFolder"));
+        chooseOutDir.getStyleClass().add("ghost");
+        Runnable syncOutDir = () -> {
+            boolean same = sameFolderBox.isSelected();
+            outDirField.setDisable(same);
+            chooseOutDir.setDisable(same);
+        };
+        sameFolderBox.selectedProperty().addListener((o, a, b) -> syncOutDir.run());
+        syncOutDir.run();
+        chooseOutDir.setOnAction(e -> {
+            DirectoryChooser chooser = new DirectoryChooser();
+            chooser.setTitle(t("settings.outputDir"));
+            String current = outDirField.getText() == null ? "" : outDirField.getText().trim();
+            if (!current.isEmpty()) {
+                try {
+                    Path p = Path.of(current);
+                    if (Files.isDirectory(p)) {
+                        chooser.setInitialDirectory(p.toFile());
+                    }
+                } catch (RuntimeException ignored) {
+                    // Dossier invalide : on garde le dossier par defaut.
+                }
+            }
+            File dir = chooser.showDialog(getScene() == null ? null : getScene().getWindow());
+            if (dir != null) {
+                outDirField.setText(dir.getAbsolutePath());
+            }
+        });
+        HBox outDirRow = new HBox(8, outDirField, chooseOutDir);
+        HBox.setHgrow(outDirField, Priority.ALWAYS);
+
         String modeText = config.isPortable() ? t("mode.portable") : t("mode.installed");
         VBox box = new VBox(10,
                 label(t("ffmpeg.label") + " - " + t("settings.ffmpeg.path")),
@@ -2195,6 +2294,8 @@ public final class MainView extends BorderPane {
                 langBox,
                 label(t("settings.languageNote")),
                 soundBox,
+                sameFolderBox,
+                outDirRow,
                 label(f("settings.mode", modeText)));
         box.setPadding(new Insets(14));
         dialog.getDialogPane().setContent(box);
@@ -2209,9 +2310,30 @@ public final class MainView extends BorderPane {
             }
             SoundPlayer.setEnabled(soundBox.isSelected());
             config.set("sound.enabled", String.valueOf(soundBox.isSelected()));
+            sameOutputFolder = sameFolderBox.isSelected();
+            config.set("output.sameFolder", String.valueOf(sameOutputFolder));
+            String outDirText = outDirField.getText() == null ? "" : outDirField.getText().trim();
+            defaultOutputDir = null;
+            if (!outDirText.isEmpty()) {
+                try {
+                    Path parsed = Path.of(outDirText).toAbsolutePath().normalize();
+                    if (Files.isDirectory(parsed)) {
+                        defaultOutputDir = parsed;
+                    }
+                } catch (RuntimeException ignored) {
+                    defaultOutputDir = null;
+                }
+            }
+            config.set("output.dir", defaultOutputDir == null ? "" : defaultOutputDir.toString());
             config.save();
             binaries = FfmpegLocator.locate(path);
             refreshSidebarFfmpeg();
+            updateConvSuggestion();
+            updateTrimSuggestion();
+            updateExtractSuggestion();
+            updateNormSuggestion();
+            updateReplaceSuggestion();
+            updateSubSuggestion();
         }
     }
 
@@ -2702,8 +2824,8 @@ public final class MainView extends BorderPane {
     /**
      * Propose un nom de sortie seulement si le champ est vide ou contient la proposition précédente.
      */
-    private static String suggest(TextField output, String lastSuggestion, String inputText,
-                                  String suffix, String extension) {
+    private String suggest(TextField output, String lastSuggestion, String inputText,
+                           String suffix, String extension) {
         if (output == null) {
             return lastSuggestion;
         }
@@ -2715,6 +2837,9 @@ public final class MainView extends BorderPane {
         int dot = name.lastIndexOf('.');
         String base = dot > 0 ? name.substring(0, dot) : name;
         Path dir = in.getParent();
+        if (!sameOutputFolder && defaultOutputDir != null) {
+            dir = defaultOutputDir;
+        }
         String outName = base + suffix + "." + extension;
         String suggestion = (dir == null ? Path.of(outName) : dir.resolve(outName)).toString();
         String current = output.getText();
