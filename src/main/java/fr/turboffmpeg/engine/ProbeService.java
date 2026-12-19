@@ -92,6 +92,11 @@ public final class ProbeService {
      * Renvoie le fichier créé, ou null en cas d'échec.
      */
     public static Path thumbnail(Path ffmpeg, Path media, Path destination, int width) {
+        return thumbnailAt(ffmpeg, media, destination, width, 0);
+    }
+
+    /** Extrait une image de prévisualisation à une position donnée (en secondes). */
+    public static Path thumbnailAt(Path ffmpeg, Path media, Path destination, int width, double seconds) {
         if (ffmpeg == null || media == null || destination == null) {
             return null;
         }
@@ -102,7 +107,7 @@ public final class ProbeService {
             Process p = new ProcessBuilder(
                     ffmpeg.toString(),
                     "-hide_banner", "-loglevel", "error", "-y",
-                    "-ss", "0",
+                    "-ss", String.format(java.util.Locale.ROOT, "%.3f", Math.max(0, seconds)),
                     "-i", media.toString(),
                     "-frames:v", "1",
                     "-vf", "scale=" + width + ":-2",

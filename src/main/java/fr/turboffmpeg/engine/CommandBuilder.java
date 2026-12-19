@@ -632,6 +632,50 @@ public final class CommandBuilder {
         return a;
     }
 
+    /**
+     * Ajoute une piste audio d'une autre video dans la video principale, sans reencodage.
+     * existingAudioCount : nombre de pistes audio deja presentes dans la video principale.
+     */
+    public static List<String> addAudioTrack(Path video, Path sourceVideo, int sourceAudioIndex,
+                                             String language, String title, int existingAudioCount, Path output) {
+        List<String> a = new ArrayList<>();
+        a.add("-i");
+        a.add(video.toString());
+        a.add("-i");
+        a.add(sourceVideo.toString());
+        a.add("-map");
+        a.add("0:v?");
+        a.add("-map");
+        a.add("0:a?");
+        a.add("-map");
+        a.add("1:a:" + Math.max(0, sourceAudioIndex));
+        String name = output.getFileName() == null ? "" : output.getFileName().toString().toLowerCase(Locale.ROOT);
+        boolean containerKeepsSubs = name.endsWith(".mkv") || name.endsWith(".webm") || name.endsWith(".mov");
+        if (containerKeepsSubs) {
+            a.add("-map");
+            a.add("0:s?");
+        }
+        a.add("-c:v");
+        a.add("copy");
+        a.add("-c:a");
+        a.add("copy");
+        if (containerKeepsSubs) {
+            a.add("-c:s");
+            a.add("copy");
+        }
+        int idx = Math.max(0, existingAudioCount);
+        if (language != null && !language.isBlank()) {
+            a.add("-metadata:s:a:" + idx);
+            a.add("language=" + language.trim());
+        }
+        if (title != null && !title.isBlank()) {
+            a.add("-metadata:s:a:" + idx);
+            a.add("title=" + title.trim());
+        }
+        a.add(output.toString());
+        return a;
+    }
+
     public static List<String> replaceAudio(Path video, Path newAudio, Path output) {
         return List.of(
                 "-i", video.toString(),
@@ -732,6 +776,53 @@ public final class CommandBuilder {
                 "-map", "0:s:" + Math.max(0, subtitleStreamIndex),
                 "-c:s", "srt",
                 output.toString());
+    }
+
+    /** Retire une seule piste de sous-titres (index parmi les pistes de sous-titres), sans reencodage. */
+    public static List<String> removeSubtitleTrack(Path video, int subtitleStreamIndex, Path output) {
+        return List.of(
+                "-i", video.toString(),
+                "-map", "0",
+                "-map", "-0:s:" + Math.max(0, subtitleStreamIndex),
+                "-c", "copy",
+                output.toString());
+    }
+
+    /** Convertit une heure ("1:30", "01:02:03", "45.5") en secondes. Renvoie -1 si invalide. */
+    public static double parseTimeSeconds(String text) {
+        if (text == null || text.isBlank()) {
+            return 0;
+        }
+        String[] parts = text.trim().replace(',', '.').split(":");
+        if (parts.length == 1) {
+            String s = parts[0];
+            if (!s.matches("\\d+(\\.\\d+)?")) {
+                return -1;
+            }
+            return Double.parseDouble(s);
+        }
+        if (parts.length == 2) {
+            if (!parts[0].matches("\\d+") || !parts[1].matches("\\d+(\\.\\d+)?")) {
+                return -1;
+            }
+            double sec = Double.parseDouble(parts[1]);
+            if (sec >= 60) {
+                return -1;
+            }
+            return Integer.parseInt(parts[0]) * 60 + sec;
+        }
+        if (parts.length == 3) {
+            if (!parts[0].matches("\\d+") || !parts[1].matches("\\d{1,2}") || !parts[2].matches("\\d+(\\.\\d+)?")) {
+                return -1;
+            }
+            double sec = Double.parseDouble(parts[2]);
+            int min = Integer.parseInt(parts[1]);
+            if (sec >= 60 || min >= 60) {
+                return -1;
+            }
+            return Integer.parseInt(parts[0]) * 3600 + min * 60 + sec;
+        }
+        return -1;
     }
 
     public static List<String> removeSubtitles(Path video, Path output) {

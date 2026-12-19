@@ -1,4 +1,4 @@
-# TurboFFMPEG 0.1.13 - Docker Compose
+# TurboFFMPEG 0.2.0 - Docker Compose
 # Lancer depuis ce dossier : docker compose up -d --build
 # Mode VNC (defaut) : connecter un client VNC (RealVNC, TigerVNC, Remmina...) sur localhost:5900
 # Mode web : mettre WEB a "1", puis ouvrir http://localhost:8080 dans un navigateur.
@@ -7,7 +7,7 @@ services:
     build:
       context: ../..
       dockerfile: packaging/docker/Dockerfile
-    image: turboffmpeg:0.1.13
+    image: turboffmpeg:0.2.0
     container_name: turboffmpeg
     environment:
       # Mettre WEB: "1" pour utiliser le serveur web (port 8080) au lieu du VNC.

@@ -12,6 +12,7 @@ import fr.turboffmpeg.engine.OnlineSubtitles;
 import fr.turboffmpeg.engine.ProbeService;
 import fr.turboffmpeg.engine.SubtitleArchive;
 import fr.turboffmpeg.engine.SubtitleText;
+import fr.turboffmpeg.engine.SubtitleTiming;
 import fr.turboffmpeg.engine.UpdateChecker;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -191,6 +192,8 @@ public final class MainView extends BorderPane {
     private String batchRunFolder;
     private boolean batchRunSameFolder;
     private String batchRunHardware;
+    private ComboBox<String> batchPresetBox;
+    private boolean batchStateLoaded;
 
     // Convertir
     private TextField convInput;
@@ -230,9 +233,15 @@ public final class MainView extends BorderPane {
     private TextField trimOutput;
     private TextField trimStart;
     private TextField trimDuration;
+    private TextField trimEnd;
     private CheckBox trimCopy;
     private MessageBar trimInfo;
     private String trimLastSuggestion = "";
+    private ImageView trimThumbStart;
+    private ImageView trimThumbEnd;
+    private HBox trimPreviewBox;
+    private PauseTransition trimPreviewDebounce;
+    private String trimPreviewKey = "";
 
     // Audio
     private ComboBox<String> audioMode;
@@ -259,6 +268,16 @@ public final class MainView extends BorderPane {
     private ComboBox<String> audioConvFormat;
     private Button audioConvBrowseButton;
     private String audioConvLastSuggestion = "";
+    private VBox audioAddBox;
+    private TextField audioAddVideo;
+    private TextField audioAddSource;
+    private ComboBox<String> audioAddTrack;
+    private TextField audioAddLanguage;
+    private TextField audioAddTitle;
+    private TextField audioAddOutput;
+    private Button audioAddBrowseButton;
+    private String audioAddLastSuggestion = "";
+    private int audioAddSourceAudioCount;
 
     // Sous-titres
     private ComboBox<String> subMode;
@@ -275,6 +294,11 @@ public final class MainView extends BorderPane {
     private ComboBox<String> subLanguage;
     private TextField subTitle;
     private ComboBox<String> subStream;
+    private TextField subOffset;
+    private ComboBox<String> subRemoveTrack;
+    private CheckBox subExtractAll;
+    private Node subStreamRowNode;
+    private Node subRemoveRowNode;
     private MessageBar subInfo;
     private String subLastSuggestion = "";
     // Sous-titres en ligne
@@ -291,6 +315,7 @@ public final class MainView extends BorderPane {
     private static final int AUDIO_EXTRACT = 1;
     private static final int AUDIO_NORMALIZE = 2;
     private static final int AUDIO_REPLACE = 3;
+    private static final int AUDIO_ADD = 4;
     private static final int SUBS_ADD = 0;
     private static final int SUBS_BURN = 1;
     private static final int SUBS_EXTRACT = 2;
@@ -644,6 +669,15 @@ public final class MainView extends BorderPane {
         cancelButton.getStyleClass().add("danger");
         cancelButton.setDisable(true);
 
+        Button copyLog = new Button(t("bottom.copyLog"));
+        copyLog.getStyleClass().add("ghost");
+        copyLog.setOnAction(e -> {
+            javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
+            content.putString(logArea.getText() == null ? "" : logArea.getText());
+            javafx.scene.input.Clipboard.getSystemClipboard().setContent(content);
+            setStatus(t("bottom.logCopied"), false, false);
+        });
+
         Button clearLog = new Button(t("bottom.clear"));
         clearLog.getStyleClass().add("ghost");
         clearLog.setOnAction(e -> logArea.clear());
@@ -662,7 +696,7 @@ public final class MainView extends BorderPane {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox row = new HBox(10, progressBar, progressPercent, progressText, queueLabel, spacer,
-                openOutputButton, runButton, pauseButton, cancelButton, clearLog);
+                openOutputButton, runButton, pauseButton, cancelButton, copyLog, clearLog);
         row.setAlignment(Pos.CENTER_LEFT);
 
         VBox box = new VBox(8, logPane, plannedOutputRow, row);
@@ -772,7 +806,8 @@ public final class MainView extends BorderPane {
                 int mode = audioMode == null ? AUDIO_CONVERT : audioMode.getSelectionModel().getSelectedIndex();
                 target = mode == AUDIO_CONVERT ? audioConvBrowseButton
                         : mode == AUDIO_EXTRACT ? extractBrowseButton
-                        : mode == AUDIO_NORMALIZE ? normBrowseButton : replaceBrowseButton;
+                        : mode == AUDIO_NORMALIZE ? normBrowseButton
+                        : mode == AUDIO_ADD ? audioAddBrowseButton : replaceBrowseButton;
             }
             case SUBS -> target = subBrowseButton;
             case BATCH -> target = lastBrowseButton;
@@ -1614,10 +1649,27 @@ public final class MainView extends BorderPane {
         trimStart.setPromptText(t("trim.prompt.start"));
         trimDuration = new TextField();
         trimDuration.setPromptText(t("trim.prompt.duration"));
+        trimEnd = new TextField();
+        trimEnd.setPromptText(t("trim.prompt.end"));
         trimCopy = new CheckBox(t("trim.copy"));
         trimCopy.setSelected(true);
         trimInfo = new MessageBar();
         trimInfo.setMessage(t("common.info.chooseFile"), "info");
+        trimThumbStart = new ImageView();
+        trimThumbEnd = new ImageView();
+        for (ImageView iv : new ImageView[]{trimThumbStart, trimThumbEnd}) {
+            iv.setFitWidth(190);
+            iv.setPreserveRatio(true);
+            iv.setSmooth(true);
+        }
+        trimPreviewBox = new HBox(10, trimThumbStart, trimThumbEnd);
+        trimPreviewBox.setAlignment(Pos.CENTER_LEFT);
+        show(trimPreviewBox, false);
+        trimPreviewDebounce = new PauseTransition(Duration.millis(500));
+        trimPreviewDebounce.setOnFinished(e -> generateTrimPreviews());
+        trimStart.textProperty().addListener((o, a, b) -> trimPreviewDebounce.playFromStart());
+        trimEnd.textProperty().addListener((o, a, b) -> trimPreviewDebounce.playFromStart());
+        trimDuration.textProperty().addListener((o, a, b) -> trimPreviewDebounce.playFromStart());
 
         HBox inputRow = fileRow(trimInput, t("common.browse"), false, file -> setTrimInput(file.toPath()));
         trimBrowseButton = lastBrowseButton;
@@ -1630,6 +1682,8 @@ public final class MainView extends BorderPane {
         addRow(grid, r++, t("common.output"), outputRow);
         addRow(grid, r++, t("trim.start"), trimStart);
         addRow(grid, r++, t("trim.duration"), trimDuration);
+        addRow(grid, r++, t("trim.end"), trimEnd);
+        addRow(grid, r++, t("trim.preview"), trimPreviewBox);
         addRow(grid, r++, t("trim.mode"), trimCopy);
 
         Label hint = new Label(t("trim.hint"));
@@ -1653,6 +1707,8 @@ public final class MainView extends BorderPane {
                 trimDuration.setPromptText(f("trim.prompt.total", info.durationText()));
             }
             updateTrimSuggestion();
+            trimPreviewKey = "";
+            generateTrimPreviews();
         }), err -> Platform.runLater(() -> {
             if (trimInfo != null) {
                 trimInfo.setError(f("common.analysisError", err));
@@ -1663,6 +1719,81 @@ public final class MainView extends BorderPane {
     private void updateTrimSuggestion() {
         String ext = extension(trimInput.getText(), "mp4");
         trimLastSuggestion = suggest(trimOutput, trimLastSuggestion, trimInput.getText(), t("suffix.trim"), ext);
+    }
+
+    /** Affiche une image de la video au debut et a la fin de l'extrait choisi. */
+    private void generateTrimPreviews() {
+        if (trimInput == null || trimPreviewBox == null || binaries == null || binaries.ffmpeg() == null) {
+            return;
+        }
+        String text = trimInput.getText() == null ? "" : trimInput.getText().trim();
+        if (text.isEmpty()) {
+            show(trimPreviewBox, false);
+            return;
+        }
+        Path input;
+        try {
+            input = Path.of(text);
+        } catch (RuntimeException e) {
+            show(trimPreviewBox, false);
+            return;
+        }
+        if (!Files.isRegularFile(input)) {
+            show(trimPreviewBox, false);
+            return;
+        }
+        double start = CommandBuilder.parseTimeSeconds(trimStart == null ? "0" : trimStart.getText());
+        if (start < 0) {
+            start = 0;
+        }
+        double end = -1;
+        if (trimEnd != null && trimEnd.getText() != null && !trimEnd.getText().isBlank()) {
+            end = CommandBuilder.parseTimeSeconds(trimEnd.getText());
+        }
+        if (end <= start) {
+            double dur = CommandBuilder.parseTimeSeconds(trimDuration == null ? "" : trimDuration.getText());
+            end = dur > 0 ? start + dur : -1;
+        }
+        String key = input + "|" + start + "|" + end;
+        if (key.equals(trimPreviewKey)) {
+            return;
+        }
+        trimPreviewKey = key;
+        FfmpegLocator.Binaries bin = binaries;
+        double startAt = start;
+        double endAt = end > start ? Math.max(start, end - 0.5) : -1;
+        probePool.submit(() -> {
+            try {
+                Path out1 = Files.createTempFile("turboffmpeg-trim-a", ".png");
+                out1.toFile().deleteOnExit();
+                Path t1 = ProbeService.thumbnailAt(bin.ffmpeg(), input, out1, 400, startAt);
+                if (t1 != null) {
+                    Image img1 = new Image(t1.toUri().toString(), 400, 0, true, true);
+                    Platform.runLater(() -> {
+                        if (key.equals(trimPreviewKey) && trimThumbStart != null) {
+                            trimThumbStart.setImage(img1);
+                            show(trimPreviewBox, true);
+                        }
+                    });
+                }
+                if (endAt > startAt) {
+                    Path out2 = Files.createTempFile("turboffmpeg-trim-b", ".png");
+                    out2.toFile().deleteOnExit();
+                    Path t2 = ProbeService.thumbnailAt(bin.ffmpeg(), input, out2, 400, endAt);
+                    if (t2 != null) {
+                        Image img2 = new Image(t2.toUri().toString(), 400, 0, true, true);
+                        Platform.runLater(() -> {
+                            if (key.equals(trimPreviewKey) && trimThumbEnd != null) {
+                                trimThumbEnd.setImage(img2);
+                                show(trimPreviewBox, true);
+                            }
+                        });
+                    }
+                }
+            } catch (Exception ignored) {
+                // Apercu indisponible.
+            }
+        });
     }
 
     // ---------- Page Audio ----------
@@ -1679,7 +1810,8 @@ public final class MainView extends BorderPane {
                 t("audio.mode.convert"),
                 t("audio.mode.extract"),
                 t("audio.mode.normalize"),
-                t("audio.mode.replace"));
+                t("audio.mode.replace"),
+                t("audio.mode.add"));
         audioMode.getSelectionModel().select(AUDIO_CONVERT);
 
         // Convertir (fichier audio ou video vers un format audio)
@@ -1762,11 +1894,45 @@ public final class MainView extends BorderPane {
                 row(t("common.output"), fileRow(replaceOutput, t("common.saveAs"), true,
                         file -> replaceOutput.setText(file.getAbsolutePath()))));
 
+        // Ajouter une piste audio depuis une autre video (sans reencodage)
+        audioAddVideo = new TextField();
+        audioAddVideo.setPromptText(t("audio.prompt.replaceVideo"));
+        audioAddSource = new TextField();
+        audioAddSource.setPromptText(t("audio.prompt.addSource"));
+        audioAddTrack = new ComboBox<>();
+        audioAddTrack.setPromptText(t("audio.prompt.addTrack"));
+        audioAddTrack.setMaxWidth(Double.MAX_VALUE);
+        audioAddTrack.setDisable(true);
+        audioAddLanguage = new TextField("fra");
+        audioAddTitle = new TextField();
+        audioAddTitle.setPromptText(t("subs.prompt.title"));
+        audioAddOutput = new TextField();
+        audioAddOutput.setPromptText(t("convert.prompt.output"));
+        HBox addVideoRow = fileRow(audioAddVideo, t("common.chooseVideo"), false, file -> {
+            audioAddVideo.setText(file.toString());
+            updateAudioAddSuggestion();
+        });
+        HBox addSourceRow = fileRow(audioAddSource, t("common.chooseVideo"), false, file -> setAudioAddSource(file.toPath()));
+        audioAddBrowseButton = lastBrowseButton;
+        audioAddVideo.textProperty().addListener((o, a, b) -> updateAudioAddSuggestion());
+        Label addHint = new Label(t("audio.add.hint"));
+        addHint.getStyleClass().add("hint");
+        addHint.setWrapText(true);
+        audioAddBox = new VBox(10,
+                row(t("audio.add.video"), addVideoRow),
+                row(t("audio.add.source"), addSourceRow),
+                row(t("audio.add.track"), audioAddTrack),
+                row(t("subs.lang"), audioAddLanguage),
+                row(t("subs.trackTitle"), audioAddTitle),
+                row(t("common.output"), fileRow(audioAddOutput, t("common.saveAs"), true,
+                        file -> audioAddOutput.setText(file.getAbsolutePath()))),
+                addHint);
+
         audioInfo = new MessageBar();
         audioInfo.setMessage(t("audio.info.idle"), "info");
 
         VBox modeBox = new VBox(10, row(t("audio.action"), audioMode), audioConvBox, extractBox, normalizeBox,
-                replaceBox, audioInfo);
+                replaceBox, audioAddBox, audioInfo);
         audioMode.setOnAction(e -> onAudioModeChanged());
         onAudioModeChanged();
 
@@ -1779,7 +1945,11 @@ public final class MainView extends BorderPane {
         show(extractBox, mode == AUDIO_EXTRACT);
         show(normalizeBox, mode == AUDIO_NORMALIZE);
         show(replaceBox, mode == AUDIO_REPLACE);
-        if (mode == AUDIO_REPLACE) {
+        show(audioAddBox, mode == AUDIO_ADD);
+        if (mode == AUDIO_ADD) {
+            audioInfo.setMessage(t("audio.info.add"), "info");
+            activeOutput = audioAddOutput;
+        } else if (mode == AUDIO_REPLACE) {
             audioInfo.setMessage(t("audio.info.replace"), "info");
             activeOutput = replaceOutput;
         } else if (mode == AUDIO_NORMALIZE) {
@@ -1846,10 +2016,65 @@ public final class MainView extends BorderPane {
         normLastSuggestion = suggest(normOutput, normLastSuggestion, normInput.getText(), t("suffix.normalize"), ext);
     }
 
-    private void updateReplaceSuggestion() {
+        private void updateReplaceSuggestion() {
         String ext = extension(replaceVideo.getText(), "mp4");
-        replaceLastSuggestion = suggest(replaceOutput, replaceLastSuggestion, replaceVideo.getText(),
-                t("suffix.replace"), ext);
+        replaceLastSuggestion = suggest(replaceOutput, replaceLastSuggestion, replaceVideo.getText(), t("suffix.replace"), ext);
+    }
+
+    private void updateAudioAddSuggestion() {
+        if (audioAddOutput == null || audioAddVideo == null) {
+            return;
+        }
+        audioAddLastSuggestion = suggest(audioAddOutput, audioAddLastSuggestion, audioAddVideo.getText(),
+                t("suffix.audioAdd"), "mkv");
+    }
+
+    /** Charge la seconde video et liste ses pistes audio. */
+    private void setAudioAddSource(Path file) {
+        if (audioAddSource == null || audioAddTrack == null) {
+            return;
+        }
+        audioAddSource.setText(file.toString());
+        audioAddTrack.getItems().clear();
+        audioAddTrack.setDisable(true);
+        audioAddSourceAudioCount = 0;
+        probeAsync(file, info -> Platform.runLater(() -> {
+            if (audioAddTrack == null) {
+                return;
+            }
+            List<String> items = new ArrayList<>();
+            int n = 0;
+            for (MediaInfo.Stream s : info.audios()) {
+                n++;
+                items.add(trackLabel(n, s));
+            }
+            audioAddSourceAudioCount = n;
+            audioAddTrack.getItems().setAll(items);
+            if (!items.isEmpty()) {
+                audioAddTrack.getSelectionModel().selectFirst();
+                audioAddTrack.setDisable(false);
+            } else if (audioInfo != null) {
+                audioInfo.setError(t("audio.noAudioTracks"));
+            }
+        }), err -> Platform.runLater(() -> {
+            if (audioInfo != null) {
+                audioInfo.setError(f("common.analysisError", err));
+            }
+        }));
+    }
+
+    /** Nombre de pistes audio d'une video (probe si besoin). */
+    private int audioCountFor(Path video) {
+        MediaInfo info = probeCache.get(video);
+        if ((info == null || info.audios().isEmpty()) && binaries != null && binaries.ffprobe() != null) {
+            try {
+                info = ProbeService.probe(binaries.ffprobe(), video);
+                probeCache.put(video, info);
+            } catch (Exception ignored) {
+                // Piste audio : compteur 0 si analyse impossible.
+            }
+        }
+        return info == null ? 0 : info.audios().size();
     }
 
     // ---------- Page Sous-titres ----------
@@ -1873,8 +2098,16 @@ public final class MainView extends BorderPane {
         subLanguage.setEditable(true);
         subTitle = new TextField();
         subTitle.setPromptText(t("subs.prompt.title"));
+        subOffset = new TextField("0");
+        subOffset.setPromptText(t("subs.offset.prompt"));
+        subOffset.setPrefWidth(110);
+        subOffset.setMaxWidth(110);
         subStream = new ComboBox<>();
         subStream.setPromptText(t("subs.streamPrompt"));
+        subRemoveTrack = new ComboBox<>();
+        subRemoveTrack.setMaxWidth(Double.MAX_VALUE);
+        subRemoveTrack.setPromptText(t("subs.remove.all"));
+        subExtractAll = new CheckBox(t("subs.extract.all"));
         subInfo = new MessageBar();
         subInfo.setMessage(t("common.info.chooseVideo"), "info");
 
@@ -1936,8 +2169,11 @@ public final class MainView extends BorderPane {
                 subFilesList,
                 subFilesButtons,
                 row(t("subs.lang"), subLanguage),
-                row(t("subs.trackTitle"), subTitle));
-        subStreamBox = new VBox(10, row(t("subs.stream"), subStream));
+                row(t("subs.trackTitle"), subTitle),
+                row(t("subs.offset"), subOffset));
+        subStreamRowNode = row(t("subs.stream"), subStream);
+        subRemoveRowNode = row(t("subs.remove.track"), subRemoveTrack);
+        subStreamBox = new VBox(10, subStreamRowNode, subRemoveRowNode, subExtractAll);
 
         // Import depuis Internet : OpenSubtitles si une cle API est renseignee, sinon MySubs.
         onlineQuery = new TextField();
@@ -2031,13 +2267,20 @@ public final class MainView extends BorderPane {
             subExistingCount = info.subtitles().size();
             subInfo.setMediaInfo(info, null);
             subStream.getItems().clear();
+            List<String> removeItems = new ArrayList<>();
+            removeItems.add(t("subs.remove.all"));
             int n = 0;
             for (MediaInfo.Stream s : info.subtitles()) {
                 String label = f("subs.trackLabel", n + 1, s.codec())
                         + (s.language().isBlank() ? "" : " [" + s.language() + "]")
                         + (s.title().isBlank() ? "" : " " + s.title());
                 subStream.getItems().add(label);
+                removeItems.add(label);
                 n++;
+            }
+            if (subRemoveTrack != null) {
+                subRemoveTrack.getItems().setAll(removeItems);
+                subRemoveTrack.getSelectionModel().selectFirst();
             }
             if (!subStream.getItems().isEmpty()) {
                 subStream.getSelectionModel().selectLast();
@@ -2063,7 +2306,10 @@ public final class MainView extends BorderPane {
         }
         show(subFileBox, mode == SUBS_ADD || mode == SUBS_BURN);
         show(onlineBox, mode == SUBS_ADD || mode == SUBS_BURN);
-        show(subStreamBox, mode == SUBS_EXTRACT);
+        show(subStreamBox, mode == SUBS_EXTRACT || mode == SUBS_REMOVE);
+        show(subStreamRowNode, mode == SUBS_EXTRACT);
+        show(subRemoveRowNode, mode == SUBS_REMOVE);
+        show(subExtractAll, mode == SUBS_EXTRACT);
         updateSubFileControls();
         if (mode == SUBS_EXTRACT) {
             subOutput.setPromptText(t("subs.prompt.outputExtract"));
@@ -2506,6 +2752,7 @@ public final class MainView extends BorderPane {
             if (sel != null) {
                 batchItems.remove(sel);
                 updateBatchCount();
+                saveBatchState();
             }
         });
         Button clear = new Button(t("batch.clear"));
@@ -2514,6 +2761,7 @@ public final class MainView extends BorderPane {
             if (!batchRunning) {
                 batchItems.clear();
                 updateBatchCount();
+                saveBatchState();
             }
         });
         HBox buttons = new HBox(8, add, remove, clear);
@@ -2529,14 +2777,25 @@ public final class MainView extends BorderPane {
         batchAudioCodec = new ComboBox<>();
         batchAudioCodec.getItems().setAll(CommandBuilder.audioCodecsFor("mp4"));
         batchAudioCodec.setValue("aac");
-        batchContainer.setOnAction(e -> applyContainerCodecs(batchContainer.getValue(), batchVideoCodec,
-                batchAudioCodec, CommandBuilder.isAudioContainer(batchContainer.getValue())));
+        batchPresetBox = new ComboBox<>();
+        batchPresetBox.setMaxWidth(Double.MAX_VALUE);
+        refreshBatchPresetBox();
+        batchPresetBox.setOnAction(e -> applyBatchPreset());
+        batchContainer.setOnAction(e -> {
+            applyContainerCodecs(batchContainer.getValue(), batchVideoCodec,
+                    batchAudioCodec, CommandBuilder.isAudioContainer(batchContainer.getValue()));
+            saveBatchState();
+        });
+        batchVideoCodec.setOnAction(e -> saveBatchState());
+        batchAudioCodec.setOnAction(e -> saveBatchState());
         batchCrf = new Slider(0, 51, 23);
         batchCrf.setPrefWidth(220);
         batchCrfLabel = new Label(crfText(23));
         batchCrfLabel.getStyleClass().add("value-badge");
-        batchCrf.valueProperty().addListener((o, a, b) ->
-                batchCrfLabel.setText(crfText((int) Math.round(b.doubleValue()))));
+        batchCrf.valueProperty().addListener((o, a, b) -> {
+            batchCrfLabel.setText(crfText((int) Math.round(b.doubleValue())));
+            saveBatchState();
+        });
 
         batchSameFolder = new CheckBox(t("batch.sameFolder"));
         batchSameFolder.setSelected(true);
@@ -2549,7 +2808,9 @@ public final class MainView extends BorderPane {
         batchSameFolder.selectedProperty().addListener((o, a, b) -> {
             batchFolder.setDisable(b);
             chooseDir.setDisable(b);
+            saveBatchState();
         });
+        batchFolder.textProperty().addListener((o, a, b) -> saveBatchState());
         chooseDir.setOnAction(e -> chooseBatchFolder());
         HBox folderRow = new HBox(8, batchFolder, chooseDir);
         HBox.setHgrow(batchFolder, Priority.ALWAYS);
@@ -2562,6 +2823,7 @@ public final class MainView extends BorderPane {
 
         GridPane grid = formGrid();
         int r = 0;
+        addRow(grid, r++, t("batch.preset"), batchPresetBox);
         addRow(grid, r++, t("convert.format"), batchContainer);
         addRow(grid, r++, t("convert.vcodec"), batchVideoCodec);
         VBox crfBlock = new VBox(4, new HBox(10, batchCrf, batchCrfLabel));
@@ -2576,7 +2838,147 @@ public final class MainView extends BorderPane {
         hint.setWrapText(true);
 
         VBox settingsCard = card(t("settings.title"), grid, hint);
+        loadBatchState();
         return new VBox(16, filesCard, settingsCard);
+    }
+
+    private void refreshBatchPresetBox() {
+        if (batchPresetBox == null) {
+            return;
+        }
+        List<String> names = new ArrayList<>();
+        names.add(t("preset.none"));
+        for (PresetStore.Preset p : presets.list()) {
+            names.add(p.name());
+        }
+        batchPresetBox.getItems().setAll(names);
+        batchPresetBox.getSelectionModel().selectFirst();
+    }
+
+    /** Applique un prereglage enregistre aux reglages du traitement par lots. */
+    private void applyBatchPreset() {
+        if (batchPresetBox == null) {
+            return;
+        }
+        int idx = batchPresetBox.getSelectionModel().getSelectedIndex();
+        if (idx <= 0) {
+            return;
+        }
+        List<PresetStore.Preset> all = presets.list();
+        if (idx - 1 >= all.size()) {
+            return;
+        }
+        PresetStore.Preset p = all.get(idx - 1);
+        if (p.container() != null && CommandBuilder.CONTAINERS.contains(p.container())) {
+            batchContainer.setValue(p.container());
+            applyContainerCodecs(p.container(), batchVideoCodec, batchAudioCodec,
+                    CommandBuilder.isAudioContainer(p.container()));
+        }
+        if (p.videoCodec() != null && batchVideoCodec.getItems().contains(p.videoCodec())) {
+            batchVideoCodec.setValue(p.videoCodec());
+        }
+        if (p.audioCodec() != null && batchAudioCodec.getItems().contains(p.audioCodec())) {
+            batchAudioCodec.setValue(p.audioCodec());
+        }
+        batchCrf.setValue(p.crf());
+        saveBatchState();
+    }
+
+    private Path batchStateFile() {
+        return config.dir().resolve("batch.properties");
+    }
+
+    /** Enregistre la file et les reglages du traitement par lots pour le prochain demarrage. */
+    private void saveBatchState() {
+        if (batchContainer == null || batchVideoCodec == null || batchAudioCodec == null || batchCrf == null
+                || batchSameFolder == null || batchFolder == null) {
+            return;
+        }
+        try {
+            Files.createDirectories(config.dir());
+            java.util.Properties p = new java.util.Properties();
+            p.setProperty("container", batchContainer.getValue() == null ? "mp4" : batchContainer.getValue());
+            p.setProperty("vcodec", batchVideoCodec.getValue() == null ? "" : batchVideoCodec.getValue());
+            p.setProperty("acodec", batchAudioCodec.getValue() == null ? "" : batchAudioCodec.getValue());
+            p.setProperty("crf", String.valueOf((int) Math.round(batchCrf.getValue())));
+            p.setProperty("sameFolder", String.valueOf(batchSameFolder.isSelected()));
+            p.setProperty("folder", batchFolder.getText() == null ? "" : batchFolder.getText().trim());
+            p.setProperty("count", String.valueOf(batchItems.size()));
+            for (int i = 0; i < batchItems.size(); i++) {
+                p.setProperty("file." + i, batchItems.get(i).input.toString());
+            }
+            try (java.io.Writer w = Files.newBufferedWriter(batchStateFile(), java.nio.charset.StandardCharsets.UTF_8)) {
+                p.store(w, "TurboFFMPEG batch");
+            }
+        } catch (IOException ignored) {
+            // Sauvegarde best-effort.
+        }
+    }
+
+    /** Restaure la file et les reglages du traitement par lots (une seule fois). */
+    private void loadBatchState() {
+        if (batchStateLoaded || batchContainer == null) {
+            return;
+        }
+        batchStateLoaded = true;
+        Path f = batchStateFile();
+        if (!Files.isRegularFile(f)) {
+            return;
+        }
+        java.util.Properties p = new java.util.Properties();
+        try (java.io.Reader r = Files.newBufferedReader(f, java.nio.charset.StandardCharsets.UTF_8)) {
+            p.load(r);
+        } catch (IOException e) {
+            return;
+        }
+        String container = p.getProperty("container", "mp4");
+        if (CommandBuilder.CONTAINERS.contains(container)) {
+            batchContainer.setValue(container);
+            applyContainerCodecs(container, batchVideoCodec, batchAudioCodec,
+                    CommandBuilder.isAudioContainer(container));
+        }
+        String vc = p.getProperty("vcodec", "");
+        if (!vc.isBlank() && batchVideoCodec.getItems().contains(vc)) {
+            batchVideoCodec.setValue(vc);
+        }
+        String ac = p.getProperty("acodec", "");
+        if (!ac.isBlank() && batchAudioCodec.getItems().contains(ac)) {
+            batchAudioCodec.setValue(ac);
+        }
+        try {
+            double crf = Double.parseDouble(p.getProperty("crf", "23"));
+            batchCrf.setValue(Math.max(0, Math.min(51, crf)));
+        } catch (NumberFormatException ignored) {
+            // Valeur par defaut conservee.
+        }
+        boolean same = !"false".equalsIgnoreCase(p.getProperty("sameFolder", "true"));
+        batchSameFolder.setSelected(same);
+        batchFolder.setText(p.getProperty("folder", ""));
+        int count = 0;
+        try {
+            count = Integer.parseInt(p.getProperty("count", "0"));
+        } catch (NumberFormatException ignored) {
+            count = 0;
+        }
+        for (int i = 0; i < count; i++) {
+            String path = p.getProperty("file." + i, "");
+            if (path.isBlank()) {
+                continue;
+            }
+            try {
+                Path fp = Path.of(path).toAbsolutePath().normalize();
+                boolean exists = batchItems.stream().anyMatch(it -> it.input.equals(fp));
+                if (!exists && Files.isRegularFile(fp)) {
+                    batchItems.add(new BatchItem(fp, t("batch.status.waiting")));
+                }
+            } catch (RuntimeException ignored) {
+                // Chemin invalide ignore.
+            }
+        }
+        updateBatchCount();
+        if (batchList != null) {
+            batchList.refresh();
+        }
     }
 
     private void updateBatchCount() {
@@ -2643,6 +3045,7 @@ public final class MainView extends BorderPane {
             if (batchList != null) {
                 batchList.refresh();
             }
+            saveBatchState();
         }
     }
 
@@ -2690,6 +3093,7 @@ public final class MainView extends BorderPane {
         if (batchList != null) {
             batchList.refresh();
         }
+        saveBatchState();
         logArea.clear();
         runBatchNext();
     }
@@ -2877,16 +3281,56 @@ public final class MainView extends BorderPane {
         }
         String start = trimStart.getText();
         String duration = trimDuration.getText();
+        String end = trimEnd == null ? null : trimEnd.getText();
+        if (end != null && !end.isBlank()) {
+            double startSec = CommandBuilder.parseTimeSeconds(start);
+            double endSec = CommandBuilder.parseTimeSeconds(end);
+            if (startSec < 0 || endSec < 0) {
+                setStatus(t("error.trimEnd"), true);
+                return;
+            }
+            if (endSec <= startSec) {
+                setStatus(t("error.trimEnd"), true);
+                return;
+            }
+            duration = String.format(Locale.ROOT, "%.3f", endSec - startSec);
+        }
         if ((start == null || start.isBlank()) && (duration == null || duration.isBlank())) {
             setStatus(t("error.noStartDuration"), true);
             return;
         }
+        String finalDuration = duration;
         startJob(input, output, () -> CommandBuilder.trim(new CommandBuilder.TrimSpec(
-                input, output, start, duration, trimCopy.isSelected())));
+                input, output, start, finalDuration, trimCopy.isSelected())));
     }
 
     private void runAudio() {
         int mode = audioMode.getSelectionModel().getSelectedIndex();
+        if (mode == AUDIO_ADD) {
+            Path video = filePath(audioAddVideo.getText(), t("audio.add.video"));
+            if (video == null) {
+                return;
+            }
+            Path source = filePath(audioAddSource.getText(), t("audio.add.source"));
+            if (source == null) {
+                return;
+            }
+            Path output = outputPath(audioAddOutput.getText());
+            if (output == null) {
+                return;
+            }
+            int idx = audioAddTrack == null ? -1 : audioAddTrack.getSelectionModel().getSelectedIndex();
+            if (idx < 0 || idx >= audioAddSourceAudioCount) {
+                setStatus(t("error.noAudioStream"), true);
+                return;
+            }
+            int existing = audioCountFor(video);
+            String lang = audioAddLanguage.getText() == null ? "" : audioAddLanguage.getText().trim();
+            String title = audioAddTitle.getText() == null ? "" : audioAddTitle.getText().trim();
+            int trackIndex = idx;
+            startJob(video, output, () -> CommandBuilder.addAudioTrack(video, source, trackIndex, lang, title, existing, output));
+            return;
+        }
         if (mode == AUDIO_CONVERT) {
             Path input = filePath(audioConvInput.getText(), t("common.source"));
             if (input == null) {
@@ -2952,6 +3396,19 @@ public final class MainView extends BorderPane {
                 setStatus(f("error.needInput", t("subs.file")), true);
                 return;
             }
+            double offset = 0;
+            String offsetText = subOffset == null || subOffset.getText() == null ? "" : subOffset.getText().trim().replace(',', '.');
+            if (!offsetText.isEmpty()) {
+                try {
+                    offset = Double.parseDouble(offsetText);
+                    if (Double.isNaN(offset) || Double.isInfinite(offset)) {
+                        throw new NumberFormatException();
+                    }
+                } catch (NumberFormatException e) {
+                    setStatus(t("error.subsOffset"), true);
+                    return;
+                }
+            }
             boolean burn = mode == SUBS_BURN;
             List<CommandBuilder.SubtitleInput> inputs = new ArrayList<>();
             int max = burn ? 1 : subEntries.size();
@@ -2972,6 +3429,19 @@ public final class MainView extends BorderPane {
                 } catch (IOException e) {
                     prepared = entry.file;
                 }
+                if (offset != 0) {
+                    try {
+                        Path shifted = SubtitleTiming.shiftedFile(prepared, offset);
+                        if (shifted == null) {
+                            setStatus(t("error.subsOffsetFormat"), true);
+                            return;
+                        }
+                        prepared = shifted;
+                    } catch (IOException e) {
+                        setStatus(f("status.error", e.getMessage()), true);
+                        return;
+                    }
+                }
                 inputs.add(new CommandBuilder.SubtitleInput(prepared, entry.language, entry.title));
             }
             boolean mp4 = output.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp4");
@@ -2979,6 +3449,21 @@ public final class MainView extends BorderPane {
             List<CommandBuilder.SubtitleInput> commandInputs = List.copyOf(inputs);
             startJob(video, output, () -> CommandBuilder.addSubtitles(video, commandInputs, output, existing, burn, mp4));
         } else if (mode == SUBS_EXTRACT) {
+            if (subExtractAll != null && subExtractAll.isSelected()) {
+                if (subExistingCount <= 0) {
+                    setStatus(t("error.noSubStream"), true);
+                    return;
+                }
+                String fname = output.getFileName().toString();
+                int dot = fname.lastIndexOf('.');
+                String stem = dot > 0 ? fname.substring(0, dot) : fname;
+                for (int i = 0; i < subExistingCount; i++) {
+                    Path outI = output.resolveSibling(stem + "." + (i + 1) + ".srt");
+                    int idxI = i;
+                    startJob(video, outI, () -> CommandBuilder.extractSubtitles(video, idxI, outI));
+                }
+                return;
+            }
             int index = subStream.getSelectionModel().getSelectedIndex();
             if (index < 0) {
                 setStatus(t("error.noSubStream"), true);
@@ -2986,7 +3471,13 @@ public final class MainView extends BorderPane {
             }
             startJob(video, output, () -> CommandBuilder.extractSubtitles(video, index, output));
         } else {
-            startJob(video, output, () -> CommandBuilder.removeSubtitles(video, output));
+            int removeIdx = subRemoveTrack == null ? 0 : subRemoveTrack.getSelectionModel().getSelectedIndex();
+            if (removeIdx > 0) {
+                int streamIdx = removeIdx - 1;
+                startJob(video, output, () -> CommandBuilder.removeSubtitleTrack(video, streamIdx, output));
+            } else {
+                startJob(video, output, () -> CommandBuilder.removeSubtitles(video, output));
+            }
         }
     }
 
@@ -3032,10 +3523,18 @@ public final class MainView extends BorderPane {
 
     private void startJob(Path input, Path output, Supplier<List<String>> commandSupplier,
                           Supplier<List<String>> fallbackSupplier, Consumer<FfmpegTask.Result> afterFinish) {
-        if (input.equals(output)) {
+        if (samePath(input, output)) {
             setStatus(t("error.sameFile"), true);
             if (afterFinish != null) {
                 afterFinish.accept(new FfmpegTask.Result(-1, false, t("error.sameFile")));
+            }
+            return;
+        }
+        String diskProblem = checkDiskSpace(input, output);
+        if (diskProblem != null) {
+            setStatus(diskProblem, true);
+            if (afterFinish != null) {
+                afterFinish.accept(new FfmpegTask.Result(-1, false, diskProblem));
             }
             return;
         }
@@ -3279,7 +3778,81 @@ public final class MainView extends BorderPane {
             if (result.errorSummary() != null && !result.errorSummary().isBlank()) {
                 appendLog(result.errorSummary());
             }
+            String hint = explainFfmpegError(result.errorSummary());
+            String shown = hint != null ? hint : t("error.ffmpeg.generic");
+            progressText.setText(shown);
+            appendLog(shown);
         }
+    }
+
+    /** Meme fichier (chemin identique, lien, casse ou chemin relatif). */
+    private static boolean samePath(Path a, Path b) {
+        if (a == null || b == null) {
+            return false;
+        }
+        Path na = a.toAbsolutePath().normalize();
+        Path nb = b.toAbsolutePath().normalize();
+        if (na.equals(nb)) {
+            return true;
+        }
+        try {
+            return Files.exists(nb) && Files.isSameFile(na, nb);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** Verifie l'espace libre avant de lancer une tache. Renvoie un message d'erreur ou null. */
+    private String checkDiskSpace(Path input, Path output) {
+        try {
+            if (input == null || output == null || !Files.isRegularFile(input)) {
+                return null;
+            }
+            Path dir = output.toAbsolutePath().getParent();
+            while (dir != null && !Files.exists(dir)) {
+                dir = dir.getParent();
+            }
+            if (dir == null) {
+                return null;
+            }
+            long need = Files.size(input);
+            if (need <= 0) {
+                return null;
+            }
+            java.nio.file.FileStore store = Files.getFileStore(dir);
+            long free = store.getUsableSpace();
+            if (free > 0 && free < need) {
+                return f("error.diskSpace", formatBytes(free), formatBytes(need));
+            }
+        } catch (Exception ignored) {
+            // Verification impossible : on laisse ffmpeg decider.
+        }
+        return null;
+    }
+
+    /** Traduit les erreurs ffmpeg courantes en conseil lisible. */
+    private String explainFfmpegError(String raw) {
+        String s = raw == null ? "" : raw.toLowerCase(Locale.ROOT);
+        if (s.isBlank()) {
+            return null;
+        }
+        if (s.contains("no space left on device")) {
+            return t("error.ffmpeg.space");
+        }
+        if (s.contains("permission denied") || s.contains("operation not permitted")) {
+            return t("error.ffmpeg.permission");
+        }
+        if (s.contains("unknown encoder") || s.contains("encoder not found") || s.contains("unknown filter")
+                || s.contains("not currently supported in container") || s.contains("could not find tag for codec")) {
+            return t("error.ffmpeg.codec");
+        }
+        if (s.contains("invalid data found") || s.contains("moov atom not found") || s.contains("no such file")
+                || s.contains("could not find codec parameters") || s.contains("does not contain any stream")
+                || s.contains("error opening input") || s.contains("output file is empty")
+                || s.contains("no audio streams found") || s.contains("matches no streams")) {
+            return t("error.ffmpeg.input");
+        }
+        return null;
     }
 
     /** En mode verbeux, ffmpeg affiche tous ses details dans le journal. */
@@ -3902,15 +4475,35 @@ public final class MainView extends BorderPane {
                     return;
                 }
                 fr.turboffmpeg.engine.AutoUpdater.PrepareResult result =
-                        fr.turboffmpeg.engine.AutoUpdater.prepare(plan, version, config);
+                        fr.turboffmpeg.engine.AutoUpdater.prepare(plan, version, config, (done, total) -> {
+                            if (running) {
+                                return;
+                            }
+                            double fraction = total > 0 ? Math.min(1.0, (double) done / total) : -1;
+                            String pctText = total > 0 ? Math.min(100, Math.round(done * 100.0 / total)) + " %" : "…";
+                            Platform.runLater(() -> {
+                                if (running) {
+                                    return;
+                                }
+                                progressBar.setProgress(fraction >= 0 ? fraction : ProgressBar.INDETERMINATE_PROGRESS);
+                                progressPercent.setText(total > 0 ? pctText : "");
+                                progressText.getStyleClass().removeAll("status-ok", "status-err");
+                                progressText.setText(f("update.downloading", version, pctText));
+                            });
+                        });
                 String message = f(result == fr.turboffmpeg.engine.AutoUpdater.PrepareResult.INSTALLED_NOW
                         ? "update.readyRestart" : "update.readyNextStart", version);
                 Platform.runLater(() -> {
                     if (running) {
                         appendLog(message);
-                    } else {
-                        setStatus(message, false);
+                        return;
                     }
+                    setStatus(message, false, false);
+                    progressBar.setProgress(1);
+                    progressPercent.setText("100%");
+                    PauseTransition delay = new PauseTransition(Duration.seconds(1.5));
+                    delay.setOnFinished(ev -> relaunchForUpdate());
+                    delay.play();
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> showUpdateDialog(release));
@@ -3918,6 +4511,52 @@ public final class MainView extends BorderPane {
         }, "update-silent");
         t.setDaemon(true);
         t.start();
+    }
+
+    /**
+     * Relance l'application apres une mise a jour pour l'activer : AppImage remplacee,
+     * ou .sh / portable ou la mise a jour s'applique au demarrage.
+     */
+    private void relaunchForUpdate() {
+        if (running) {
+            return;
+        }
+        List<String> cmd = null;
+        String appImage = System.getenv("APPIMAGE");
+        try {
+            if (appImage != null && !appImage.isBlank() && Files.isExecutable(Path.of(appImage))) {
+                cmd = List.of(appImage);
+            }
+        } catch (RuntimeException ignored) {
+            cmd = null;
+        }
+        if (cmd == null && config != null && config.appDir() != null) {
+            Path root = config.appDir();
+            List<Path> candidates = List.of(
+                    root.resolve("bin/TurboFFMPEG"),
+                    root.resolve("../bin/TurboFFMPEG").normalize(),
+                    root.resolve("bin/turboffmpeg"),
+                    root.resolve("../bin/turboffmpeg").normalize());
+            for (Path c : candidates) {
+                try {
+                    if (Files.isExecutable(c)) {
+                        cmd = List.of(c.toString());
+                        break;
+                    }
+                } catch (RuntimeException ignored) {
+                    // Candidat ignore.
+                }
+            }
+        }
+        if (cmd == null) {
+            return;
+        }
+        try {
+            new ProcessBuilder(cmd).start();
+            Platform.exit();
+        } catch (IOException ignored) {
+            // Pas de relance possible : le message affiche reste valable.
+        }
     }
 
     private void showUpdateDialog(UpdateChecker.Release release) {

@@ -7,4 +7,4 @@ if errorlevel 1 exit /b 1
 call mvn -f installer\pom.xml clean package
 if errorlevel 1 exit /b 1
 echo.
-echo Jar unique : installer\target\turboffmpeg-installer-0.1.13.jar
+echo Jar unique : installer\target\turboffmpeg-installer-0.2.0.jar

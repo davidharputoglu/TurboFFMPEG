@@ -155,6 +155,14 @@ public final class AutoUpdater {
      * (AppImage) ou le prépare pour le prochain démarrage (.sh).
      */
     public static PrepareResult prepare(Plan plan, String version, AppConfig config) throws IOException {
+        return prepare(plan, version, config, null);
+    }
+
+    /**
+     * Comme prepare(), avec un retour de progression : (octets telecharges, taille totale ou -1).
+     */
+    public static PrepareResult prepare(Plan plan, String version, AppConfig config,
+                                        java.util.function.BiConsumer<Long, Long> onProgress) throws IOException {
         String v = normalizeVersion(version);
         Path updatesDir = config.dir().resolve("updates");
         Files.createDirectories(updatesDir);
@@ -162,7 +170,7 @@ public final class AutoUpdater {
         Path file = updatesDir.resolve(plan.asset());
         String url = RELEASES + "/v" + v + "/" + plan.asset();
         try {
-            download(url, temp);
+            download(url, temp, onProgress);
             verify(updatesDir, v, plan.asset(), temp);
             Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
@@ -281,7 +289,7 @@ public final class AutoUpdater {
                 .build();
     }
 
-    private static void download(String url, Path dest) throws IOException {
+    private static void download(String url, Path dest, java.util.function.BiConsumer<Long, Long> onProgress) throws IOException {
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                     .timeout(Duration.ofMinutes(5))
@@ -292,8 +300,23 @@ public final class AutoUpdater {
             if (response.statusCode() != 200) {
                 throw new IOException("Reponse HTTP " + response.statusCode() + " pour " + url);
             }
-            try (InputStream in = response.body()) {
-                Files.copy(in, dest, StandardCopyOption.REPLACE_EXISTING);
+            long total = response.headers().firstValueAsLong("Content-Length").orElse(-1);
+            try (InputStream in = response.body(); OutputStream out = Files.newOutputStream(dest)) {
+                byte[] buffer = new byte[65536];
+                long done = 0;
+                long lastReport = 0;
+                int read;
+                while ((read = in.read(buffer)) >= 0) {
+                    out.write(buffer, 0, read);
+                    done += read;
+                    if (onProgress != null && (done - lastReport >= 262144 || done == total)) {
+                        lastReport = done;
+                        onProgress.accept(done, total);
+                    }
+                }
+                if (onProgress != null) {
+                    onProgress.accept(done, total > 0 ? total : done);
+                }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

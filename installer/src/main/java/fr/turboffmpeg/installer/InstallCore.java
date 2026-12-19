@@ -19,8 +19,8 @@ import java.util.stream.Stream;
  */
 public final class InstallCore {
 
-    // Version figée sur 0.1.13 jusqu'à nouvel ordre explicite de l'auteur.
-    public static final String VERSION = "0.1.13";
+    // Version figée sur 0.2.0 jusqu'à nouvel ordre explicite de l'auteur.
+    public static final String VERSION = "0.2.0";
     public static final String APP_JAR_NAME = "turboffmpeg.jar";
 
     public record Result(Path targetDir, Path launcher, boolean ffmpegInstalled) {
