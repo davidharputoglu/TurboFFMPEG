@@ -38,9 +38,9 @@
 </p>
 
 <p align="center">
-  <b>Android (in progress):</b> a native Android version is being built in <a href="android/">android/</a> — plan: <a href="docs/ANDROID.md">docs/ANDROID.md</a><br>
-  <b>Android (en cours) :</b> une version Android native est en cours dans <a href="android/">android/</a> — plan : <a href="docs/ANDROID.md">docs/ANDROID.md</a><br>
-  <b>Android (yapım aşamasında):</b> <a href="android/">android/</a> klasöründe yerel bir Android sürümü hazırlanıyor — plan: <a href="docs/ANDROID.md">docs/ANDROID.md</a>
+  <b>Android (test version):</b> download the APK in the <a href="https://github.com/davidharputoglu/TurboFFMPEG/releases/download/v0.2.3/TurboFFMPEG-0.2.3-android.apk">v0.2.3 release</a> — code in <a href="android/">android/</a>, plan: <a href="docs/ANDROID.md">docs/ANDROID.md</a><br>
+  <b>Android (version de test) :</b> téléchargez l’APK dans la <a href="https://github.com/davidharputoglu/TurboFFMPEG/releases/download/v0.2.3/TurboFFMPEG-0.2.3-android.apk">release v0.2.3</a> — code dans <a href="android/">android/</a>, plan : <a href="docs/ANDROID.md">docs/ANDROID.md</a><br>
+  <b>Android (test sürümü):</b> APK’yı <a href="https://github.com/davidharputoglu/TurboFFMPEG/releases/download/v0.2.3/TurboFFMPEG-0.2.3-android.apk">v0.2.3 sürümünden</a> indirin — kod: <a href="android/">android/</a>, plan: <a href="docs/ANDROID.md">docs/ANDROID.md</a>
 </p>
 
 ---
@@ -786,9 +786,14 @@ Copyright (C) 2026 David HARPUTOGLU — kasparof57@gmail.com
 
 ---
 
-## Android version (in progress)
+## Android version (test version)
 
-A native Android version of TurboFFMPEG is in development in the `android/` folder. The desktop version **0.2.3** is not changed by it.
+A native Android version of TurboFFMPEG is in the `android/` folder. The desktop version **0.2.3** is not changed by it.
+
+**Download the APK**: [`TurboFFMPEG-0.2.3-android.apk`](https://github.com/davidharputoglu/TurboFFMPEG/releases/download/v0.2.3/TurboFFMPEG-0.2.3-android.apk) (in the **v0.2.3** release, section Assets). The app is called **TurboFFMPEG** on the phone.
+
+- **Install**: allow install from unknown sources when Android asks. The APK is signed with the debug key for now.
+- **Not yet tested on a real phone** (Galaxy A50) or tablet: the code builds and the unit tests pass, but the screens and real conversions still need a test on a device.
 
 - **Phone and tablet**: bottom navigation bar on phones (less than 600 dp wide), navigation rail and an extra panel on tablets.
 - **Pages**: Convert, Trim, Audio, Subtitles, Batch, Settings, About. Same ffmpeg commands as the desktop version.
@@ -805,13 +810,18 @@ cd android
 # APK: android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-GitHub Actions builds the APK too (`.github/workflows/android.yml`) and attaches it to a release when a tag `android-*` is pushed. The APK is signed with the debug key for now; a real signing key will be stored in GitHub secrets later.
+GitHub Actions builds the APK (`.github/workflows/android.yml`). On a push to `main`, it renames the APK to `TurboFFMPEG-0.2.3-android.apk` and uploads it to the **v0.2.3** release. The APK is signed with the debug key for now; a real signing key will be stored in GitHub secrets later.
 
 ---
 
-## Version Android (en cours)
+## Version Android (version de test)
 
-Une version Android native de TurboFFMPEG est en développement dans le dossier `android/`. La version PC **0.2.3** n’est pas modifiée.
+Une version Android native de TurboFFMPEG se trouve dans le dossier `android/`. La version PC **0.2.3** n’est pas modifiée.
+
+**Télécharger l’APK** : [`TurboFFMPEG-0.2.3-android.apk`](https://github.com/davidharputoglu/TurboFFMPEG/releases/download/v0.2.3/TurboFFMPEG-0.2.3-android.apk) (dans la release **v0.2.3**, section Assets). Sur le téléphone, l’application s’appelle **TurboFFMPEG**.
+
+- **Installation** : acceptez l’installation depuis une source inconnue quand Android le demande. L’APK est signé avec la clé de debug pour l’instant.
+- **Pas encore testée sur un vrai téléphone** (Galaxy A50) ni sur tablette : le code compile et les tests unitaires passent, mais les écrans et les vraies conversions restent à tester sur un appareil.
 
 - **Téléphone et tablette** : barre de navigation en bas sur téléphone (moins de 600 dp de large), rail latéral et panneau en plus sur tablette.
 - **Pages** : Convertir, Couper, Audio, Sous-titres, Lots, Réglages, À propos. Mêmes commandes ffmpeg que sur PC.
@@ -828,4 +838,4 @@ cd android
 # APK : android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-GitHub Actions construit aussi l’APK (`.github/workflows/android.yml`) et l’ajoute à une release quand un tag `android-*` est poussé. L’APK est signé avec la clé de debug pour l’instant ; une vraie clé de signature sera mise dans les secrets GitHub plus tard.
+GitHub Actions construit l’APK (`.github/workflows/android.yml`). À chaque push sur `main`, il renomme l’APK en `TurboFFMPEG-0.2.3-android.apk` et l’ajoute à la release **v0.2.3**. L’APK est signé avec la clé de debug pour l’instant ; une vraie clé de signature sera mise dans les secrets GitHub plus tard.
