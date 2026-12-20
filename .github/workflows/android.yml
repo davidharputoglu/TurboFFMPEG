@@ -42,19 +42,11 @@ jobs:
           name: TurboFFMPEG-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Publish APK in rolling release
+      - name: Publish APK in release v0.2.3
         if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: android-0.2.3
-          name: TurboFFMPEG Android 0.2.3 — APK
-          prerelease: false
-          make_latest: false
-          overwrite_files: true
-          body: |
-            APK Android de développement (signé avec la clé de debug).
-            Version basée sur TurboFFMPEG 0.2.3. Voir docs/ANDROID.md.
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v0.2.3 android/app/build/outputs/apk/debug/app-debug.apk --clobber
 
       - name: Attach APK to GitHub release
         if: startsWith(github.ref, 'refs/tags/android-')
